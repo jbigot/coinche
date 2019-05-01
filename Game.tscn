@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=2]
+
+[ext_resource path="res://Game.gd" type="Script" id=1]
+[ext_resource path="res://PlayerDeck.tscn" type="PackedScene" id=2]
+
+[node name="Game" type="Node2D"]
+script = ExtResource( 1 )
+
+[node name="SouthDeck" parent="." instance=ExtResource( 2 )]
+position = Vector2( 512, 520 )
+spread = 90.0
+
+[node name="EastDeck" parent="." instance=ExtResource( 2 )]
+position = Vector2( 944, 300 )
+rotation = 4.71239
+spread = 30.0
+
+[node name="NorthDeck" parent="." instance=ExtResource( 2 )]
+position = Vector2( 512, 80 )
+rotation = 3.14159
+spread = 70.0
+
+[node name="WestDeck" parent="." instance=ExtResource( 2 )]
+position = Vector2( 80, 300 )
+rotation = 1.5708
+spread = 30.0
+[connection signal="card_played" from="SouthDeck" to="." method="_on_SouthDeck_card_played"]
+[connection signal="card_played" from="EastDeck" to="." method="_on_EastDeck_card_played"]
+[connection signal="card_played" from="NorthDeck" to="." method="_on_NorthDeck_card_played"]
+[connection signal="card_played" from="WestDeck" to="." method="_on_WestDeck_card_played"]
