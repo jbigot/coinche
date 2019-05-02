@@ -8,6 +8,8 @@ const CardScene = preload("res://Card.tscn")
 
 var played_cards = []
 
+var winning_player
+
 func _ready():
 	randomize()
 	var cards = []
@@ -42,19 +44,23 @@ func get_card_holder(player):
 		Player.EAST:
 			return $EastCard
 
+func winner_selection():
+	var winning_card = played_cards[0]
+	winning_player = (GameRound.starting_player)%4
+	for k in range(1, 4):
+		if GameRound.card_less(winning_card,played_cards[k]) and (played_cards[k].suit == GameRound.trump or played_cards[k].suit == winning_card.suit):
+			winning_card = played_cards[k];
+			winning_player = (GameRound.starting_player+k)%4
+	$Timer.start()
+	
 func collect_ply():
-	var requested_suit = played_cards[0].suit
-	var winning_card = played_cards[3]
-	
-	var winning_player = -1
-	
 	for player in range(4):
 		var card = get_card_holder(player).get_children()[0]
-		if card == winning_card:
-			winning_player = player
 		get_card_holder(player).remove_child(card)
 	
 	get_deck(winning_player).current_turn = true
+	played_cards.clear()
+	
 
 func deal(cards, dealer):
 	for player in range(4):
@@ -81,7 +87,7 @@ func card_played(card: Card, player):
 	card.z_index = played_cards.size()
 	if played_cards.size() == 4:
 		get_deck(player).current_turn = false
-		collect_ply()
+		winner_selection()
 	else:
 		get_deck(player).current_turn = false
 		get_deck((player+1)% Player.size()).current_turn = true
