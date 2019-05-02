@@ -1,10 +1,10 @@
 extends Node2D
 
-var cards = []
-
 export(bool) var is_human = true
 export(bool) var current_turn = false setget set_current_turn
 export(float) var spread = 100
+
+var cards = []
 
 signal card_played(card)
 
@@ -32,13 +32,13 @@ func play_card(card):
 	update_cards()
 	emit_signal("card_played", card)
 
-func compare_cards(c1, c2):
+func card_handsort_less(c1, c2):
 	if ( c1.suit<c2.suit ):
 		return true
 	if ( c1.suit>c2.suit ):
 		return false
-	var v1 = Card.NORMAL_VALUE[c1.value]
-	var v2 = Card.NORMAL_VALUE[c2.value]
+	var v1 = GameRound.card_points(c1)
+	var v2 = GameRound.card_points(c2)
 	if ( v1<v2 ):
 		return true
 	if ( v1>v2 ):
@@ -46,7 +46,7 @@ func compare_cards(c1, c2):
 	return c1.value < c2.value
 
 func update_cards():
-	cards.sort_custom(self, "compare_cards")
+	cards.sort_custom(self, "card_handsort_less")
 	cards.invert()
 	var pos = spread/2*(1-cards.size())
 	for card in cards:

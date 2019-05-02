@@ -7,7 +7,6 @@ enum Suits { SPADES, HEARTS, CLUBS, DIAMONDS }
 export(int, 7, 14) var value = 7 setget set_value
 export(Suits) var suit = Suits.SPADES setget set_suit
 export(bool) var face_visible = true setget set_face_visible
-const NORMAL_VALUE = {7: 0, 8: 0, 9: 0, 10: 10, 11: 2, 12: 3, 13: 4, 14: 11}
 
 var face_texture = load("res://Card/cards.png")
 var back_texture = load("res://Card/back.png")
