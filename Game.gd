@@ -1,13 +1,20 @@
 extends Node2D
 
-const Card = preload("res://Card.tscn")
+class_name Game
+
+enum Player { SOUTH, EAST, NORTH, WEST }
+
+const CardScene = preload("res://Card.tscn")
+
+var n_cards_played = 0
+
 
 func _ready():
 	randomize()
 	var cards = []
-	for suit in Card.instance().Suits.values():
+	for suit in Card.Suits.values():
 		for value in range(7,15):
-			var new_card = Card.instance()
+			var new_card = CardScene.instance()
 			new_card.suit = suit
 			new_card.value = value
 			cards.append(new_card)
@@ -23,27 +30,54 @@ func _ready():
 		$WestDeck.add_card(cards[id])
 	$SouthDeck.current_turn = true
 
-func _on_EastDeck_card_played(card):
-	card.position.x=592
-	card.position.y=300
-	card.rotation_degrees = 270
-	add_child(card)
+func get_deck(player):
+	match player:
+		Player.NORTH:
+			return $NorthDeck
+		Player.WEST:
+			return $WestDeck
+		Player.SOUTH:
+			return $SouthDeck
+		Player.EAST:
+			return $EastDeck
 
-func _on_NorthDeck_card_played(card):
-	card.position.x=512
-	card.position.y=220
-	card.rotation_degrees = 180
-	add_child(card)
+func get_card(player):
+	match player:
+		Player.NORTH:
+			return $NorthCard
+		Player.WEST:
+			return $WestCard
+		Player.SOUTH:
+			return $SouthCard
+		Player.EAST:
+			return $EastCard
 
-func _on_WestDeck_card_played(card):
-	card.position.x=432
-	card.position.y=300
-	card.rotation_degrees = 90
-	add_child(card)
+func collect_ply():
+	n_cards_played = 0
+	for player in range(4):
+		get_card(player).remove_child(get_card(player).get_children()[0])
 
-
-func _on_SouthDeck_card_played(card):
-	card.position.x=512
-	card.position.y=380
+func card_played(card: Card, player):
+	get_card(player).add_child(card)
+	card.position.x=0
+	card.position.y=0
 	card.rotation_degrees = 0
-	add_child(card)
+	card.z_index = n_cards_played
+	n_cards_played += 1
+	if n_cards_played == 4:
+		collect_ply()
+	else:
+		get_deck(player).current_turn = false
+		get_deck((player+1)% Player.size()).current_turn = true
+
+func _on_EastDeck_card_played(card: Card):
+	card_played(card, Player.EAST)
+
+func _on_NorthDeck_card_played(card: Card):
+	card_played(card, Player.NORTH)
+
+func _on_WestDeck_card_played(card: Card):
+	card_played(card, Player.WEST)
+
+func _on_SouthDeck_card_played(card: Card):
+	card_played(card, Player.SOUTH)

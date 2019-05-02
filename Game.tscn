@@ -24,6 +24,21 @@ spread = 70.0
 position = Vector2( 80, 300 )
 rotation = 1.5708
 spread = 30.0
+
+[node name="SouthCard" type="Position2D" parent="."]
+position = Vector2( 512, 380 )
+
+[node name="EastCard" type="Position2D" parent="."]
+position = Vector2( 592, 300 )
+rotation = 4.71239
+
+[node name="NorthCard" type="Position2D" parent="."]
+position = Vector2( 512, 220 )
+rotation = 3.14159
+
+[node name="WestCard" type="Position2D" parent="."]
+position = Vector2( 422, 300 )
+rotation = 1.5708
 [connection signal="card_played" from="SouthDeck" to="." method="_on_SouthDeck_card_played"]
 [connection signal="card_played" from="EastDeck" to="." method="_on_EastDeck_card_played"]
 [connection signal="card_played" from="NorthDeck" to="." method="_on_NorthDeck_card_played"]
