@@ -42,8 +42,8 @@ rotation = 1.5708
 
 [node name="Timer" type="Timer" parent="."]
 one_shot = true
-[connection signal="card_played" from="SouthDeck" to="." method="_on_SouthDeck_card_played"]
-[connection signal="card_played" from="EastDeck" to="." method="_on_EastDeck_card_played"]
-[connection signal="card_played" from="NorthDeck" to="." method="_on_NorthDeck_card_played"]
-[connection signal="card_played" from="WestDeck" to="." method="_on_WestDeck_card_played"]
+[connection signal="card_clicked" from="SouthDeck" to="." method="_on_SouthDeck_card_clicked"]
+[connection signal="card_clicked" from="EastDeck" to="." method="_on_EastDeck_card_clicked"]
+[connection signal="card_clicked" from="NorthDeck" to="." method="_on_NorthDeck_card_clicked"]
+[connection signal="card_clicked" from="WestDeck" to="." method="_on_WestDeck_card_clicked"]
 [connection signal="timeout" from="Timer" to="." method="collect_ply"]

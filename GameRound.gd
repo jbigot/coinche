@@ -1,7 +1,5 @@
 extends Node
 
-const CardScene = preload("res://Card.tscn")
-
 const NORMAL_CARD_POINTS = {7: 0, 8: 0, 9: 0, 10: 10, 11: 2, 12: 3, 13: 4, 14: 11}
 
 const TRUMP_CARD_POINTS = {7: 0, 8: 0, 9: 14, 10: 10, 11: 20, 12: 3, 13: 4, 14: 11}

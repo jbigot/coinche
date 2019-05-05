@@ -8,8 +8,6 @@ const CardScene = preload("res://Card.tscn")
 
 var played_cards = []
 
-var winning_player
-
 func _ready():
 	randomize()
 	var cards = []
@@ -44,23 +42,25 @@ func get_card_holder(player):
 		Player.EAST:
 			return $EastCard
 
-func winner_selection():
+func winner_detection():
 	var winning_card = played_cards[0]
-	winning_player = (GameRound.starting_player)%4
-	for k in range(1, 4):
+	var current_winner = GameRound.starting_player
+	for k in range(1, played_cards.size()):
 		if GameRound.card_less(winning_card,played_cards[k]) and (played_cards[k].suit == GameRound.trump or played_cards[k].suit == winning_card.suit):
 			winning_card = played_cards[k];
-			winning_player = (GameRound.starting_player+k)%4
+			current_winner = (GameRound.starting_player+k)%4
+	return current_winner
+
+func winner_selection():
 	$Timer.start()
 	
 func collect_ply():
 	for player in range(4):
 		var card = get_card_holder(player).get_children()[0]
 		get_card_holder(player).remove_child(card)
-	
-	get_deck(winning_player).current_turn = true
+	GameRound.starting_player = winner_detection()
+	get_deck(GameRound.starting_player).current_turn = true
 	played_cards.clear()
-	
 
 func deal(cards, dealer):
 	for player in range(4):
@@ -78,28 +78,74 @@ func deal(cards, dealer):
 	for player in range(4):
 		get_deck(player).current_turn = (player == (dealer+1)%4)
 
-func card_played(card: Card, player):
-	get_card_holder(player).add_child(card)
-	played_cards.append(card)
-	card.position.x=0
-	card.position.y=0
-	card.rotation_degrees = 0
-	card.z_index = played_cards.size()
-	if played_cards.size() == 4:
-		get_deck(player).current_turn = false
-		winner_selection()
-	else:
-		get_deck(player).current_turn = false
-		get_deck((player+1)% Player.size()).current_turn = true
+func get_highest_card():
+	var highest_card = played_cards[0]
+	for current_card in played_cards:
+		if GameRound.card_less(highest_card, current_card):
+			highest_card = current_card
+	return highest_card
 
-func _on_EastDeck_card_played(card: Card):
-	card_played(card, Player.EAST)
+func can_play(card, player):
+	# are we playing first?
+	if played_cards.empty() :
+		return true
+	# we're not playing first
+	# did we follow suit?
+	if card.suit == played_cards[0].suit:
+		# are we playing a normal suit?
+		if card.suit != GameRound.trump:
+			return true
+		# we're playing trump, do we play higher trump?
+		if GameRound.card_less(get_highest_card(), card):
+			return true
+		# we're not playing a higher trump, do we have one
+		if get_deck(player).has_higher_trump(get_highest_card()):
+			return false
+		# we don't have a higher trump
+		return true
+	# we're not following suit, do we have it?
+	if get_deck(player).has_suit(played_cards[0].suit):
+		return false
+	# we don't have suit to follow, are we playing normal suit?
+	if card.suit != GameRound.trump:
+		# do we have trump?
+		if get_deck(player).has_suit(GameRound.trump):
+			if winner_detection()%2 == player%2:
+				return true
+			return false
+		# we don't have trump
+		return true
+	# we're playing trump
+	if GameRound.card_less(get_highest_card(), card):
+		return true
+	if get_deck(player).has_higher_trump(get_highest_card()):
+		return false
+	return true
 
-func _on_NorthDeck_card_played(card: Card):
-	card_played(card, Player.NORTH)
+func card_clicked(card: Card, player):
+	if can_play(card, player):
+		get_deck(player).remove_card(card)
+		get_card_holder(player).add_child(card)
+		played_cards.append(card)
+		card.position.x=0
+		card.position.y=0
+		card.rotation_degrees = 0
+		card.z_index = played_cards.size()
+		if played_cards.size() == 4:
+			get_deck(player).current_turn = false
+			winner_selection()
+		else:
+			get_deck(player).current_turn = false
+			get_deck((player+1)% Player.size()).current_turn = true
 
-func _on_WestDeck_card_played(card: Card):
-	card_played(card, Player.WEST)
+func _on_EastDeck_card_clicked(card: Card):
+	card_clicked(card, Player.EAST)
 
-func _on_SouthDeck_card_played(card: Card):
-	card_played(card, Player.SOUTH)
+func _on_NorthDeck_card_clicked(card: Card):
+	card_clicked(card, Player.NORTH)
+
+func _on_WestDeck_card_clicked(card: Card):
+	card_clicked(card, Player.WEST)
+
+func _on_SouthDeck_card_clicked(card: Card):
+	card_clicked(card, Player.SOUTH)

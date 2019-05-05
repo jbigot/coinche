@@ -6,11 +6,11 @@ export(float) var spread = 100
 
 var cards = []
 
-signal card_played(card)
+signal card_clicked(card)
 
 func _on_Card_clicked(event, card):
 	if is_human and current_turn:
-		play_card(card)
+		emit_signal("card_clicked", card)
 
 func set_current_turn(turn: bool):
 	current_turn = turn
@@ -25,12 +25,11 @@ func add_card(card):
 	cards.append(card)
 	update_cards()
 
-func play_card(card):
+func remove_card(card):
 	remove_child(card)
 	card.disconnect("clicked", self, "_on_Card_clicked")
 	cards.erase(card)
 	update_cards()
-	emit_signal("card_played", card)
 
 func card_handsort_less(c1, c2):
 	if ( c1.suit<c2.suit ):
@@ -56,3 +55,15 @@ func update_cards():
 		card.position.x = pos
 		card.position.y = 0
 		pos += spread
+		
+func has_suit(suit):
+	for card in cards:
+		if card.suit == suit:
+			return true
+	return false
+
+func has_higher_trump(card):
+	for current_card in cards:
+		if GameRound.card_less(card, current_card):
+			return true
+	return false
