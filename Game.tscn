@@ -42,6 +42,14 @@ rotation = 1.5708
 
 [node name="Timer" type="Timer" parent="."]
 one_shot = true
+
+[node name="Points" type="Label" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+margin_left = 924.0
+margin_top = 10.0
+margin_right = 924.0
+margin_bottom = 24.0
 [connection signal="card_clicked" from="SouthDeck" to="." method="_on_SouthDeck_card_clicked"]
 [connection signal="card_clicked" from="EastDeck" to="." method="_on_EastDeck_card_clicked"]
 [connection signal="card_clicked" from="NorthDeck" to="." method="_on_NorthDeck_card_clicked"]

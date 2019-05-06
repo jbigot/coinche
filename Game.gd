@@ -8,8 +8,14 @@ const CardScene = preload("res://Card.tscn")
 
 var played_cards = []
 
+var rounds
+
+var points = []
+
 func _ready():
 	randomize()
+	points = [0,0]
+	rounds = 0
 	var cards = []
 	for suit in Card.Suits.values():
 		for value in range(7,15):
@@ -55,12 +61,17 @@ func winner_selection():
 	$Timer.start()
 	
 func collect_ply():
+	rounds += 1
 	for player in range(4):
 		var card = get_card_holder(player).get_children()[0]
 		get_card_holder(player).remove_child(card)
 	GameRound.starting_player = winner_detection()
 	get_deck(GameRound.starting_player).current_turn = true
+	for card in played_cards:
+		points[GameRound.starting_player%2] += GameRound.card_points(card)
 	played_cards.clear()
+	$Points.text = "N-S: "+str(points[0])+"\nE-W: "+str(points[1])
+
 
 func deal(cards, dealer):
 	for player in range(4):
