@@ -4,6 +4,7 @@
 
 #include "card.h"
 #include "deck.h"
+#include "hand.h"
 
 using namespace std;
 
@@ -13,7 +14,7 @@ class Game
 	
 	int m_first_player;
 	
-	array<Deck, 4> m_player_cards;
+	array<Hand, 4> m_hands;
 	
 	array<Deck, 2> m_tricks;
 	
@@ -24,7 +25,9 @@ public:
 	
 	Card::Suit trump() const { return m_trump; }
 	
-	array<Deck, 4>& player_cards() { return m_player_cards; }
+	array<Hand, 4>& hands() { return m_hands; }
+	
+	Hand& hand(int n) { return m_hands[n]; }
 	
 	Deck& center_cards() { return m_center_cards; }
 	

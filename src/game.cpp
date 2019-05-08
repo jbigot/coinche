@@ -23,7 +23,7 @@ Game::Game():
 	for ( auto&& n_card: { 3, 2, 3 } ) {
 		for ( auto&& player: view::iota(0, 4) ) {
 			for ( int card_id = 0; card_id < n_card; ++card_id ) {
-				m_player_cards[int(player)].push_back(cut_deck.back());
+				hand(player).cards().push_back(cut_deck.back());
 				cut_deck.pop_back();
 			}
 		}

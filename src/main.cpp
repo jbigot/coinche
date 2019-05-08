@@ -42,7 +42,7 @@ ostream& operator<< ( ostream& out, const Card& c )
 int main()
 {
 	Game g;
-	for ( auto&& card: g.player_cards()[0] ) {
+	for ( auto&& card: g.hand(0).cards() ) {
 		cout << card<<endl;
 	}
 }
