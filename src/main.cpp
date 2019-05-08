@@ -1,19 +1,19 @@
 #include <iostream>
 
-#include "round.h"
+#include "game.h"
 
 using namespace std;
 
-ostream& operator<< ( ostream& out, Suit s )
+ostream& operator<< ( ostream& out, Card::Suit s )
 {
 	switch(s) {
-	case Suit::HEARTS:
+	case Card::HEARTS:
 		return out<<"Hearts";
-	case Suit::CLUBS:
+	case Card::CLUBS:
 		return out<<"Clubs";
-	case Suit::DIAMONDS:
+	case Card::DIAMONDS:
 		return out<<"Diamonds";
-	case Suit::SPADES:
+	case Card::SPADES:
 		return out<<"Spades";
 	}
 }
@@ -41,8 +41,8 @@ ostream& operator<< ( ostream& out, const Card& c )
 
 int main()
 {
-	Round r(Suit::HEARTS, Player::SOUTH, full_deck());
-	for ( auto&& card: r.player_cards()[0] ) {
+	Game g;
+	for ( auto&& card: g.player_cards()[0] ) {
 		cout << card<<endl;
 	}
 }
