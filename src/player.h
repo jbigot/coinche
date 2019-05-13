@@ -22,14 +22,20 @@ protected:
 public:
 	virtual ~Player ();
 	
-	virtual void on_round_dealt ( int rank ) {}
+	virtual void on_round_started () {}
 	
-	virtual void on_round_started ( Suit ) {}
+	virtual void on_round_cardplay () {}
+	
+	virtual void on_trick_started () {}
 	
 	virtual void on_turn_started () {}
 	
-	virtual void on_card_played () {}
+	virtual void on_turn_ended () {}
 	
-	virtual void on_trick_closed ( int winner ) {}
+	virtual void on_trick_collection () {}
+	
+	virtual void on_trick_ended () {}
+	
+	virtual void on_round_ended () {}
 	
 };

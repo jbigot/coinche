@@ -11,6 +11,7 @@ RandomPlayer::RandomPlayer ( Hand& hand ):
 
 void RandomPlayer::on_turn_started()
 {
+	if ( &game().hands()[game().current_player()] != &hand() ) return;
 	hand().play(hand().playable()[uniform_int_distribution<int>(0, hand().playable().size())(m_rand)]);
 }
 

@@ -14,6 +14,6 @@ class RandomPlayer:
 public:
 	RandomPlayer ( Hand& hand );
 	
-	void on_turn_started() override;
+	void on_turn_started () override;
 	
 };

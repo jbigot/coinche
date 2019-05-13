@@ -12,12 +12,18 @@ class ConsolePlayer:
 	vector<Card> print_hand();
 	
 public:
-	ConsolePlayer ( Hand& hand );
+	ConsolePlayer ( Hand& hand ): Player(hand) {}
 	
-	void on_round_started ( Suit trump ) override;
+	void on_round_started() override;
 	
-	void on_turn_started() override;
+	void on_round_cardplay () override;
 	
-	void on_trick_closed(int winner) override;
+	void on_turn_started () override;
+	
+	void on_trick_ended () override;
+	
+	void on_round_ended () override;
+	
+	
 	
 };

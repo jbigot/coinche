@@ -41,11 +41,11 @@ public:
 
 class Value
 {
-	static constexpr array<int, 8> TRUMP_ID { 0, 1, 6, 4, 7, 2, 3, 5 };
+	static constexpr array<int, 8> TRUMP_ID { 0, 1, 6, 7, 2, 3, 4, 5 };
 	
 	static constexpr array<int, 8> POINTS { 0, 0, 0, 2, 3, 4, 10, 11 };
 	
-	static constexpr array<int, 8> TRUMP_POINTS { 0, 0, 3, 4, 10, 11, 14, 20 };
+	static constexpr array<int, 8> TRUMP_POINTS { 0, 0, 14, 20, 3, 4, 10, 11 };
 	
 	static constexpr array<const char*, 8> NAMES = { "7", "8", "9", "J", "Q", "K", "10", "A" };
 	
@@ -75,10 +75,6 @@ public:
 class Card
 {
 public:
-	using Suit = ::Suit;
-	
-	using Value = ::Value;
-	
 	friend class CardSet;
 	
 	static constexpr Suit SPADES{0<<3};
@@ -145,11 +141,10 @@ public:
 	
 	bool operator() ( Card c1, Card c2 ) {
 		if ( c1.suit() == c2.suit() ) {
-			if ( c1.suit() == m_trump ) {
+			if ( c2.suit() == m_trump ) {
 				return c1.value().trump_id() < c2.value().trump_id();
-			} else {
-				return c1.value().id() < c2.value().id();
 			}
+			return c1.value().id() < c2.value().id();
 		}
 		if ( c2.suit() == m_trump ) {
 			return true;
