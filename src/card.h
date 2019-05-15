@@ -47,7 +47,7 @@ class Value
 	
 	static constexpr array<int, 8> TRUMP_POINTS { 0, 0, 14, 20, 3, 4, 10, 11 };
 	
-	static constexpr array<const char*, 8> NAMES = { "7", "8", "9", "J", "Q", "K", "10", "A" };
+	static constexpr array<const char*, 8> NAMES = { "7", "8", "9", "J", "Q", "K", "T", "A" };
 	
 	uint8_t m_id;
 	
