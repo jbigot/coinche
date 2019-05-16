@@ -1,29 +1,41 @@
 #pragma once
 
-#include "player.h"
+#include "card.h"
+#include "game_info.h"
+#include "player_base.h"
 
 using namespace std;
 
 class ConsolePlayer:
-		public Player
+		public PlayerBase
 {
 	void print_center();
 	
-	vector<Card> print_hand();
+	vector<Card> select_in_hand();
+	
+	PlayerId m_id;
+	
+	const RoundInfo* m_round;
+	
+	const TrickInfo* m_trick;
+	
+	const TurnInfo* m_turn;
 	
 public:
-	ConsolePlayer ( Hand& hand ): Player(hand) {}
+	ConsolePlayer ( PlayerId id ): m_id(id) {}
 	
-	void on_round_started() override;
+	void on_round_started(const RoundInfo & );
 	
-	void on_round_cardplay () override;
+	void on_bidding_ended();
 	
-	void on_turn_started () override;
+	void on_trick_started(const TrickInfo & );
 	
-	void on_trick_ended () override;
+	void on_turn_started(const TurnInfo & );
 	
-	void on_round_ended () override;
+	Card play();
 	
+	void on_trick_ended(const TrickInfo & );
 	
+	void on_round_ended(const RoundInfo & );
 	
 };

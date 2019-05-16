@@ -2,7 +2,8 @@
 
 #include "console_player.h"
 #include "game.h"
-#include "main_loop.h"
+#include "polymorphic_player.h"
+#include "polymorphic_forwarder_player.h"
 #include "printing_random_player.h"
 #include "random_player.h"
 
@@ -10,14 +11,12 @@ using namespace std;
 
 int main()
 {
-	MainLoop l;
-	Game g(l);
-// 	PrintingRandomPlayer south(g.hands()[0]);
-	ConsolePlayer south(g.hands()[0]);
-	RandomPlayer east(g.hands()[1]);
-	RandomPlayer north(g.hands()[2]);
-// 	ConsolePlayer north(g.hands()[2]);
-	RandomPlayer west(g.hands()[3]);
-	l.start();
+	Game g;
+	PolymorphicPlayer<PrintingRandomPlayer> south(g.players[SOUTH]);
+// 	PolymorphicPlayer<ConsolePlayer> south(g.player(SOUTH));
+	PolymorphicPlayer<RandomPlayer> east(g.players[EAST]);
+	PolymorphicPlayer<RandomPlayer> north(g.players[NORTH]);
+	PolymorphicPlayer<RandomPlayer> west(g.players[WEST]);
+	g.run();
 	cerr << "Goodbye!"<<endl;
 }

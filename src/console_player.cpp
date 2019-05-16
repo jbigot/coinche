@@ -1,7 +1,6 @@
 #include <iostream>
 
 #include "console_player.h"
-#include "game.h"
 #include "range.h"
 
 using namespace std;
@@ -12,18 +11,18 @@ void ConsolePlayer::print_center()
 {
 	cout << "Center)  ";
 	for ( unsigned ii: view::iota(0,4) ) {
-		int pp = (ii+game().trick_starter())%4;
-		if ( ii<game().center_cards().size() ) cout << NAMES[pp]<<": "<<game().center_cards()[ii].to_string()<<"  ";
+		int pp = (ii+m_trick->starter)%4;
+		if ( ii<m_trick->cards.size() ) cout << NAMES[pp]<<": "<<m_trick->cards[ii].to_string()<<"  ";
 	}
 	cout << endl;
 }
 
-vector<Card> ConsolePlayer::print_hand()
+vector<Card> ConsolePlayer::select_in_hand()
 {
 	cout << "HAND)  ";
 	vector<Card> playable;
-	for ( auto&& c: hand().cards() ) {
-		if ( hand().playable(c) ) {
+	for ( auto&& c: m_round->hands[m_id] ) {
+		if ( m_turn->playable.contains(c) ) {
 			cout << "["<<playable.size()<<"]:";
 			playable.push_back(c);
 		}
@@ -33,47 +32,56 @@ vector<Card> ConsolePlayer::print_hand()
 	return playable;
 }
 
-void ConsolePlayer::on_round_started()
+void ConsolePlayer::on_round_started(const RoundInfo& round)
 {
+	m_round = &round;
 	cout << "==== New round!"<<endl;
-	cout << "   "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<game().score()[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<game().score()[1]<<endl;
+	cout << "   "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<round.score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<round.score[1]<<endl;
 }
 
-void ConsolePlayer::on_round_cardplay()
+void ConsolePlayer::on_bidding_ended()
 {
-	cout << "   "<<NAMES[game().taker()]<<" bids "<<game().bid()<<" "<<game().trump().to_string()<<endl;
+	cout << "   "<<NAMES[m_round->taker]<<" bids "<<m_round->bid<<" "<<m_round->trump.to_string()<<endl;
 	cout << endl;
 }
 
-void ConsolePlayer::on_turn_started()
+void ConsolePlayer::on_trick_started(const TrickInfo& trick)
 {
-	if ( &game().hands()[game().current_player()] != &hand() ) return;
+	m_trick =&trick;
+}
+
+void ConsolePlayer::on_turn_started(const TurnInfo& turn)
+{
+	m_turn = &turn;
+}
+
+Card ConsolePlayer::play()
+{
 	print_center();
-	vector<Card> playable = print_hand();
+	vector<Card> playable = select_in_hand();
 	int choice = -1;
-	while ( cin && (choice <0 || choice>=static_cast<int>(playable.size())) ) {
+	while ( cin && ( choice < 0 || choice >= static_cast<int>(playable.size()) ) ) {
 		cout << "your choice: "<<flush;
 		cin >> choice;
 	}
 	cin.clear();
-	if ( choice >=0 && choice<static_cast<int>(playable.size()) ) {
-		hand().play(playable[choice]);
-	} else {
+	if ( choice < 0 || choice >= static_cast<int>(playable.size()) ) {
 		cout << "Error!"<<endl;
 	}
+	return playable[choice];
 }
 
-void ConsolePlayer::on_trick_ended ()
+void ConsolePlayer::on_trick_ended(const TrickInfo& trick)
 {
 	print_center();
-	cout << "  Winner: "<<NAMES[game().trick_winner()]<<endl;
+	cout << "  Winner: "<<NAMES[trick.winner]<<endl;
 	cout << endl;
 }
 
-void ConsolePlayer::on_round_ended()
+void ConsolePlayer::on_round_ended(const RoundInfo& round)
 {
-	cout << "  Bidden: "<<NAMES[game().taker()]<<": "<<game().bid()<<" "<<game().trump().to_string()<<endl;
-	cout << "  Score:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<game().round_score()[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<game().round_score()[1]<<endl;
+	cout << "  Bidden: "<<NAMES[round.taker]<<": "<<round.bid<<" "<<round.trump.to_string()<<endl;
+	cout << "  Score:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<m_round->score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<m_round->score[1]<<endl;
 	cout << endl;
 	cout << endl;
 }

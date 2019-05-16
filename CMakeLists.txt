@@ -3,10 +3,10 @@ project(coincheserver)
 
 add_executable(coincheserver
 		src/console_player.cpp
-		src/game.cpp
 		src/main.cpp
-		src/player.cpp
+		src/polymorphic_player_base.cpp
 		src/printing_random_player.cpp
-		src/random_player.cpp
 )
 target_compile_features(coincheserver PUBLIC cxx_std_17)
+# target_compile_options(coincheserver PUBLIC -pg -g)
+# target_link_options(coincheserver PUBLIC -pg -g)

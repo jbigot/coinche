@@ -2,18 +2,27 @@
 
 #include <random>
 
-#include "player.h"
+#include "card.h"
+#include "game_info.h"
+#include "player_base.h"
 
 using namespace std;
 
 class RandomPlayer:
-		public Player
+		public PlayerBase
 {
-	mt19937 m_rand;
-	
+	mt19937_64 m_rand{(random_device())()};
+
+	const TurnInfo* m_turn;
+
 public:
-	RandomPlayer ( Hand& hand );
+	RandomPlayer ( PlayerId ) {}
 	
-	void on_turn_started () override;
+	void on_turn_started(const TurnInfo& turn) { m_turn = &turn; }
+	
+	Card play ()
+	{
+		return m_turn->playable[uniform_int_distribution<int>(0, m_turn->playable.size())(m_rand)];
+	}
 	
 };

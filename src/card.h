@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <algorithm>
 #include <bitset>
 #include <cstdint>
 #include <string>
@@ -16,7 +17,7 @@ class Card;
 
 class CardSet;
 
-using CardList = vector<Card>;
+class CardList;
 
 class Suit
 {
@@ -77,6 +78,8 @@ class Card
 public:
 	friend class CardSet;
 	
+	friend class CardList;
+	
 	static constexpr Suit SPADES{0<<3};
 	
 	static constexpr Suit HEARTS{1<<3};
@@ -117,6 +120,8 @@ private:
 	
 	constexpr Card ( uint8_t id ): m_id(id) {}
 	
+	Card () {}
+	
 public:
 	constexpr uint8_t id() const { return m_id; }
 	
@@ -129,6 +134,8 @@ public:
 	constexpr bool operator!= ( Card c ) const { return m_id != c.m_id; }
 	
 	constexpr bool operator== ( Card c ) const { return m_id == c.m_id; }
+	
+	void swap(Card& c) { using std::swap; swap(m_id, c.m_id); }
 	
 };
 
@@ -187,9 +194,9 @@ public:
 	
 	[[nodiscard]] size_type size() const noexcept { return bitset(m_cards).count(); }
 	
-	[[nodiscard]] Card operator[] ( uint8_t ) const {
+	[[nodiscard]] Card operator[] ( int ) const {
 		int cid = 0;
-		while ( !m_cards[cid] ) {
+		while ( !m_cards[cid] && cid<32) {
 			++cid;
 		}
 		return cid;
@@ -257,3 +264,74 @@ inline CardSet::Iterator CardSet::end() const
 	return Iterator{*this, Card(32)};
 }
 
+class CardList
+{
+public:
+	using  value_type = array<Card, 32>::value_type;
+	
+	using  size_type = array<Card, 32>::size_type;
+	
+	using  difference_type = array<Card, 32>::difference_type;
+	
+	using const_reference = value_type;
+	
+	using iterator = array<Card, 32>::iterator;
+	
+	using const_iterator = array<Card, 32>::const_iterator;
+	
+private:
+	array<Card, 32> m_cards{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,16,18,19,20,21,22,23,24,25,26,27,28,29,30,31};
+	
+	size_type m_size = 0;
+	
+public:
+	constexpr CardList () {}
+	
+	template<class C>
+	CardList(C begin, C end) { push_back(begin, end); }
+	
+	[[nodiscard]] bool empty () const { return m_cards.empty(); }
+	
+	[[nodiscard]] size_type size() const noexcept { return m_size; }
+	
+	[[nodiscard]] Card operator[] ( size_type id ) const { return m_cards[id]; }
+	
+	void clear () noexcept { m_size = 0; }
+	
+	const_iterator begin() const { return m_cards.begin(); }
+	
+	const_iterator end() const { return m_cards.begin()+m_size; }
+	
+	iterator begin() { return m_cards.begin(); }
+	
+	iterator end() { return m_cards.begin()+m_size; }
+	
+	void push_back(const_reference c) { m_cards[m_size++] = c; }
+	
+	template<class C>
+	void push_back(C begin, C end) { for (auto&& c=begin; c!=end; ++c) push_back(*c); }
+	
+	const_reference back() { return m_cards[m_size-1]; }
+	
+	void pop_back() { --m_size; }
+	
+	template<class C>
+	void assign(C begin, C end) { clear(); push_back(begin, end); }
+	
+	void swap(CardList& l)
+	{
+		using std::swap;
+		size_type min_size=min(m_size, l.m_size);
+		for (size_type ii=0; ii<min_size; ++ii ) {
+			swap(m_cards[ii], l.m_cards[ii]);
+		}
+		for (size_type ii=min_size; ii<m_size; ++ii ) {
+			l.m_cards[ii] = m_cards[ii];
+		}
+		for (size_type ii=min_size; ii<l.m_size; ++ii ) {
+			m_cards[ii] = l.m_cards[ii];
+		}
+		swap(m_size, l.m_size);
+	}
+	
+};
