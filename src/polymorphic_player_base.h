@@ -23,7 +23,7 @@ public:
 	
 	virtual void on_turn_started ( const TurnInfo& ) {}
 	
-	virtual Card play () = 0;
+	virtual Card play ( const TurnInfo& turn ) = 0;
 	
 	virtual void on_turn_ended ( const TurnInfo& ) {}
 	

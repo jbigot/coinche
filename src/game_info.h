@@ -10,25 +10,33 @@ enum PlayerId { SOUTH, EAST, NORTH, WEST };
 
 struct GameInfo
 {
+	// game_start -> game_end
+	
 	array<int, 2> score = {0, 0};
 	
 };
 
 struct RoundInfo
 {
-	PlayerId starter;
+	// round_start -> round_end
+	
+	const PlayerId starter;
 	
 	array<CardSet, 4> hands;
 	
-	PlayerId taker;
+	// bidding_end -> round_end
 	
-	Suit trump = Card::HEARTS;
+	/*const*/ PlayerId taker;
 	
-	int bid;
+	/*const*/ Suit trump = Card::HEARTS;
+	
+	/*const*/ int bid;
 	
 	array<CardList, 2> tricks;
 	
 	array<int, 2> score = {0, 0};
+	
+	// round_end
 	
 	int winner;
 	
@@ -38,11 +46,15 @@ struct RoundInfo
 
 struct TrickInfo
 {
-	PlayerId starter;
+	// trick_start -> trick_end
 	
-	PlayerId winner;
+	const PlayerId starter;
 	
 	CardList cards;
+	
+	// trick_end
+	
+	/*const*/ PlayerId winner;
 	
 	TrickInfo ( PlayerId s ): starter(s), winner(s) {}
 	
@@ -50,11 +62,16 @@ struct TrickInfo
 
 struct TurnInfo
 {
-	PlayerId player;
+	// turn_start -> turn_end
 	
-	CardSet playable;
+	const PlayerId player;
+	
+	/*const*/ CardSet playable;
+	
+	// turn_end
+	
+	Card played;
 	
 	TurnInfo ( PlayerId p ): player(p) {}
 	
 };
-

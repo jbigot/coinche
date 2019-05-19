@@ -1,8 +1,8 @@
-#pragma once
-
 #include <algorithm>
+#include <iostream>
 
 #include "card.h"
+#include "game.h"
 #include "range.h"
 
 
@@ -13,7 +13,13 @@ namespace {
 static CardSet compute_playable(CardSet player_cards, CardList center_cards, Suit trump)
 {
 	// if we are playing first, we can play anything
-	if ( center_cards.empty() ) return player_cards;
+	if ( center_cards.empty() ) {
+// 		cout << "First player, all "<<(int)player_cards.size()<<" possible"<<endl;
+		return player_cards;
+	} else {
+// 		cout << "Already "<<(int)center_cards.size()<<" cards played"<<endl;
+	}
+	
 	
 	Suit requested_suit = center_cards[0].suit();
 	CardLess cmp(trump);
@@ -76,7 +82,12 @@ void Game<P>::run()
 	// play all rounds
 	PlayerId round_starter = SOUTH;
 	while ( score[0] < 1500 && score[1] < 1500 ) {
+		
 		Round<P> round(*this, round_starter, move(deck));
+		
+		// increase the score of the team that won its bid
+		score[round.winner] += round.bid;
+	
 		// next round starter
 		round_starter = PlayerId((round.starter+1)%4);
 
@@ -89,7 +100,7 @@ void Game<P>::run()
 }
 
 template< class P >
-Round<P>::Round(Game<P>& g, PlayerId p, CardList&& deck):
+Round<P>::Round(const Game<P>& g, PlayerId p, CardList&& deck):
 		RoundInfo(p),
 		game(g)
 {
@@ -125,27 +136,40 @@ Round<P>::Round(Game<P>& g, PlayerId p, CardList&& deck):
 	// play all tricks
 	PlayerId last_trick_winner = starter;
 	for ( int _: view::iota(0,8) ) { (void)_; // silence unused warning
+		
 		Trick trick(*this, last_trick_winner);
+		
+		for ( auto player: view::iota(0,4) ) {
+			hands[(trick.starter+player)%4].erase(trick.cards[player]);
+		}
+		tricks[trick.winner%2].push_back(trick.cards.begin(), trick.cards.end());
+		
+		// collect the trick
+		score[trick.winner%2] = accumulate(trick.cards.begin(), trick.cards.end(), score[trick.winner%2],
+				[this](int s, Card c){
+					if ( c.suit() == trump ) return s + c.value().trump_points();
+					else return s + c.value().points();
+				}
+		);
+		
 		// the next trick starter is the one that won this one
 		last_trick_winner = trick.winner;
+		
 	} // end trick
 	
 	score[last_trick_winner%2] += 10;
 	
 	if ( score[taker%2] >= bid && score[taker%2] > score[(taker+1)%2] ) {
-		winner = taker;
+		winner = taker%2;
 	} else {
 		winner = (taker+1)%2;
 	}
-	
-	// increase the score of the team that won its bid
-	game.score[winner] += bid;
 	
 	for ( auto&& p: game.players ) p.on_round_ended(*this);
 }
 
 template< class P >
-Trick<P>::Trick(Round<P>& r, PlayerId p):
+Trick<P>::Trick(const Round<P>& r, PlayerId p):
 		TrickInfo(p),
 		round(r)
 {
@@ -157,38 +181,34 @@ Trick<P>::Trick(Round<P>& r, PlayerId p):
 	for ( int trick_id: view::iota(0,4) ) {
 		Turn turn(*this, PlayerId((starter+trick_id)%4));
 		
+		cards.push_back(turn.played);
+		
 		// detect the card winning the trick
-		if ( card_cmp(cards[winner], cards[turn.player] ) ) {
+		if ( card_cmp(cards[(winner-starter+4)%4], cards[trick_id] ) ) {
+// 			cout << "YES, "<<cards[(winner-starter+4)%4].to_string()<<"<"<<cards[trick_id].to_string()<<" => new winner!"<<endl;
 			winner = turn.player;
+		} else {
+// 			cout << "NO,  "<<cards[(winner-starter+4)%4].to_string()<<"!<"<<cards[trick_id].to_string()<<" => keep winner!"<<endl;
 		}
-	
+		
 	} // turn end
-	
-	// collect the trick
-	round.score[winner%2] = accumulate(cards.begin(), cards.end(), round.score[winner%2],
-			[this](int s, Card c){
-				if ( c.suit() == round.trump ) return s + c.value().trump_points();
-				else return s + c.value().points();
-			}
-	);
-	
-	round.tricks[winner%2].push_back(cards.begin(), cards.end());
 	
 	for ( auto&& p: round.game.players ) p.on_trick_ended(*this);
 }
 
 template< class P >
-Turn<P>::Turn(Trick<P>& r, PlayerId p):
+Turn<P>::Turn(const Trick<P>& r, PlayerId p):
 		TurnInfo(p),
 		trick(r)
 {
-	for ( auto&& p: trick.round.game.players ) p.on_turn_started(*this);
-	
 	playable = compute_playable(trick.round.hands[player], trick.cards, trick.round.trump);
 	
-	Card played = trick.round.game.players[player].play();
-	trick.cards.push_back(played);
-	trick.round.hands[player].erase(played);
+	for ( auto&& p: trick.round.game.players ) p.on_turn_started(*this);
+	
+	played = trick.round.game.players[player].play(*this);
 	
 	for ( auto&& p: trick.round.game.players ) p.on_turn_ended(*this);
 }
+
+template class Game<PolymorphicForwarderPlayer>;
+template class Game<RandomPlayer>;

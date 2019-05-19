@@ -22,6 +22,8 @@ void PrintingRandomPlayer::on_round_started(const RoundInfo& round)
 {
 	if ( (++m_round_played) % PRINT_PERIOD ) return;
 	m_round = &round;
+	cout << "Game:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<m_game->score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<m_game->score[1]<<endl;
+	cout << endl;
 	cout << "   ==== "<<endl;
 	cout << endl;
 }
@@ -52,12 +54,12 @@ void PrintingRandomPlayer::on_round_ended(const RoundInfo& round)
 	cout << "Round: "<<NAMES[0]<<"/"<<NAMES[2]<<(round.winner==0?"*":" ")<<": "<<round.score[0]<<", ";
 	cout <<            NAMES[1]<<"/"<<NAMES[3]<<(round.winner==1?"*":" ")<<": "<<round.score[1]<<endl;
 	cout << endl;
-	cout << "Game:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<m_game->score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<m_game->score[1]<<endl;
-	cout << endl;
 }
 
 void PrintingRandomPlayer::on_game_ended(const GameInfo&)
 {
+	cout << "Game:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<m_game->score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<m_game->score[1]<<endl;
+	cout << endl;
 	cout << endl;
 	cout << "   ========="<<endl;
 	cout << endl;

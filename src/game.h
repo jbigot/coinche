@@ -4,21 +4,21 @@
 #include <random>
 
 #include "game_info.h"
+#include "polymorphic_forwarder_player.h"
+#include "random_player.h"
 
 using namespace std;
-
-class PolymorphicForwarderPlayer;
 
 template< class P = PolymorphicForwarderPlayer >
 class Game:
 		public GameInfo
 {
 public:
-	mt19937 m_rand;
+	mutable mt19937 m_rand;
+
+	mutable array<P, 4> players;
 
 	Game();
-
-	array<P, 4> players;
 
 	void run();
 
@@ -31,9 +31,9 @@ class Round:
 	static constexpr array<int, 9> BIDS = { 80, 90, 100, 110, 120, 130, 140, 150, 160 };
 
 public:
-	Game<P>& game;
+	const Game<P>& game;
 	
-	Round ( Game<P>& g, PlayerId p, CardList&& deck );
+	Round ( const Game<P>& g, PlayerId p, CardList&& deck );
 
 };
 
@@ -42,9 +42,9 @@ class Trick:
 		public TrickInfo
 {
 public:
-	Round<P>& round;
+	const Round<P>& round;
 	
-	Trick ( Round<P>& g, PlayerId p );
+	Trick ( const Round<P>& g, PlayerId p );
 
 };
 
@@ -53,10 +53,12 @@ class Turn:
 		public TurnInfo
 {
 public:
-	Trick<P>& trick;
+	const Trick<P>& trick;
 	
-	Turn ( Trick<P>& g, PlayerId p );
+	Turn ( const Trick<P>& g, PlayerId p );
 
 };
 
-#include "game.impl.h"
+extern template class Game<PolymorphicForwarderPlayer>;
+
+extern template class Game<RandomPlayer>;

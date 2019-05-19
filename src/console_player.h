@@ -11,15 +11,13 @@ class ConsolePlayer:
 {
 	void print_center();
 	
-	vector<Card> select_in_hand();
+	vector<Card> select_in_hand( const TurnInfo& turn );
 	
 	PlayerId m_id;
 	
 	const RoundInfo* m_round;
 	
 	const TrickInfo* m_trick;
-	
-	const TurnInfo* m_turn;
 	
 public:
 	ConsolePlayer ( PlayerId id ): m_id(id) {}
@@ -30,9 +28,7 @@ public:
 	
 	void on_trick_started(const TrickInfo & );
 	
-	void on_turn_started(const TurnInfo & );
-	
-	Card play();
+	Card play( const TurnInfo& turn );
 	
 	void on_trick_ended(const TrickInfo & );
 	

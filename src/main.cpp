@@ -13,7 +13,7 @@ int main()
 {
 	Game g;
 	PolymorphicPlayer<PrintingRandomPlayer> south(g.players[SOUTH]);
-// 	PolymorphicPlayer<ConsolePlayer> south(g.player(SOUTH));
+// 	PolymorphicPlayer<ConsolePlayer> south(g.players[SOUTH]);
 	PolymorphicPlayer<RandomPlayer> east(g.players[EAST]);
 	PolymorphicPlayer<RandomPlayer> north(g.players[NORTH]);
 	PolymorphicPlayer<RandomPlayer> west(g.players[WEST]);

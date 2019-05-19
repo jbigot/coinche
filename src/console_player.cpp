@@ -17,12 +17,12 @@ void ConsolePlayer::print_center()
 	cout << endl;
 }
 
-vector<Card> ConsolePlayer::select_in_hand()
+vector<Card> ConsolePlayer::select_in_hand( const TurnInfo& turn )
 {
 	cout << "HAND)  ";
 	vector<Card> playable;
 	for ( auto&& c: m_round->hands[m_id] ) {
-		if ( m_turn->playable.contains(c) ) {
+		if ( turn.playable.contains(c) ) {
 			cout << "["<<playable.size()<<"]:";
 			playable.push_back(c);
 		}
@@ -50,15 +50,10 @@ void ConsolePlayer::on_trick_started(const TrickInfo& trick)
 	m_trick =&trick;
 }
 
-void ConsolePlayer::on_turn_started(const TurnInfo& turn)
-{
-	m_turn = &turn;
-}
-
-Card ConsolePlayer::play()
+Card ConsolePlayer::play( const TurnInfo& turn )
 {
 	print_center();
-	vector<Card> playable = select_in_hand();
+	vector<Card> playable = select_in_hand(turn);
 	int choice = -1;
 	while ( cin && ( choice < 0 || choice >= static_cast<int>(playable.size()) ) ) {
 		cout << "your choice: "<<flush;

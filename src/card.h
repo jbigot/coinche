@@ -120,9 +120,9 @@ private:
 	
 	constexpr Card ( uint8_t id ): m_id(id) {}
 	
+public:
 	Card () {}
 	
-public:
 	constexpr uint8_t id() const { return m_id; }
 	
 	constexpr Suit suit() const { return m_id & SUIT_MASK; }
@@ -280,7 +280,7 @@ public:
 	using const_iterator = array<Card, 32>::const_iterator;
 	
 private:
-	array<Card, 32> m_cards{0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,16,18,19,20,21,22,23,24,25,26,27,28,29,30,31};
+	array<Card, 32> m_cards{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
 	
 	size_type m_size = 0;
 	
@@ -290,7 +290,7 @@ public:
 	template<class C>
 	CardList(C begin, C end) { push_back(begin, end); }
 	
-	[[nodiscard]] bool empty () const { return m_cards.empty(); }
+	[[nodiscard]] bool empty () const { return m_size == 0; }
 	
 	[[nodiscard]] size_type size() const noexcept { return m_size; }
 	

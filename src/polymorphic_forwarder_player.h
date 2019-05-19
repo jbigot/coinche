@@ -27,7 +27,7 @@ public:
 	
 	void on_turn_started ( const TurnInfo& turn ) { m_p->on_turn_started(turn); }
 	
-	Card play() { return m_p->play(); }
+	Card play( const TurnInfo& t ) { return m_p->play(t); }
 	
 	void on_turn_ended ( const TurnInfo& turn ) { m_p->on_turn_ended(turn); }
 	

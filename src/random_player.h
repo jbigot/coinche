@@ -13,16 +13,13 @@ class RandomPlayer:
 {
 	mt19937_64 m_rand{(random_device())()};
 
-	const TurnInfo* m_turn;
-
 public:
 	RandomPlayer ( PlayerId ) {}
 	
-	void on_turn_started(const TurnInfo& turn) { m_turn = &turn; }
-	
-	Card play ()
+	Card play ( const TurnInfo& turn )
 	{
-		return m_turn->playable[uniform_int_distribution<int>(0, m_turn->playable.size())(m_rand)];
+		int choice = uniform_int_distribution<int>(0, turn.playable.size()-1)(m_rand);
+		return turn.playable[choice];
 	}
 	
 };

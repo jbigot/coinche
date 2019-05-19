@@ -26,7 +26,7 @@ public:
 	
 	void on_turn_started ( const TurnInfo& turn ) override { m_p.on_turn_started(turn); }
 	
-	Card play() override { return m_p.play(); }
+	Card play( const TurnInfo& turn ) override { return m_p.play(turn); }
 	
 	void on_turn_ended ( const TurnInfo& turn ) override { m_p.on_turn_ended(turn); }
 	
