@@ -75,3 +75,121 @@ struct TurnInfo
 	TurnInfo ( PlayerId p ): player(p) {}
 	
 };
+
+
+
+
+
+
+
+
+
+
+
+
+struct GameParam
+{
+};
+
+struct GameState
+{
+	array<int, 2> score = {0, 0};
+	
+};
+
+struct GameResult:
+		GameState
+{
+};
+
+struct RoundParam
+{
+	PlayerId starter;
+	
+	CardList deck;
+	
+};
+
+struct RoundState
+{
+	array<CardSet, 4> cards;
+	
+};
+
+struct RoundResult:
+	RoundState
+{
+	int winner;
+	
+};
+
+struct BiddingParam
+{
+};
+
+struct BiddingState
+{
+};
+
+struct BiddingResult:
+	BiddingState
+{
+	PlayerId taker;
+	
+	Suit trump = Card::HEARTS;
+	
+	int bid;
+	
+};
+
+struct PlayParam
+{
+	RoundState& round;
+	
+	BiddingResult bid;
+	
+};
+
+struct PlayState
+{
+	array<CardList, 2> tricks;
+	
+	array<int, 2> score = {0, 0};
+	
+};
+
+struct TrickParam
+{
+	PlayState& play;
+
+	PlayerId starter;
+	
+	CardList cards;
+	
+};
+
+struct TrickState
+{
+	CardList cards;
+	
+};
+
+struct TrickResult
+{
+	PlayerId winner;
+	
+};
+
+struct TurnParam
+{
+	PlayerId player;
+	
+	CardSet playable;
+	
+};
+
+struct TurnResult
+{
+	Card played;
+	
+};

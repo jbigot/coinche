@@ -9,53 +9,21 @@
 
 using namespace std;
 
-template< class P = PolymorphicForwarderPlayer >
-class Game:
-		public GameInfo
+template < typename P = PolymorphicForwarderPlayer >
+class Game
 {
 public:
-	mutable mt19937 m_rand;
+	mutable mt19937 m_rand = mt19937(random_device()());
 
-	mutable array<P, 4> players;
+	mutable array<P, 4> players = {SOUTH, EAST, NORTH, WEST};
 
-	Game();
+	GameInfo playGame ();
 
-	void run();
+	RoundInfo playRound ( const GameInfo& game, PlayerId p, CardList&& deck );
 
-};
+	TrickInfo playTrick ( const GameInfo& game, const RoundInfo& round, PlayerId p );
 
-template< class P = PolymorphicForwarderPlayer >
-class Round:
-		public RoundInfo
-{
-	static constexpr array<int, 9> BIDS = { 80, 90, 100, 110, 120, 130, 140, 150, 160 };
-
-public:
-	const Game<P>& game;
-	
-	Round ( const Game<P>& g, PlayerId p, CardList&& deck );
-
-};
-
-template< class P = PolymorphicForwarderPlayer >
-class Trick:
-		public TrickInfo
-{
-public:
-	const Round<P>& round;
-	
-	Trick ( const Round<P>& g, PlayerId p );
-
-};
-
-template< class P = PolymorphicForwarderPlayer >
-class Turn:
-		public TurnInfo
-{
-public:
-	const Trick<P>& trick;
-	
-	Turn ( const Trick<P>& g, PlayerId p );
+	TurnInfo playTurn ( const GameInfo& game, const RoundInfo& round, const TrickInfo& trick, PlayerId p );
 
 };
 

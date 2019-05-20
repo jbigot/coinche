@@ -17,6 +17,6 @@ int main()
 	PolymorphicPlayer<RandomPlayer> east(g.players[EAST]);
 	PolymorphicPlayer<RandomPlayer> north(g.players[NORTH]);
 	PolymorphicPlayer<RandomPlayer> west(g.players[WEST]);
-	g.run();
+	g.playGame();
 	cerr << "Goodbye!"<<endl;
 }
