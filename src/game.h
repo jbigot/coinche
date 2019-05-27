@@ -14,12 +14,12 @@ class Game
 {
 	mt19937 m_rand = mt19937(random_device()());
 
-	array<P, 4> players = {SOUTH, EAST, NORTH, WEST};
+	array<P, 4> m_players = {SOUTH, EAST, NORTH, WEST};
 
 public:
-	P& player(int id) { return players[id]; }
+	P& player(int id) { return m_players[id]; }
 
-	const P& player(int id) const { return players[id]; }
+	const P& player(int id) const { return m_players[id]; }
 
 	array<int, 2> playGame ( int max_score = 1500 );
 

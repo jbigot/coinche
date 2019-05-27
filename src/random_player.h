@@ -20,14 +20,26 @@ protected:
 
 	high_resolution_clock::time_point m_start;
 
+	Bid m_bid;
+	
 public:
 	RandomPlayer ( PlayerId ) {}
 
 	void on_game_started () {  m_start = high_resolution_clock::now(); }
 
-	void on_auctions_started ( PlayerId, CardSet ) { ++m_round_played; }
+	void on_auctions_started ( PlayerId, CardSet )
+	{
+		++m_round_played;
+		static uniform_int_distribution suiter(0,3);
+		static discrete_distribution<uint8_t> bidder { 510, 155, 158, 100, 50.0, 19.5, 5.93, 1.41, 0.264, 0.01, 0.01, 0.01, 0.01, 0.01 };
+		m_bid = { bidder(m_rand), Card::SUITS[suiter(m_rand)] };
+	}
 
-	Bid do_bid ( Auction ) { return { 0, Card::HEARTS }; }
+	Bid do_bid ( Auction prev )
+	{
+		if (m_bid.value>prev.value) { return m_bid; }
+		return { 0, Card::HEARTS };
+	}
 
 	Card play_turn ( CardList, CardSet, CardSet playable )
 	{

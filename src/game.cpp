@@ -66,7 +66,7 @@ std::array< int, 2 > Game<P>::playGame(int max_score)
 	CardList deck(cards.begin(), cards.end());
 	shuffle(deck.begin(), deck.end(), m_rand);
 	
-	for ( auto&& p: players ) p.on_game_started();
+	for ( auto&& p: m_players ) p.on_game_started();
 	
 	// play all rounds
 	array<int, 2> score = {0, 0};
@@ -100,14 +100,14 @@ std::array< int, 2 > Game<P>::playGame(int max_score)
 		// next round starter
 		round_starter = PlayerId((round_starter+1)%4);
 	
-		for ( auto&& p: players ) p.on_round_played(round.tricks, round.score, round.winner, score);
+		for ( auto&& p: m_players ) p.on_round_played(round.tricks, round.score, round.winner, score);
 
 		deck.assign(round.tricks[0].begin(), round.tricks[0].end());
 		deck.push_back(round.tricks[1].begin(), round.tricks[1].end());
 		
 	} // end round
 	
-	for ( auto&& p: players ) p.on_game_played(score);
+	for ( auto&& p: m_players ) p.on_game_played(score);
 	
 	return score;
 }
@@ -115,20 +115,26 @@ std::array< int, 2 > Game<P>::playGame(int max_score)
 template<typename P>
 Auction Game<P>::runAuctions(PlayerId starter, array<CardSet, 4> hands)
 {
-	for ( auto&& pid : view::iota(0,4) ) players[pid].on_auctions_started( starter, hands[pid] );
-	
-	//TODO: bidding process
-	Bid bid {
-			uniform_int_distribution<uint8_t>(1,13)(m_rand),
-			Card::SUITS[uniform_int_distribution<int>(0,3)(m_rand)]
-	};
+	for ( auto&& pid : view::iota(0,4) ) m_players[pid].on_auctions_started( starter, hands[pid] );
 	
 	Auction auction {
-			bid,
-			PlayerId(uniform_int_distribution<int>(0,3)(m_rand))
+		{0, Card::HEARTS},
+		PlayerId((starter+3)%4)
 	};
 	
-	for ( auto&& p: players ) p.on_auctions_done(auction);
+	for ( PlayerId player = starter; player != auction.taker; player = PlayerId((player+1)%4) ) {
+		
+		Bid bid = m_players[player].do_bid(auction);
+		if ( bid.value > auction.value ) {
+			static_cast<Bid&>(auction) = bid;
+			auction.taker = player;
+		}
+		
+		for ( auto&& p: m_players ) p.on_bid_done(player, bid, auction);
+		
+	}
+	
+	for ( auto&& p: m_players ) p.on_auctions_done(auction);
 	
 	return auction;
 }
@@ -158,7 +164,7 @@ RoundResult Game<P>::playRound(Auction auction, PlayerId starter, array<CardSet,
 				}
 		);
 	
-		for ( auto&& p: players ) p.on_trick_played(trick.cards, trick.winner, round_score);
+		for ( auto&& p: m_players ) p.on_trick_played(trick.cards, trick.winner, round_score);
 		
 		// the next trick starter is the one that won this one
 		trick_starter = trick.winner;
@@ -184,7 +190,7 @@ RoundResult Game<P>::playRound(Auction auction, PlayerId starter, array<CardSet,
 template<typename P>
 TrickInfo Game<P>::playTrick ( Auction auction, array<CardSet, 4> hands, PlayerId starter )
 {
-	for ( auto&& pid: view::iota(0, 4) ) players[pid].on_trick_started(hands[pid], starter);
+	for ( auto&& pid: view::iota(0, 4) ) m_players[pid].on_trick_started(hands[pid], starter);
 	
 	CardLess card_cmp(auction.trump);
 	
@@ -198,7 +204,7 @@ TrickInfo Game<P>::playTrick ( Auction auction, array<CardSet, 4> hands, PlayerI
 		
 		trick.push_back(played);
 	
-		for ( auto&& p: players ) p.on_turn_played(player, trick);
+		for ( auto&& p: m_players ) p.on_turn_played(player, trick);
 		
 		// detect the card winning the trick
 		if ( card_cmp(trick[(winner-starter+4)%4], trick[turn_id] ) ) {
@@ -215,7 +221,7 @@ Card Game<P>::playTurn(Auction auction, array<CardSet, 4> hands, CardList trick,
 {
 	CardSet playable = compute_playable(hands[player], trick, auction.trump);
 	
-	Card played = players[player].play_turn(trick, hands[player], playable);
+	Card played = m_players[player].play_turn(trick, hands[player], playable);
 	
 	return played;
 }
