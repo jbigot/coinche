@@ -11,8 +11,8 @@ using namespace std;
 int main()
 {
 	Game g;
-	g.player(SOUTH).init<ConsolePlayer>();
 	g.player(SOUTH).init<PrintingRandomPlayer>();
+	g.player(SOUTH).init<ConsolePlayer>();
 	g.player(EAST).init<RandomPlayer>();
 	g.player(NORTH).init<RandomPlayer>();
 	g.player(WEST).init<RandomPlayer>();
