@@ -8,8 +8,6 @@ using namespace std;
 
 namespace {
 
-constexpr array<int, 9> BIDS = { 80, 90, 100, 110, 120, 130, 140, 150, 160 };
-
 static CardSet compute_playable(CardSet player_cards, CardList center_cards, Suit trump)
 {
 	// if we are playing first, we can play anything
@@ -60,144 +58,168 @@ static CardSet compute_playable(CardSet player_cards, CardList center_cards, Sui
 
 } // namespace <anonymous>
 
-template < typename P >
-GameInfo Game<P>::playGame()
+template<typename P>
+std::array< int, 2 > Game<P>::playGame(int max_score)
 {
-	GameInfo game;
-	
+	// take a brand new card deck and shuffle it
 	CardSet cards(true);
 	CardList deck(cards.begin(), cards.end());
 	shuffle(deck.begin(), deck.end(), m_rand);
 	
-	for ( auto&& p: players ) p.on_game_started(game);
+	for ( auto&& p: players ) p.on_game_started();
 	
 	// play all rounds
+	array<int, 2> score = {0, 0};
 	PlayerId round_starter = SOUTH;
-	while ( game.score[0] < 1500 && game.score[1] < 1500 ) {
+	while ( score[0] < max_score && score[1] < max_score ) {
+		{ // cut the deck
+			int cut = uniform_int_distribution<int>(0, 30)(m_rand);
+			CardList cut_deck(deck.begin()+cut, deck.end());
+			cut_deck.push_back(deck.begin(), deck.begin()+cut);
+			deck = move(cut_deck);
+		}
 		
-		RoundInfo round = playRound(game, round_starter, move(deck));
+		// deal the cards
+		array<CardSet, 4> hands;
+		for ( auto&& n_card: { 3, 2, 3 } ) {
+			for ( auto&& player: view::iota(0, 4) ) {
+				for ( int card_id = 0; card_id < n_card; ++card_id ) {
+					hands[(player+round_starter)%4].insert(deck.back());
+					deck.pop_back();
+				}
+			}
+		}
+		
+		Auction auction = runAuctions(round_starter, hands);
+		
+		RoundResult round = playRound(auction, round_starter, hands);
 		
 		// increase the score of the team that won its bid
-		round.score[round.winner] += round.bid;
+		score[round.winner%2] += Bid::VALUES[auction.value];
 	
 		// next round starter
-		round_starter = PlayerId((round.starter+1)%4);
+		round_starter = PlayerId((round_starter+1)%4);
+	
+		for ( auto&& p: players ) p.on_round_played(round.tricks, round.score, round.winner, score);
 
 		deck.assign(round.tricks[0].begin(), round.tricks[0].end());
 		deck.push_back(round.tricks[1].begin(), round.tricks[1].end());
+		
 	} // end round
 	
-	for ( auto&& p: players ) p.on_game_ended(game);
+	for ( auto&& p: players ) p.on_game_played(score);
+	
+	return score;
 }
 
 template<typename P>
-RoundInfo Game<P>::playRound(const GameInfo& game, PlayerId p, CardList && deck)
+Auction Game<P>::runAuctions(PlayerId starter, array<CardSet, 4> hands)
 {
-	RoundInfo round(p);
-	
-	// cut the deck
-	{
-		int cut = uniform_int_distribution<int>(0, 30)(m_rand);
-		CardList cut_deck(deck.begin()+cut, deck.end());
-		cut_deck.push_back(deck.begin(), deck.begin()+cut);
-		deck = move(cut_deck);
-	}
-	
-	// deal the cards
-	for ( auto&& n_card: { 3, 2, 3 } ) {
-		for ( auto&& player: view::iota(0, 4) ) {
-			for ( int card_id = 0; card_id < n_card; ++card_id ) {
-				round.hands[(player+round.starter)%4].insert(deck.back());
-				deck.pop_back();
-			}
-		}
-	}
-	
-	for ( auto&& p: players ) p.on_round_started(round);
-	
-	for ( auto&& p: players ) p.on_bidding_started();
+	for ( auto&& pid : view::iota(0,4) ) players[pid].on_auctions_started( starter, hands[pid] );
 	
 	//TODO: bidding process
-	round.trump = Card::SUITS[uniform_int_distribution<int>(0,3)(m_rand)];
-	round.taker = PlayerId(uniform_int_distribution<int>(0,3)(m_rand));
-	round.bid = BIDS[uniform_int_distribution<int>(0,8)(m_rand)];
+	Bid bid {
+			uniform_int_distribution<uint8_t>(1,13)(m_rand),
+			Card::SUITS[uniform_int_distribution<int>(0,3)(m_rand)]
+	};
 	
-	for ( auto&& p: players ) p.on_bidding_ended();
+	Auction auction {
+			bid,
+			PlayerId(uniform_int_distribution<int>(0,3)(m_rand))
+	};
 	
+	for ( auto&& p: players ) p.on_auctions_done(auction);
+	
+	return auction;
+}
+
+
+template<typename P>
+RoundResult Game<P>::playRound(Auction auction, PlayerId starter, array<CardSet, 4> hands)
+{
 	// play all tricks
-	PlayerId last_trick_winner = round.starter;
+	array<CardList, 2> tricks;
+	array<int, 2> round_score = {0, 0};
+	PlayerId trick_starter = starter;
 	for ( int _: view::iota(0,8) ) { (void)_; // silence unused warning
 		
-		TrickInfo trick = playTrick(game, round, last_trick_winner);
+		TrickInfo trick = playTrick(auction, hands, trick_starter);
 		
 		for ( auto player: view::iota(0,4) ) {
-			round.hands[(trick.starter+player)%4].erase(trick.cards[player]);
+			hands[(trick_starter+player)%4].erase(trick.cards[player]);
 		}
-		round.tricks[trick.winner%2].push_back(trick.cards.begin(), trick.cards.end());
+		tricks[trick.winner%2].push_back(trick.cards.begin(), trick.cards.end());
 		
 		// collect the trick
-		round.score[trick.winner%2] = accumulate(trick.cards.begin(), trick.cards.end(), round.score[trick.winner%2],
-				[round](int s, Card c){
-					if ( c.suit() == round.trump ) return s + c.value().trump_points();
+		round_score[trick.winner%2] = accumulate(trick.cards.begin(), trick.cards.end(), round_score[trick.winner%2],
+				[auction](int s, Card c){
+					if ( c.suit() == auction.trump ) return s + c.value().trump_points();
 					else return s + c.value().points();
 				}
 		);
+	
+		for ( auto&& p: players ) p.on_trick_played(trick.cards, trick.winner, round_score);
 		
 		// the next trick starter is the one that won this one
-		last_trick_winner = trick.winner;
+		trick_starter = trick.winner;
 		
 	} // end trick
 	
-	round.score[last_trick_winner%2] += 10;
+	RoundResult result;
 	
-	if ( round.score[round.taker%2] >= round.bid && round.score[round.taker%2] > round.score[(round.taker+1)%2] ) {
-		round.winner = round.taker%2;
+	result.score = round_score;
+	result.tricks = tricks;
+	
+	result.score[trick_starter%2] += 10;
+	
+	if ( round_score[auction.taker%2] >= Bid::VALUES[auction.value] && round_score[auction.taker%2] > round_score[(auction.taker+1)%2] ) {
+		result.winner = auction.taker%2;
 	} else {
-		round.winner = (round.taker+1)%2;
+		result.winner = (auction.taker+1)%2;
 	}
 	
-	for ( auto&& p: players ) p.on_round_ended(round);
+	return result;
 }
 
 template<typename P>
-TrickInfo Game<P>::playTrick ( const GameInfo& game, const RoundInfo& round, PlayerId p )
+TrickInfo Game<P>::playTrick ( Auction auction, array<CardSet, 4> hands, PlayerId starter )
 {
-	TrickInfo trick(p);
+	for ( auto&& pid: view::iota(0, 4) ) players[pid].on_trick_started(hands[pid], starter);
 	
-	for ( auto&& p: players ) p.on_trick_started(trick);
-	
-	CardLess card_cmp(round.trump);
+	CardLess card_cmp(auction.trump);
 	
 	// play all turns
+	PlayerId winner = starter;
+	CardList trick;
 	for ( int turn_id : view::iota(0,4) ) {
-		TurnInfo turn = playTurn(game, round, trick, PlayerId((trick.starter+ turn_id)%4));
+		PlayerId player = PlayerId((starter+turn_id)%4);
 		
-		trick.cards.push_back(turn.played);
+		Card played = playTurn(auction, hands, trick, player);
+		
+		trick.push_back(played);
+	
+		for ( auto&& p: players ) p.on_turn_played(player, trick);
 		
 		// detect the card winning the trick
-		if ( card_cmp(trick.cards[(trick.winner-trick.starter+4)%4], trick.cards[turn_id] ) ) {
-			trick.winner = turn.player;
+		if ( card_cmp(trick[(winner-starter+4)%4], trick[turn_id] ) ) {
+			winner = player;
 		}
 		
 	} // turn end
 	
-	for ( auto&& p: players ) p.on_trick_ended(trick);
+	return {trick, winner};
 }
 
 template<typename P>
-TurnInfo Game<P>::playTurn(const GameInfo& game, const RoundInfo& round, const TrickInfo& trick, PlayerId p)
+Card Game<P>::playTurn(Auction auction, array<CardSet, 4> hands, CardList trick, PlayerId player)
 {
-	TurnInfo turn(p);
+	CardSet playable = compute_playable(hands[player], trick, auction.trump);
 	
-	turn.playable = compute_playable(round.hands[turn.player], trick.cards, round.trump);
+	Card played = players[player].play_turn(trick, hands[player], playable);
 	
-	for ( auto&& p: players ) p.on_turn_started(turn);
-	
-	turn.played = players[turn.player].play(turn);
-	
-	for ( auto&& p: players ) p.on_turn_ended(turn);
+	return played;
 }
 
-template class Game<PolymorphicForwarderPlayer>;
+template class Game<DynamicPlayer>;
 
 template class Game<RandomPlayer>;

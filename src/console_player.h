@@ -2,36 +2,38 @@
 
 #include "card.h"
 #include "game_info.h"
-#include "player_base.h"
+#include "player.h"
 
 using namespace std;
 
 class ConsolePlayer:
-		public PlayerBase
+		public Player
 {
-	void print_center();
+	void print_trick(CardList trick);
 	
-	vector<Card> select_in_hand( const TurnInfo& turn );
+	vector<Card> select_in_hand( CardSet hand, CardSet playable );
 	
 	PlayerId m_id;
 	
-	const RoundInfo* m_round;
-	
-	const TrickInfo* m_trick;
-	
+	Auction m_auction;
+
+	PlayerId m_trick_starter;
+
 public:
 	ConsolePlayer ( PlayerId id ): m_id(id) {}
 	
-	void on_round_started(const RoundInfo & );
+	void on_auctions_started ( PlayerId, CardSet );
 	
-	void on_bidding_ended();
+	Bid do_bid(Auction);
 	
-	void on_trick_started(const TrickInfo & );
+	void on_auctions_done ( Auction );
 	
-	Card play( const TurnInfo& turn );
+	void on_trick_started ( CardSet, PlayerId );
 	
-	void on_trick_ended(const TrickInfo & );
+	Card play_turn ( CardList, CardSet, CardSet );
 	
-	void on_round_ended(const RoundInfo & );
+	void on_trick_played ( CardList, PlayerId, array<int, 2> );
+	
+	void on_round_played ( array<CardList, 2>, array<int, 2>, int, array<int, 2> );
 	
 };

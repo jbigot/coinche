@@ -1,13 +1,13 @@
 #include <Godot.hpp>
 #include <Sprite.hpp>
 
-#include "player_base.h"
+#include "player.h"
 
 namespace godot {
 
 class GodotPlayer:
 		public Node,
-		public PlayerBase
+		public Player
 {
 	GODOT_CLASS(GodotPlayer, Node)
 

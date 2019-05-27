@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <bitset>
 #include <cstdint>
+#include <iostream>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,8 @@ class Suit
 	friend class Card;
 	
 public:
+	constexpr Suit(): m_id(1<<5) {}
+	
 	constexpr uint8_t id() const { return m_id; }
 	
 	constexpr const char* to_string() const { return NAMES[m_id>>3]; }
@@ -39,6 +42,11 @@ public:
 	constexpr bool operator== ( Suit s ) const { return m_id == s.m_id; }
 	
 };
+
+inline ostream& operator<< ( ostream& out, Suit s )
+{
+	return out << s.to_string();
+}
 
 class Value
 {
@@ -57,6 +65,8 @@ class Value
 	friend class Card;
 	
 public:
+	constexpr Value(): m_id(1<<5) {}
+	
 	constexpr uint8_t id() const { return m_id; }
 	
 	constexpr uint8_t trump_id() const { return TRUMP_ID[m_id]; }
@@ -72,6 +82,11 @@ public:
 	constexpr bool operator== ( Value v ) const { return m_id == v.m_id; }
 	
 };
+
+inline ostream& operator<< ( ostream& out, Value v )
+{
+	return out << v.to_string();
+}
 
 class Card
 {
@@ -138,6 +153,11 @@ public:
 	void swap(Card& c) { using std::swap; swap(m_id, c.m_id); }
 	
 };
+
+inline ostream& operator<< ( ostream& out, Card c )
+{
+	return out << c.to_string();
+}
 
 class CardLess
 {

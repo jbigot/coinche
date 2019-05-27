@@ -7,76 +7,80 @@ using namespace std;
 
 constexpr std::array<const char*,4> NAMES = { "SOUTH", "EAST", "NORTH", "WEST" };
 
-void ConsolePlayer::print_center()
+void ConsolePlayer::print_trick(CardList trick)
 {
 	cout << "Center)  ";
 	for ( unsigned ii: view::iota(0,4) ) {
-		int pp = (ii+m_trick->starter)%4;
-		if ( ii<m_trick->cards.size() ) cout << NAMES[pp]<<": "<<m_trick->cards[ii].to_string()<<"  ";
+		int pp = (ii+m_trick_starter)%4;
+		if ( ii<trick.size() ) cout << NAMES[pp]<<": "<<trick[ii]<<"  ";
 	}
 	cout << endl;
 }
 
-vector<Card> ConsolePlayer::select_in_hand( const TurnInfo& turn )
+vector<Card> ConsolePlayer::select_in_hand(CardSet hand, CardSet playable)
 {
 	cout << "HAND)  ";
-	vector<Card> playable;
-	for ( auto&& c: m_round->hands[m_id] ) {
-		if ( turn.playable.contains(c) ) {
-			cout << "["<<playable.size()<<"]:";
-			playable.push_back(c);
+	vector<Card> playable_vec;
+	for ( auto&& c: hand ) {
+		if ( playable.contains(c) ) {
+			cout << "["<<playable_vec.size()<<"]:";
+			playable_vec.push_back(c);
 		}
-		cout << c.to_string() + " ";
+		cout << c<<" ";
 	}
 	cout << endl;
-	return playable;
+	return playable_vec;
 }
 
-void ConsolePlayer::on_round_started(const RoundInfo& round)
+void ConsolePlayer::on_auctions_started(PlayerId, CardSet)
 {
-	m_round = &round;
 	cout << "==== New round!"<<endl;
-	cout << "   "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<round.score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<round.score[1]<<endl;
 }
 
-void ConsolePlayer::on_bidding_ended()
+Bid ConsolePlayer::do_bid(Auction)
 {
-	cout << "   "<<NAMES[m_round->taker]<<" bids "<<m_round->bid<<" "<<m_round->trump.to_string()<<endl;
+	return { 0, Card::HEARTS };
+}
+
+void ConsolePlayer::on_auctions_done(Auction auction)
+{
+	cout << "   "<<NAMES[auction.taker]<<" bids "<<Bid::VALUES[auction.value]<<" "<<auction.trump<<endl;
 	cout << endl;
 }
 
-void ConsolePlayer::on_trick_started(const TrickInfo& trick)
+void ConsolePlayer::on_trick_started(CardSet, PlayerId starter)
 {
-	m_trick =&trick;
+	m_trick_starter = starter;
 }
 
-Card ConsolePlayer::play( const TurnInfo& turn )
+Card ConsolePlayer::play_turn(CardList trick, CardSet hand, CardSet playable)
 {
-	print_center();
-	vector<Card> playable = select_in_hand(turn);
+	print_trick(trick);
+	vector<Card> playable_vec = select_in_hand(hand, playable);
 	int choice = -1;
-	while ( cin && ( choice < 0 || choice >= static_cast<int>(playable.size()) ) ) {
+	while ( cin && ( choice < 0 || choice >= static_cast<int>(playable_vec.size()) ) ) {
 		cout << "your choice: "<<flush;
 		cin >> choice;
 	}
 	cin.clear();
-	if ( choice < 0 || choice >= static_cast<int>(playable.size()) ) {
+	if ( choice < 0 || choice >= static_cast<int>(playable_vec.size()) ) {
 		cout << "Error!"<<endl;
 	}
-	return playable[choice];
+	return playable_vec[choice];
 }
 
-void ConsolePlayer::on_trick_ended(const TrickInfo& trick)
+void ConsolePlayer::on_trick_played(CardList trick, PlayerId winner, array<int, 2>)
 {
-	print_center();
-	cout << "  Winner: "<<NAMES[trick.winner]<<endl;
+	print_trick(trick);
+	cout << "  Winner: "<<NAMES[winner]<<endl;
 	cout << endl;
 }
 
-void ConsolePlayer::on_round_ended(const RoundInfo& round)
+void ConsolePlayer::on_round_played(array<CardList, 2>, array<int, 2> score , int, array<int, 2> game_score)
 {
-	cout << "  Bidden: "<<NAMES[round.taker]<<": "<<round.bid<<" "<<round.trump.to_string()<<endl;
-	cout << "  Score:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<m_round->score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<m_round->score[1]<<endl;
+	cout << "  Bidden: "<<NAMES[m_auction.taker]<<": "<<Bid::VALUES[m_auction.value]<<" "<<m_auction.trump<<endl;
+	cout << "  Round score:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<score[1]<<endl;
 	cout << endl;
+	cout << "   Game score:  "<<NAMES[0]<<"/"<<NAMES[2]<<": "<<game_score[0]<<", "<<NAMES[1]<<"/"<<NAMES[3]<<": "<<game_score[1]<<endl;
 	cout << endl;
 }

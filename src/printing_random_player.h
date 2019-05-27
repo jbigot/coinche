@@ -1,7 +1,5 @@
 #pragma once
 
-#include <chrono>
-
 #include "random_player.h"
 
 using namespace std;
@@ -13,27 +11,19 @@ class PrintingRandomPlayer:
 
 	static constexpr int PRINT_PERIOD = 1;
 
-	int m_round_played;
-
-	chrono::high_resolution_clock::time_point m_start;
-
-	const GameInfo* m_game;
-
-	const RoundInfo* m_round;
+	PlayerId m_trick_starter;
 
 public:
-	PrintingRandomPlayer(PlayerId id);
+	PrintingRandomPlayer ( PlayerId id );
 
-	void on_game_started(const GameInfo& game);
+	void on_auctions_done ( Auction );
+	
+	void on_trick_started ( CardSet, PlayerId );
 
-	void on_round_started(const RoundInfo& round);
+	void on_trick_played ( CardList, PlayerId, array<int, 2> );
 
-	void on_bidding_ended();
+	void on_round_played ( array<CardList, 2>, array<int, 2>, int, array<int, 2> );
 
-	void on_trick_ended(const TrickInfo& trick);
-
-	void on_round_ended(const RoundInfo& round);
-
-	void on_game_ended (const GameInfo&);
+	void on_game_played ( array<int, 2> );
 
 };

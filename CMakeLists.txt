@@ -8,10 +8,9 @@ set_target_properties(godot PROPERTIES
 )
 
 add_library(coinche STATIC
-		src/ai_player.cpp
 		src/console_player.cpp
 		src/game.cpp
-		src/polymorphic_player_base.cpp
+		src/dynamic_player.cpp
 		src/printing_random_player.cpp
 )
 target_compile_features(coinche PRIVATE cxx_std_17)
