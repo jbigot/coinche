@@ -8,8 +8,10 @@ git submodule update --init --recursive
 INSTALL_PATH="${PWD}/vendor/torch"
 SRC_PATH="${PWD}/vendor/pytorch"
 BUILD_PATH="${SRC_PATH}/build"
+touch "${SRC_PATH}/.kdev_ignore"
 rm -rf "${BUILD_PATH}" || true
 mkdir -p "${BUILD_PATH}"
 cd "${BUILD_PATH}"
 cmake -Wno-dev -DCMAKE_INSTALL_PREFIX="${INSTALL_PATH}" -DATEN_NO_TEST=OFF -DBUILD_BINARY=ON -DBUILD_PYTHON=OFF -DBUILD_CAFFE2_MOBILE=OFF -DUSE_CUDA=OFF -DUSE_NCCL=OFF -DUSE_METAL=OFF -DBLAS=OpenBLAS -DUSE_GFLAGS=ON -DUSE_GLOG=ON -DBUILD_CUSTOM_PROTOBUF=OFF -DUSE_DISTRIBUTED=OFF -DUSE_NUMPY=OFF "${SRC_PATH}"
+rm -rf "INSTALL_PATH" || true
 make -j 5 install
