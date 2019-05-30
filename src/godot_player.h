@@ -1,13 +1,14 @@
+#pragma once
+
 #include <Godot.hpp>
-#include <Sprite.hpp>
+#include <Node.hpp>
 
 #include "player.h"
 
 namespace godot {
 
 class GodotPlayer:
-		public Node,
-		public Player
+		public Node
 {
 	GODOT_CLASS(GodotPlayer, Node)
 
@@ -21,6 +22,10 @@ public:
 	void _init();
 
 	void _process(float);
+
+	void bid ( int, int );
+
+	void play( int, int );
 
 };
 

@@ -23,6 +23,7 @@ target_compile_features(coinche PRIVATE cxx_std_17)
 target_link_libraries(coinche PUBLIC torch)
 
 add_library(godotcoinche STATIC
+		src/godot_game.cpp
 		src/godot_player.cpp
 )
 target_compile_features(godotcoinche PRIVATE cxx_std_17)

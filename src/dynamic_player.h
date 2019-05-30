@@ -77,9 +77,12 @@ public:
 	DynamicPlayer ( PlayerId i ): m_id(i) {}
 	
 	template <typename P>
-	void init()
+	P& init()
 	{
-		m_p.reset(new PlayerWrapper<P>(m_id));
+		auto player = std::make_unique<PlayerWrapper<P>>(m_id);
+		P& result = player->m_p;
+		m_p = move(player);
+		return result;
 	}
 
 	void on_game_started () { m_p->on_game_started(); }
