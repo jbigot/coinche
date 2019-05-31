@@ -1,20 +1,79 @@
 #pragma once
 
+//std
+#include <array>
+#include <condition_variable>
+#include <functional>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+//godot
 #include <Godot.hpp>
 #include <Node.hpp>
 
-#include "player.h"
+//coinche
+#include <game.h>
+#include <dynamic_player.h>
 
 using namespace godot;
 using namespace std;
 
-class LocalGame;
-
 class GameView:
 	public Node
 {
-	GODOT_CLASS( GameView, Node )
+	GODOT_CLASS(GameView, Node)
 
+	struct GodotPlayer;
+
+	friend struct GodotPlayer;
+
+
+	Array m_game_score;
+
+	bool m_auctions_in_progress = false;
+
+	bool m_play_in_progress = false;
+
+	int m_round_starter;
+
+	Array m_round_score;
+
+	Array m_hand;
+
+	Array m_playable;
+
+	array<int, 4> m_nb_cards;
+
+	int m_current_player;
+
+	int m_taker;
+
+	int m_bid;
+
+	int m_trump;
+
+	int m_trick_starter;
+
+	Array m_trick;
+
+
+	PlayerId m_id;
+
+	vector<function<void()>> m_signals;
+
+	Bid m_requested_bid;
+
+	Card m_requested_play;
+
+	Game<DynamicPlayer> m_local_game;
+
+	thread m_local_game_thread;
+
+	mutable mutex m_mutex;
+
+	mutable condition_variable m_condition;
+	
 public:
 	static void _register_methods();
 
@@ -44,19 +103,19 @@ public:
 
 	void _init();
 
-	void _process( float );
+	void _process(float);
 
-	/** Join a game that we want to watch and play
-	 */
-	void join( LocalGame* );
+	Array available_player_types() const;
+
+	void start_local_game(String, String, String);
 
 	/** Make a bid (if its our turn)
 	 */
-	void bid( int, int );
+	void bid(int, int);
 
 	/** play a card (if its our turn)
 	 */
-	void play( int, int );
+	void play(int, int);
 
 	/** Find out who is the first player in the current round
 	 */
@@ -68,6 +127,10 @@ public:
 
 	/** Find out
 	 */
+	int nb_cards(int) const;
+
+	/** Find out
+	 */
 	bool auctions_in_progress() const;
 
 	/** Find out
@@ -76,15 +139,15 @@ public:
 
 	/** Find out
 	 */
-	int bid_value() const;
+	int auction_value() const;
 
 	/** Find out
 	 */
-	int bid_trump() const;
+	int auction_trump() const;
 
 	/** Find out
 	 */
-	int bid_bidder() const;
+	int auction_bidder() const;
 
 	/** Find out
 	 */
@@ -111,3 +174,4 @@ public:
 	Array game_score() const;
 
 };
+// kate: indent-mode cstyle; indent-width 2; replace-tabs off; tab-width 2; 

@@ -31,7 +31,6 @@ target_compile_features(torchplayer PRIVATE cxx_std_17)
 target_link_libraries(torchplayer PUBLIC coinche torch)
 
 add_library(godotcoinche MODULE
-		src/godot/local_game.cpp
 		src/godot/game_view.cpp
 		src/godot/godot_lib.cpp
 )

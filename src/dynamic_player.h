@@ -43,7 +43,8 @@ private:
 	{
 		P m_p;
 		
-		PlayerWrapper ( PlayerId id ): m_p(id) {}
+		template<typename... Args>
+		PlayerWrapper ( PlayerId id, Args&&... args ): m_p(id, forward<Args>(args)...) {}
 		
 		void on_game_started () override { m_p.on_game_started(); }
 
@@ -76,10 +77,10 @@ private:
 public:
 	DynamicPlayer ( PlayerId i ): m_id(i) {}
 	
-	template <typename P>
-	P& init()
+	template <typename P, typename... Args>
+	P& init(Args&&... args)
 	{
-		auto player = std::make_unique<PlayerWrapper<P>>(m_id);
+		auto player = std::make_unique<PlayerWrapper<P>>(m_id, forward<Args>(args)...);
 		P& result = player->m_p;
 		m_p = move(player);
 		return result;

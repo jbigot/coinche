@@ -131,12 +131,12 @@ private:
 private:
 	uint8_t m_id;
 	
-	constexpr Card ( Suit suit, Value value ): m_id(suit.id()|value.id()) {}
-	
 	constexpr Card ( uint8_t id ): m_id(id) {}
 	
 public:
-	Card () {}
+	constexpr Card (): m_id(0xFF) {}
+	
+	constexpr Card ( Suit suit, Value value ): m_id(suit.id()|value.id()) {}
 	
 	constexpr uint8_t id() const { return m_id; }
 	
