@@ -25,7 +25,7 @@ target_compile_features(coinche PRIVATE cxx_std_17)
 target_include_directories(coinche PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/>)
 
 add_library(torchplayer STATIC EXCLUDE_FROM_ALL
-		src/torchplayer.cpp
+		src/torch/torchplayer.cpp
 )
 target_compile_features(torchplayer PRIVATE cxx_std_17)
 target_link_libraries(torchplayer PUBLIC coinche torch)

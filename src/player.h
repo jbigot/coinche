@@ -9,11 +9,15 @@ public:
 	
 	void on_auctions_started ( PlayerId, CardSet ) {}
 	
+	void on_bid_started ( PlayerId ) {}
+	
 	void on_bid_done ( PlayerId, Bid, Auction ) {}
 	
 	void on_auctions_done ( Auction ) {}
 	
 	void on_trick_started ( CardSet, PlayerId ) {}
+	
+	void on_turn_started ( PlayerId ) {}
 	
 	void on_turn_played ( PlayerId, CardList ) {}
 	

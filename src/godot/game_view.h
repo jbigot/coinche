@@ -22,26 +22,26 @@ using namespace std;
 class GameView:
 	public Node
 {
-	GODOT_CLASS(GameView, Node)
+	GODOT_CLASS( GameView, Node )
 
+public:
+	enum class Status { stopped, game, auctions, bid, round, trick, turn };
+
+private:
 	struct GodotPlayer;
 
 	friend struct GodotPlayer;
 
 
-	Array m_game_score;
+	Status m_game_status = Status::stopped;
 
-	bool m_auctions_in_progress = false;
-
-	bool m_play_in_progress = false;
+	array<int, 2> m_game_score;
 
 	int m_round_starter;
 
-	Array m_round_score;
+	array<int, 2> m_round_score;
 
 	Array m_hand;
-
-	Array m_playable;
 
 	array<int, 4> m_nb_cards;
 
@@ -56,6 +56,8 @@ class GameView:
 	int m_trick_starter;
 
 	Array m_trick;
+
+	Array m_playable;
 
 
 	PlayerId m_id;
@@ -73,7 +75,7 @@ class GameView:
 	mutable mutex m_mutex;
 
 	mutable condition_variable m_condition;
-	
+
 public:
 	static void _register_methods();
 
@@ -83,15 +85,19 @@ public:
 
 	signal auctions_started(starting_player: int, cards: Array)
 
+	signal bid_started(player: int)
+
 	signal bid_done(player: int, value: int, suit: int)
 
 	signal auctions_done(winning_player: int, value: int, suit: int)
 
 	signal trick_started(cards: Array, starting_player: Array)
 
+	signal turn_started(player: int)
+
 	signal turn_played(player: int, trick: Array)
 
-	signal trick_played(trick: Array, winning_player: Array, round_score: Array)
+	signal trick_played(trick: Array, winning_player: int, round_score: Array)
 
 	signal round_played(tricks: Array, round_score: Array, winning_team: int, game_score: Array)
 
@@ -103,19 +109,31 @@ public:
 
 	void _init();
 
-	void _process(float);
+	void _process( float );
 
 	Array available_player_types() const;
 
-	void start_local_game(String, String, String);
+	void start_local_game( String, String, String );
 
 	/** Make a bid (if its our turn)
 	 */
-	void bid(int, int);
+	void do_bid( int, int );
 
 	/** play a card (if its our turn)
 	 */
-	void play(int, int);
+	void do_play( int, int );
+
+	/** Find out
+	 */
+	int game_status() const;
+
+	/** Find out
+	 */
+	int game_score(int) const;
+
+	/** Find out
+	 */
+	int round_score(int) const;
 
 	/** Find out who is the first player in the current round
 	 */
@@ -127,35 +145,19 @@ public:
 
 	/** Find out
 	 */
-	int nb_cards(int) const;
+	int nb_cards( int ) const;
 
 	/** Find out
 	 */
-	bool auctions_in_progress() const;
+	int bid() const;
 
 	/** Find out
 	 */
-	int current_bidder() const;
+	int trump() const;
 
 	/** Find out
 	 */
-	int auction_value() const;
-
-	/** Find out
-	 */
-	int auction_trump() const;
-
-	/** Find out
-	 */
-	int auction_bidder() const;
-
-	/** Find out
-	 */
-	bool play_in_progress() const;
-
-	/** Find out
-	 */
-	int trick_starter() const;
+	int taker() const;
 
 	/** Find out
 	 */
@@ -163,15 +165,10 @@ public:
 
 	/** Find out
 	 */
+	int trick_starter() const;
+
+	/** Find out
+	 */
 	Array trick() const;
 
-	/** Find out
-	 */
-	Array round_score() const;
-
-	/** Find out
-	 */
-	Array game_score() const;
-
 };
-// kate: indent-mode cstyle; indent-width 2; replace-tabs off; tab-width 2; 

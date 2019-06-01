@@ -16,6 +16,8 @@ private:
 		virtual void on_game_started () {}
 
 		virtual void on_auctions_started ( PlayerId, CardSet ) {}
+	
+		virtual void on_bid_started ( PlayerId ) {}
 
 		virtual Bid do_bid ( Auction ) = 0;
 
@@ -24,6 +26,8 @@ private:
 		virtual void on_auctions_done ( Auction ) {}
 
 		virtual void on_trick_started ( CardSet, PlayerId ) {}
+	
+		virtual void on_turn_started ( PlayerId ) {}
 		
 		virtual Card play_turn ( CardList, CardSet, CardSet ) = 0;
 
@@ -49,6 +53,8 @@ private:
 		void on_game_started () override { m_p.on_game_started(); }
 
 		void on_auctions_started ( PlayerId starter, CardSet hand ) override { m_p.on_auctions_started(starter, hand); }
+	
+		void on_bid_started ( PlayerId player ) override { m_p.on_bid_started(player); }
 
 		Bid do_bid ( Auction previous ) override { return m_p.do_bid(previous); }
 
@@ -57,6 +63,8 @@ private:
 		void on_auctions_done ( Auction auction ) override { m_p.on_auctions_done(auction); }
 
 		void on_trick_started ( CardSet hand, PlayerId player ) override { m_p.on_trick_started(hand, player); }
+	
+		void on_turn_started ( PlayerId player ) override { m_p.on_bid_started(player); }
 		
 		Card play_turn ( CardList trick, CardSet hand, CardSet playable ) override { return m_p.play_turn(trick, hand, playable); }
 
@@ -89,6 +97,8 @@ public:
 	void on_game_started () { m_p->on_game_started(); }
 
 	void on_auctions_started ( PlayerId starter, CardSet hand ) { m_p->on_auctions_started(starter, hand); }
+	
+	void on_bid_started ( PlayerId player ) { m_p->on_bid_started(player); }
 
 	Bid do_bid ( Auction previous ) { return m_p->do_bid(previous); }
 
@@ -97,6 +107,8 @@ public:
 	void on_auctions_done ( Auction auction ) { m_p->on_auctions_done(auction); }
 
 	void on_trick_started ( CardSet hand, PlayerId player ) { m_p->on_trick_started(hand, player); }
+	
+	void on_turn_started ( PlayerId player ) { m_p->on_turn_started(player); }
 	
 	Card play_turn ( CardList trick, CardSet hand, CardSet playable ) { return m_p->play_turn(trick, hand, playable); }
 
