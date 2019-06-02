@@ -27,3 +27,4 @@ mkdir -p "${SRV_BUILD_PATH}"
 cd "${SRV_BUILD_PATH}"
 cmake -Wno-dev "-DCMAKE_PREFIX_PATH=${PT_INSTALL_PATH}" "-DGODOT_PATH=${GD_SRC_PATH}" -DCMAKE_INSTALL_PREFIX="${SRV_INSTALL_PATH}" "${SRV_SRC_PATH}"
 make -j 5 install
+cp "${BASE_DIR}/build/server-install/lib/libgodotcoinche.so" godot/
