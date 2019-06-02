@@ -14,16 +14,16 @@ class PrintingRandomPlayer:
 	PlayerId m_trick_starter;
 
 public:
-	PrintingRandomPlayer ( PlayerId id );
+	PrintingRandomPlayer( PlayerId id );
 
-	void on_auctions_done ( Auction );
-	
-	void on_trick_started ( CardSet, PlayerId );
+	void on_auctions_done( Auction );
 
-	void on_trick_played ( CardList, PlayerId, array<int, 2> );
+	void on_trick_started( array<int, 2>, PlayerId );
 
-	void on_round_played ( array<CardList, 2>, array<int, 2>, int, array<int, 2> );
+	void on_trick_played( CardList, PlayerId, array<int, 2> );
 
-	void on_game_played ( array<int, 2> );
+	void on_round_played( array<CardList, 2>, array<int, 2>, int, array<int, 2> );
+
+	void on_game_played( array<int, 2> );
 
 };

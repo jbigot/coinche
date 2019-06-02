@@ -25,16 +25,6 @@ struct Auction:
 
 };
 
-struct RoundResult
-{
-	array<CardList, 2> tricks;
-
-	array<int, 2> score = {0, 0};
-
-	int winner;
-
-};
-
 struct TrickInfo
 {
 	CardList cards;

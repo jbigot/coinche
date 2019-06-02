@@ -23,15 +23,15 @@ public:
 
 	array<int, 2> playGame ( int max_score = 1500 );
 
-	Auction runAuctions ( PlayerId, array<CardSet, 4> );
+	Auction runAuctions ( PlayerId, array<CardSet, 4>, array<int, 2> score  );
 
 	Bid runBid ( PlayerId );
 
-	RoundResult playRound ( Auction, PlayerId, array<CardSet, 4> );
+	array<CardList, 2> playRound ( Auction, PlayerId, array<CardSet, 4>, array<int, 2>& );
 
-	TrickInfo playTrick ( Auction, array<CardSet, 4>, PlayerId );
+	inline TrickInfo playTrick ( Auction, array<CardSet, 4>&, PlayerId, array<int, 2>& );
 
-	Card playTurn ( Auction, array<CardSet, 4>, CardList, PlayerId );
+	inline Card playTurn ( Auction, array<CardSet, 4>&, CardList&, PlayerId );
 
 };
 

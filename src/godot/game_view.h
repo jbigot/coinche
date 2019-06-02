@@ -59,6 +59,10 @@ private:
 
 	Array m_playable;
 
+	Array m_round_tricks;
+
+	int m_round_winners;
+
 
 	PlayerId m_id;
 
@@ -74,7 +78,7 @@ private:
 
 	mutable mutex m_mutex;
 
-	mutable condition_variable m_condition;
+	condition_variable m_condition;
 
 public:
 	static void _register_methods();
@@ -83,25 +87,25 @@ public:
 
 	signal game_started()
 
-	signal auctions_started(starting_player: int, cards: Array)
+	signal auctions_started(hand: Array, round_starter: int)
 
-	signal bid_started(player: int)
+	signal bid_started(current_player: int)
 
-	signal bid_done(player: int, value: int, suit: int)
+	signal bid_done(taker: int, bid: int, trump: int)
 
-	signal auctions_done(winning_player: int, value: int, suit: int)
+	signal auctions_done()
 
-	signal trick_started(cards: Array, starting_player: Array)
+	signal trick_started(trick_starter: int)
 
-	signal turn_started(player: int)
+	signal turn_started(current_player: int)
 
-	signal turn_played(player: int, trick: Array)
+	signal turn_played(hand: Array, nb_cards: Array, trick: Array)
 
 	signal trick_played(trick: Array, winning_player: int, round_score: Array)
 
-	signal round_played(tricks: Array, round_score: Array, winning_team: int, game_score: Array)
+	signal round_played(round_tricks: Array, round_winners: int, game_score: Array)
 
-	signal game_played(game_score: Array)
+	signal game_played()
 
 	*/
 
@@ -170,5 +174,13 @@ public:
 	/** Find out
 	 */
 	Array trick() const;
+
+	/** Find out
+	 */
+	Array round_tricks() const;
+
+	/** Find out
+	 */
+	int round_winners() const;
 
 };
