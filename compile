@@ -1,0 +1,29 @@
+#!/bin/bash
+set -e
+
+cd "$(dirname "$0")"
+BASE_DIR="${PWD}"
+git submodule update --init --recursive
+
+cd "$(dirname "$0")"
+GD_SRC_PATH="${BASE_DIR}/vendor/godot-cpp"
+
+cd "$(dirname "$0")"
+PT_SRC_PATH="${BASE_DIR}/vendor/pytorch"
+PT_BUILD_PATH="${BASE_DIR}/build/pytorch"
+PT_INSTALL_PATH="${BASE_DIR}/build/pytorch-install"
+rm -rf "${PT_INSTALL_PATH}" || true
+mkdir -p "${PT_BUILD_PATH}"
+cd "${PT_BUILD_PATH}"
+cmake -Wno-dev -DCMAKE_INSTALL_PREFIX="${PT_INSTALL_PATH}" -DATEN_NO_TEST=OFF -DBUILD_BINARY=ON -DBUILD_PYTHON=OFF -DBUILD_CAFFE2_MOBILE=OFF -DUSE_CUDA=OFF -DUSE_NCCL=OFF -DUSE_METAL=OFF -DBLAS=OpenBLAS -DUSE_GFLAGS=ON -DUSE_GLOG=ON -DBUILD_CUSTOM_PROTOBUF=OFF -DUSE_DISTRIBUTED=OFF -DUSE_NUMPY=OFF "${PT_SRC_PATH}"
+make -j 5 install
+
+cd "$(dirname "$0")"
+SRV_SRC_PATH="${BASE_DIR}/server"
+SRV_BUILD_PATH="${BASE_DIR}/build/server"
+SRV_INSTALL_PATH="${BASE_DIR}/build/server-install"
+rm -rf "${SRV_INSTALL_PATH}" || true
+mkdir -p "${SRV_BUILD_PATH}"
+cd "${SRV_BUILD_PATH}"
+cmake -Wno-dev "-DCMAKE_PREFIX_PATH=${PT_INSTALL_PATH}" "-DGODOT_PATH=${GD_SRC_PATH}" -DCMAKE_INSTALL_PREFIX="${SRV_INSTALL_PATH}" "${SRV_SRC_PATH}"
+make -j 5 install
