@@ -8,8 +8,8 @@ export(int, 7, 14) var value = 7 setget set_value
 export(Suits) var suit = Suits.SPADES setget set_suit
 export(bool) var face_visible = true setget set_face_visible
 
-var face_texture = load("res://Card/cards.png")
-var back_texture = load("res://Card/back.png")
+var face_texture = load("res://cards.png")
+var back_texture = load("res://back.png")
 
 signal clicked(event)
 
