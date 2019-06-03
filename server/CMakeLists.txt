@@ -19,23 +19,10 @@ add_library(coinche STATIC
 target_compile_features(coinche PRIVATE cxx_std_17)
 target_include_directories(coinche PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/>)
 
+
 if(EXISTS "${WITH_PYTORCH}")
-	set(ATEN_NO_TEST ON)
-	set(BUILD_BINARY ON)
-	set(BUILD_PYTHON OFF)
-	set(BUILD_CAFFE2_MOBILE OFF)
-	set(USE_CUDA OFF)
-	set(USE_NCCL OFF)
-	set(USE_METAL OFF)
-	set(BLAS OpenBLAS)
-	set(USE_GFLAGS ON)
-	set(USE_GLOG ON)
-	set(BUILD_CUSTOM_PROTOBUF OFF)
-	set(USE_DISTRIBUTED OFF)
-	set(USE_NUMPY OFF)
-	add_subdirectory("${WITH_PYTORCH}" pytorch)
-# 	list(APPEND CMAKE_PREFIX_PATH "${WITH_PYTORCH}")
-# 	find_package(Torch REQUIRED)
+	list(APPEND CMAKE_PREFIX_PATH "${WITH_PYTORCH}")
+	find_package(Torch REQUIRED)
 	add_library(torchplayer STATIC EXCLUDE_FROM_ALL
 			torch/torchplayer.cpp
 	)
