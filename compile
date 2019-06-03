@@ -3,12 +3,42 @@ set -e
 
 cd "$(dirname "$0")"
 BASE_DIR="${PWD}"
-git submodule update --init --recursive
 
-cd "$(dirname "$0")"
+WITH_PYTORCH=0
+
+for ARG in "$@"
+do
+	case "${ARG}" in
+	--with-pytorch)
+		WITH_PYTORCH=1
+	;;
+	*)
+		cat <<EOF
+usage: $0 [OPTION]...
+
+Options:
+  -h, --help          print this help message and quits.
+      --with-pytorch  compiles the pytorch based AI.
+EOF
+exit
+	;;
+	esac
+done
+
+
+git submodule init
+git submodule update --init --checkout --recursive --jobs 3
+git submodule sync --recursive
+git submodule update --init --checkout --recursive --jobs 3
+git submodule foreach --recursive 'git reset --hard'
+
+
+cd "${BASE_DIR}"
 GD_SRC_PATH="${BASE_DIR}/vendor/godot-cpp"
 
-cd "$(dirname "$0")"
+if (( WITH_PYTORCH != 0 ))
+then
+cd "${BASE_DIR}"
 PT_SRC_PATH="${BASE_DIR}/vendor/pytorch"
 PT_BUILD_PATH="${BASE_DIR}/build/pytorch"
 PT_INSTALL_PATH="${BASE_DIR}/build/pytorch-install"
@@ -17,14 +47,20 @@ mkdir -p "${PT_BUILD_PATH}"
 cd "${PT_BUILD_PATH}"
 cmake -Wno-dev -DCMAKE_INSTALL_PREFIX="${PT_INSTALL_PATH}" -DATEN_NO_TEST=OFF -DBUILD_BINARY=ON -DBUILD_PYTHON=OFF -DBUILD_CAFFE2_MOBILE=OFF -DUSE_CUDA=OFF -DUSE_NCCL=OFF -DUSE_METAL=OFF -DBLAS=OpenBLAS -DUSE_GFLAGS=ON -DUSE_GLOG=ON -DBUILD_CUSTOM_PROTOBUF=OFF -DUSE_DISTRIBUTED=OFF -DUSE_NUMPY=OFF "${PT_SRC_PATH}"
 make -j 5 install
+fi
 
-cd "$(dirname "$0")"
+cd "${BASE_DIR}"
 SRV_SRC_PATH="${BASE_DIR}/server"
 SRV_BUILD_PATH="${BASE_DIR}/build/server"
 SRV_INSTALL_PATH="${BASE_DIR}/build/server-install"
 rm -rf "${SRV_INSTALL_PATH}" || true
 mkdir -p "${SRV_BUILD_PATH}"
 cd "${SRV_BUILD_PATH}"
-cmake -Wno-dev "-DCMAKE_PREFIX_PATH=${PT_INSTALL_PATH}" "-DGODOT_PATH=${GD_SRC_PATH}" -DCMAKE_INSTALL_PREFIX="${SRV_INSTALL_PATH}" "${SRV_SRC_PATH}"
-make -j 5 install
-cp "${BASE_DIR}/build/server-install/lib/libgodotcoinche.so" godot/
+SRV_PARAMS='-DWITH_GODOT='"${GD_SRC_PATH}"
+if (( WITH_PYTORCH != 0 ))
+then
+	SRV_PARAMS='-DWITH_PYTORCH="${PT_INSTALL_PATH}" '"${SRV_PARAMS}"
+fi
+cmake -Wno-dev ${SRV_PARAMS} -DCMAKE_INSTALL_PREFIX="${BASE_DIR}/godot" "${SRV_SRC_PATH}"
+make -j 5
+make install
