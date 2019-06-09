@@ -1,10 +1,14 @@
 cmake_minimum_required(VERSION 3.13)
 project(coincheserver)
 
-set(WITH_PYTORCH OFF CACHE STRING "Path to pytorch or OFF")
-set(WITH_GODOT OFF CACHE STRING "Path to Godot or OFF")
-
-
+set(WITH_PYTORCH OFF
+		CACHE STRING
+		"Path to pytorch install or OFF"
+)
+set(WITH_GODOT   OFF
+		CACHE STRING
+		"Path to Godot source or OFF"
+)
 
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
@@ -32,7 +36,21 @@ endif()
 
 
 if(EXISTS "${WITH_GODOT}")
-	add_subdirectory("${WITH_GODOT}" godot-cpp)
+	function(add_godot_dir)
+		set(CMAKE_SOURCE_DIR "${CMAKE_BINARY_DIR}/godot-cpp")
+		add_subdirectory("${WITH_GODOT}" godot-cpp)
+		set_target_properties(godot-cpp PROPERTIES
+				ARCHIVE_OUTPUT_DIRECTORY         "${CMAKE_SOURCE_DIR}/bin"
+				ARCHIVE_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/bin"
+				ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin"
+				LIBRARY_OUTPUT_DIRECTORY         "${CMAKE_SOURCE_DIR}/bin"
+				LIBRARY_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/bin"
+				LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin"
+				RUNTIME_OUTPUT_DIRECTORY         "${CMAKE_SOURCE_DIR}/bin"
+				RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/bin"
+				RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin")
+	endfunction()
+	add_godot_dir()
 	add_library(godotcoinche MODULE
 			godot/game_view.cpp
 			godot/godot_lib.cpp
