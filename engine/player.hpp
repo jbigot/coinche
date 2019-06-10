@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game_info.h"
+#include "game_info.hpp"
 
 class Player
 {

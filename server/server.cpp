@@ -5,7 +5,7 @@
 #include <asio.hpp>
 #include <asio/ssl.hpp>
 
-#include "server.h"
+#include "server.hpp"
 
 using namespace asio;
 using namespace asio::ip;

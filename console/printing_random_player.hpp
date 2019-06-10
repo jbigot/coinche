@@ -1,6 +1,6 @@
 #pragma once
 
-#include "random_player.h"
+#include "random_player.hpp"
 
 using namespace std;
 

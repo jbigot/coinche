@@ -13,8 +13,8 @@
 #include <Node.hpp>
 
 // coinche
-#include <dynamic_player.h>
-#include <game.h>
+#include <dynamic_player.hpp>
+#include <game.hpp>
 
 using namespace godot;
 using namespace std;

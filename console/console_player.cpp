@@ -1,7 +1,7 @@
 #include <iostream>
 
-#include "console_player.h"
-#include "range.h"
+#include "console_player.hpp"
+#include "range.hpp"
 
 using namespace std;
 

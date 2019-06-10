@@ -1,10 +1,10 @@
 #include <iostream>
 
-#include "console_player.h"
-#include "dynamic_player.h"
-#include "game.h"
-#include "printing_random_player.h"
-#include "random_player.h"
+#include "console_player.hpp"
+#include "dynamic_player.hpp"
+#include "game.hpp"
+#include "printing_random_player.hpp"
+#include "random_player.hpp"
 
 using namespace std;
 

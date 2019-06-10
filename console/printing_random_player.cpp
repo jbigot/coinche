@@ -1,8 +1,8 @@
 #include <iostream>
 
-#include "game_info.h"
-#include "printing_random_player.h"
-#include "range.h"
+#include "game_info.hpp"
+#include "printing_random_player.hpp"
+#include "range.hpp"
 
 using namespace std;
 using namespace std::chrono;

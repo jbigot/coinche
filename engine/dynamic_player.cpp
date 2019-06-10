@@ -1,3 +1,3 @@
-#include "dynamic_player.h"
+#include "dynamic_player.hpp"
 
 DynamicPlayer::VirtualPlayer::~VirtualPlayer() = default;

@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "card.h"
+#include "card.hpp"
 
 using namespace std;
 

@@ -3,12 +3,10 @@
 #include <string>
 #include <unordered_map>
 
-// coinche
-#include <player.h>
-#include <random_player.h>
+#include <player.hpp>
+#include <random_player.hpp>
 
-// godotcoinche
-#include "game_view.h"
+#include "game_view.hpp"
 
 using namespace godot;
 using namespace std;

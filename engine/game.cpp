@@ -1,8 +1,8 @@
 #include <algorithm>
 
-#include "card.h"
-#include "game.h"
-#include "range.h"
+#include "card.hpp"
+#include "game.hpp"
+#include "range.hpp"
 
 using namespace std;
 

@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "game_info.h"
+#include "game_info.hpp"
 
 using namespace std;
 

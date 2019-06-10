@@ -5,9 +5,9 @@
 
 #include <torch/torch.h>
 
-#include "card.h"
-#include "game_info.h"
-#include "player.h"
+#include "card.hpp"
+#include "game_info.hpp"
+#include "player.hpp"
 
 using namespace std;
 using namespace std::chrono;

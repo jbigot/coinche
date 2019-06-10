@@ -7,7 +7,7 @@
 #include <asio.hpp>
 #include <asio/ssl.hpp>
 
-#include "session.h"
+#include "session.hpp"
 
 using namespace asio;
 using namespace asio::ip;

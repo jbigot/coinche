@@ -3,9 +3,9 @@
 #include <array>
 #include <random>
 
-#include "dynamic_player.h"
-#include "game_info.h"
-#include "random_player.h"
+#include "dynamic_player.hpp"
+#include "game_info.hpp"
+#include "random_player.hpp"
 
 using namespace std;
 
