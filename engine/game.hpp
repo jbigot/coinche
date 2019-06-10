@@ -28,10 +28,10 @@ public:
 	Bid runBid(PlayerId);
 
 	array<CardList, 2> playRound(
-			Auction, PlayerId, array<CardSet, 4>, array<int, 2>&);
+					Auction, PlayerId, array<CardSet, 4>, array<int, 2>&);
 
 	inline TrickInfo playTrick(
-			Auction, array<CardSet, 4>&, PlayerId, array<int, 2>&);
+					Auction, array<CardSet, 4>&, PlayerId, array<int, 2>&);
 
 	inline Card playTurn(Auction, array<CardSet, 4>&, CardList&, PlayerId);
 };

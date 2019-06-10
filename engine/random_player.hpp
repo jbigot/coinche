@@ -31,7 +31,7 @@ public:
 		++m_round_played;
 		static uniform_int_distribution suiter(0, 3);
 		static discrete_distribution<uint8_t> bidder{510, 155, 158, 100, 50.0, 19.5,
-				5.93, 1.41, 0.264, 0.01, 0.01, 0.01, 0.01, 0.01};
+						5.93, 1.41, 0.264, 0.01, 0.01, 0.01, 0.01, 0.01};
 		m_bid = {bidder(m_rand), Card::SUITS[suiter(m_rand)]};
 	}
 
@@ -47,9 +47,9 @@ public:
 	{
 		cout << "Freq:  "
 				 << (m_round_played
-								/ duration_cast<duration<double, ratio<1>>>(
-											high_resolution_clock::now() - m_start)
-											.count())
+										/ duration_cast<duration<double, ratio<1>>>(
+															high_resolution_clock::now() - m_start)
+															.count())
 				 << " games/s" << endl;
 	}
 };

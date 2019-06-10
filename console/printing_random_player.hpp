@@ -7,7 +7,7 @@ using namespace std;
 class PrintingRandomPlayer: public RandomPlayer
 {
 	static constexpr std::array<const char*, 4> NAMES = {
-			"SOUTH", " EAST", "NORTH", " WEST"};
+					"SOUTH", " EAST", "NORTH", " WEST"};
 
 	static constexpr int PRINT_PERIOD = 1;
 

@@ -36,7 +36,7 @@ private:
 		virtual void on_trick_played(CardList, PlayerId, array<int, 2>) {}
 
 		virtual void on_round_played(
-				array<CardList, 2>, array<int, 2>, int, array<int, 2>)
+						array<CardList, 2>, array<int, 2>, int, array<int, 2>)
 		{}
 
 		virtual void on_game_played(array<int, 2>) {}
@@ -54,7 +54,7 @@ private:
 		void on_game_started() override { m_p.on_game_started(); }
 
 		void on_auctions_started(
-				array<int, 2> score, CardSet hand, PlayerId starter) override
+						array<int, 2> score, CardSet hand, PlayerId starter) override
 		{
 			m_p.on_auctions_started(score, hand, starter);
 		}
@@ -82,31 +82,31 @@ private:
 		}
 
 		void on_turn_started(CardSet my_hand, array<int, 4> hands_size,
-				CardList trick, PlayerId player) override
+						CardList trick, PlayerId player) override
 		{
 			m_p.on_turn_started(my_hand, hands_size, trick, player);
 		}
 
 		Card play_turn(CardSet my_hand, array<int, 4> hands_size, CardList trick,
-				CardSet playable) override
+						CardSet playable) override
 		{
 			return m_p.play_turn(my_hand, hands_size, trick, playable);
 		}
 
 		void on_turn_played(
-				CardSet my_hand, array<int, 4> hands_size, CardList trick) override
+						CardSet my_hand, array<int, 4> hands_size, CardList trick) override
 		{
 			m_p.on_turn_played(my_hand, hands_size, trick);
 		}
 
 		void on_trick_played(
-				CardList trick, PlayerId winner, array<int, 2> score) override
+						CardList trick, PlayerId winner, array<int, 2> score) override
 		{
 			m_p.on_trick_played(trick, winner, score);
 		}
 
 		void on_round_played(array<CardList, 2> tricks, array<int, 2> round_score,
-				int winner, array<int, 2> game_score) override
+						int winner, array<int, 2> game_score) override
 		{
 			m_p.on_round_played(tricks, round_score, winner, game_score);
 		}
@@ -128,7 +128,7 @@ public:
 	P& init(Args&&... args)
 	{
 		auto player =
-				std::make_unique<PlayerWrapper<P>>(m_id, forward<Args>(args)...);
+						std::make_unique<PlayerWrapper<P>>(m_id, forward<Args>(args)...);
 		P& result = player->m_p;
 		m_p = move(player);
 		return result;
@@ -137,7 +137,7 @@ public:
 	void on_game_started() { m_p->on_game_started(); }
 
 	void on_auctions_started(
-			array<int, 2> game_score, CardSet hand, PlayerId starter)
+					array<int, 2> game_score, CardSet hand, PlayerId starter)
 	{
 		m_p->on_auctions_started(game_score, hand, starter);
 	}
@@ -159,13 +159,13 @@ public:
 	}
 
 	void on_turn_started(CardSet my_hand, array<int, 4> hands_size,
-			CardList trick, PlayerId player)
+					CardList trick, PlayerId player)
 	{
 		m_p->on_turn_started(my_hand, hands_size, trick, player);
 	}
 
 	Card play_turn(CardSet my_hand, array<int, 4> hands_size, CardList trick,
-			CardSet playable)
+					CardSet playable)
 	{
 		return m_p->play_turn(my_hand, hands_size, trick, playable);
 	}
@@ -181,7 +181,7 @@ public:
 	}
 
 	void on_round_played(array<CardList, 2> tricks, array<int, 2> round_score,
-			int winner, array<int, 2> game_score)
+					int winner, array<int, 2> game_score)
 	{
 		m_p->on_round_played(tricks, round_score, winner, game_score);
 	}

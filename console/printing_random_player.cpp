@@ -23,7 +23,7 @@ void PrintingRandomPlayer::on_trick_started(array<int, 2>, PlayerId starter)
 }
 
 void PrintingRandomPlayer::on_trick_played(
-		CardList trick, PlayerId winner, array<int, 2>)
+				CardList trick, PlayerId winner, array<int, 2>)
 {
 	if (m_round_played % PRINT_PERIOD) return;
 	for (unsigned ii: view::iota(0, 4)) {
@@ -39,7 +39,7 @@ void PrintingRandomPlayer::on_trick_played(
 }
 
 void PrintingRandomPlayer::on_round_played(array<CardList, 2>,
-		array<int, 2> score, int winner, array<int, 2> game_score)
+				array<int, 2> score, int winner, array<int, 2> game_score)
 {
 	if (m_round_played % PRINT_PERIOD) return;
 	cout << "Round: " << NAMES[0] << "/" << NAMES[2] << (winner == 0 ? "*" : " ")

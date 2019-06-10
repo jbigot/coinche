@@ -23,7 +23,7 @@ class CardList;
 class Suit
 {
 	static constexpr array<const char*, 4> NAMES = {
-			"\u2660", "\u2661", "\u2662", "\u2663"};
+					"\u2660", "\u2661", "\u2662", "\u2663"};
 
 	uint8_t m_id;
 
@@ -57,7 +57,7 @@ class Value
 	static constexpr array<int, 8> TRUMP_POINTS{0, 0, 14, 20, 3, 4, 10, 11};
 
 	static constexpr array<const char*, 8> NAMES = {
-			"7", "8", "9", "J", "Q", "K", "T", "A"};
+					"7", "8", "9", "J", "Q", "K", "T", "A"};
 
 	uint8_t m_id;
 
@@ -122,7 +122,7 @@ public:
 	static constexpr Value ACE{7};
 
 	static constexpr array<Value, 8> VALUES{
-			SEVEN, EIGHT, NINE, JACK, QUEEN, KING, TEN, ACE};
+					SEVEN, EIGHT, NINE, JACK, QUEEN, KING, TEN, ACE};
 
 private:
 	static constexpr uint8_t SUIT_MASK = 3 << 0x3;
@@ -283,8 +283,8 @@ private:
 	Card m_current;
 
 	Iterator(const CardSet& cards, Card current):
-			m_cards(cards),
-			m_current(current)
+					m_cards(cards),
+					m_current(current)
 	{}
 
 public:
@@ -333,7 +333,7 @@ public:
 
 private:
 	array<Card, 32> m_cards{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+					0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 	size_type m_size = 0;
 

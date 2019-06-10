@@ -13,8 +13,8 @@ using namespace asio::ssl;
 using namespace std;
 
 Server::Server(io_context& io_context, unsigned short port):
-		m_acceptor(io_context, tcp::endpoint(tcp::v4(), port)),
-		m_context(context::sslv23)
+				m_acceptor(io_context, tcp::endpoint(tcp::v4(), port)),
+				m_context(context::sslv23)
 {
 	m_context.set_options(context::default_workarounds | context::no_sslv2
 												| context::single_dh_use);

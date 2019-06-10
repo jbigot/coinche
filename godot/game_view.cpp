@@ -21,7 +21,7 @@ unordered_map<string, function<void(DynamicPlayer&)>> player_factories()
 }
 
 const unordered_map<string, function<void(DynamicPlayer&)>> g_player_factories =
-		player_factories();
+				player_factories();
 
 Array to_godot(CardSet cards)
 {
@@ -98,26 +98,26 @@ void GameView::_register_methods()
 
 	register_signal<GameView>("game_started");
 	register_signal<GameView>("auctions_started", "starting_player",
-			GODOT_VARIANT_TYPE_INT, "cards", GODOT_VARIANT_TYPE_ARRAY);
+					GODOT_VARIANT_TYPE_INT, "cards", GODOT_VARIANT_TYPE_ARRAY);
 	register_signal<GameView>("bid_started", "player", GODOT_VARIANT_TYPE_INT);
 	register_signal<GameView>("bid_done", "player", GODOT_VARIANT_TYPE_INT,
-			"value", GODOT_VARIANT_TYPE_INT, "suit", GODOT_VARIANT_TYPE_INT);
+					"value", GODOT_VARIANT_TYPE_INT, "suit", GODOT_VARIANT_TYPE_INT);
 	register_signal<GameView>("auctions_done", "winning_player",
-			GODOT_VARIANT_TYPE_INT, "value", GODOT_VARIANT_TYPE_INT, "suit",
-			GODOT_VARIANT_TYPE_INT);
+					GODOT_VARIANT_TYPE_INT, "value", GODOT_VARIANT_TYPE_INT, "suit",
+					GODOT_VARIANT_TYPE_INT);
 	register_signal<GameView>("trick_started", "cards", GODOT_VARIANT_TYPE_ARRAY,
-			"starting_player", GODOT_VARIANT_TYPE_ARRAY);
+					"starting_player", GODOT_VARIANT_TYPE_ARRAY);
 	register_signal<GameView>("turn_started", "player", GODOT_VARIANT_TYPE_INT);
 	register_signal<GameView>("turn_played", "player", GODOT_VARIANT_TYPE_INT,
-			"trick", GODOT_VARIANT_TYPE_ARRAY);
+					"trick", GODOT_VARIANT_TYPE_ARRAY);
 	register_signal<GameView>("trick_played", "trick", GODOT_VARIANT_TYPE_ARRAY,
-			"winning_player", GODOT_VARIANT_TYPE_ARRAY, "round_score",
-			GODOT_VARIANT_TYPE_ARRAY);
+					"winning_player", GODOT_VARIANT_TYPE_ARRAY, "round_score",
+					GODOT_VARIANT_TYPE_ARRAY);
 	register_signal<GameView>("round_played", "tricks", GODOT_VARIANT_TYPE_ARRAY,
-			"round_score", GODOT_VARIANT_TYPE_ARRAY, "winning_team",
-			GODOT_VARIANT_TYPE_INT, "game_score", GODOT_VARIANT_TYPE_ARRAY);
+					"round_score", GODOT_VARIANT_TYPE_ARRAY, "winning_team",
+					GODOT_VARIANT_TYPE_INT, "game_score", GODOT_VARIANT_TYPE_ARRAY);
 	register_signal<GameView>(
-			"game_played ", "game_score", GODOT_VARIANT_TYPE_ARRAY);
+					"game_played ", "game_score", GODOT_VARIANT_TYPE_ARRAY);
 }
 
 void GameView::_init() {}
@@ -246,7 +246,7 @@ void GameView::GodotPlayer::on_game_started()
 }
 
 void GameView::GodotPlayer::on_auctions_started(
-		array<int, 2>, CardSet hand, PlayerId starter)
+				array<int, 2>, CardSet hand, PlayerId starter)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::auctions;
@@ -258,7 +258,7 @@ void GameView::GodotPlayer::on_auctions_started(
 
 	m_game.m_signals.push_back([=]() {
 		m_game.emit_signal(
-				"auctions_started", m_game.m_hand, m_game.m_round_starter);
+						"auctions_started", m_game.m_hand, m_game.m_round_starter);
 	});
 }
 
@@ -269,8 +269,9 @@ void GameView::GodotPlayer::on_bid_started(Auction, PlayerId player)
 	m_game.m_game_status = Status::bid;
 	m_game.m_current_player = player;
 
-	m_game.m_signals.push_back(
-			[=]() { m_game.emit_signal("bid_started", m_game.m_current_player); });
+	m_game.m_signals.push_back([=]() {
+		m_game.emit_signal("bid_started", m_game.m_current_player);
+	});
 }
 
 Bid GameView::GodotPlayer::do_bid(Auction)
@@ -279,11 +280,12 @@ Bid GameView::GodotPlayer::do_bid(Auction)
 	m_game.m_game_status = Status::bid;
 	m_game.m_current_player = m_game.m_id;
 
-	m_game.m_signals.push_back(
-			[=]() { m_game.emit_signal("bid_started", m_game.m_current_player); });
+	m_game.m_signals.push_back([=]() {
+		m_game.emit_signal("bid_started", m_game.m_current_player);
+	});
 
 	while (m_game.m_game_status == Status::bid
-				 && m_game.m_current_player == m_game.m_id)
+					&& m_game.m_current_player == m_game.m_id)
 		m_game.m_condition.wait(lock);
 	return m_game.m_requested_bid;
 }
@@ -308,7 +310,7 @@ void GameView::GodotPlayer::on_bid_done(Bid, Auction current)
 
 	m_game.m_signals.push_back([=]() {
 		m_game.emit_signal(
-				"bid_done", m_game.m_taker, m_game.m_bid, m_game.m_trump);
+						"bid_done", m_game.m_taker, m_game.m_bid, m_game.m_trump);
 	});
 }
 
@@ -327,35 +329,38 @@ void GameView::GodotPlayer::on_trick_started(array<int, 2>, PlayerId starter)
 	m_game.m_trick_starter = starter;
 	m_game.m_trick.clear();
 
-	m_game.m_signals.push_back(
-			[=]() { m_game.emit_signal("trick_started", m_game.m_trick_starter); });
+	m_game.m_signals.push_back([=]() {
+		m_game.emit_signal("trick_started", m_game.m_trick_starter);
+	});
 }
 
 void GameView::GodotPlayer::on_turn_started(
-		CardSet, array<int, 4>, CardList, PlayerId player)
+				CardSet, array<int, 4>, CardList, PlayerId player)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	if (player == m_game.m_id) return; // case handled by play_turn
 	m_game.m_game_status = Status::turn;
 	m_game.m_current_player = player;
 
-	m_game.m_signals.push_back(
-			[=]() { m_game.emit_signal("turn_started", m_game.m_current_player); });
+	m_game.m_signals.push_back([=]() {
+		m_game.emit_signal("turn_started", m_game.m_current_player);
+	});
 }
 
 Card GameView::GodotPlayer::play_turn(
-		CardSet, array<int, 4>, CardList, CardSet playable)
+				CardSet, array<int, 4>, CardList, CardSet playable)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::turn;
 	m_game.m_current_player = m_game.m_id;
 	m_game.m_playable = to_godot(playable);
 
-	m_game.m_signals.push_back(
-			[=]() { m_game.emit_signal("turn_started", m_game.m_current_player); });
+	m_game.m_signals.push_back([=]() {
+		m_game.emit_signal("turn_started", m_game.m_current_player);
+	});
 
 	while (m_game.m_game_status == Status::turn
-				 && m_game.m_current_player == m_game.m_id)
+					&& m_game.m_current_player == m_game.m_id)
 		m_game.m_condition.wait(lock);
 	return m_game.m_requested_play;
 }
@@ -372,7 +377,7 @@ void GameView::do_play(int value, int suit)
 }
 
 void GameView::GodotPlayer::on_turn_played(
-		CardSet my_hand, array<int, 4> hands_size, CardList trick)
+				CardSet my_hand, array<int, 4> hands_size, CardList trick)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::trick;
@@ -382,12 +387,12 @@ void GameView::GodotPlayer::on_turn_played(
 
 	m_game.m_signals.push_back([=]() {
 		m_game.emit_signal("turn_played", m_game.m_hand,
-				Array::make(hands_size[0], hands_size[1]), m_game.m_trick);
+						Array::make(hands_size[0], hands_size[1]), m_game.m_trick);
 	});
 }
 
 void GameView::GodotPlayer::on_trick_played(
-		CardList trick, PlayerId winner, array<int, 2> score)
+				CardList trick, PlayerId winner, array<int, 2> score)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::round;
@@ -397,12 +402,12 @@ void GameView::GodotPlayer::on_trick_played(
 
 	m_game.m_signals.push_back([=]() {
 		m_game.emit_signal("trick_played", m_game.m_trick, m_game.m_trick_starter,
-				Array::make(score[0], score[1]));
+						Array::make(score[0], score[1]));
 	});
 }
 
 void GameView::GodotPlayer::on_round_played(array<CardList, 2> tricks,
-		array<int, 2>, int winning_team, array<int, 2> game_score)
+				array<int, 2>, int winning_team, array<int, 2> game_score)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::game;
@@ -412,7 +417,7 @@ void GameView::GodotPlayer::on_round_played(array<CardList, 2> tricks,
 
 	m_game.m_signals.push_back([=]() {
 		m_game.emit_signal("round_played", m_game.m_round_tricks,
-				m_game.m_round_winners, Array::make(game_score[0], game_score[1]));
+						m_game.m_round_winners, Array::make(game_score[0], game_score[1]));
 	});
 }
 

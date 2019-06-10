@@ -41,8 +41,8 @@ inline nn::RNNOptions play_opts()
 } // namespace
 
 TorchPlayer::TorchPlayer(PlayerId):
-		m_auction_net(auction_opts()),
-		m_play_net(play_opts())
+				m_auction_net(auction_opts()),
+				m_play_net(play_opts())
 {}
 
 Bid TorchPlayer::do_bid(Auction prev) {}
