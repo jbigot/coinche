@@ -17,5 +17,5 @@ int main()
 	g.player(NORTH).init<RandomPlayer>();
 	g.player(WEST).init<RandomPlayer>();
 	g.playGame();
-	cerr << "Goodbye!"<<endl;
+	cerr << "Goodbye!" << endl;
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-//std
+// std
 #include <array>
 #include <condition_variable>
 #include <functional>
@@ -8,21 +8,20 @@
 #include <thread>
 #include <vector>
 
-//godot
+// godot
 #include <Godot.hpp>
 #include <Node.hpp>
 
-//coinche
-#include <game.h>
+// coinche
 #include <dynamic_player.h>
+#include <game.h>
 
 using namespace godot;
 using namespace std;
 
-class GameView:
-	public Node
+class GameView: public Node
 {
-	GODOT_CLASS( GameView, Node )
+	GODOT_CLASS(GameView, Node)
 
 public:
 	enum class Status { stopped, game, auctions, bid, round, trick, turn };
@@ -103,7 +102,8 @@ public:
 
 	signal trick_played(trick: Array, winning_player: int, round_score: Array)
 
-	signal round_played(round_tricks: Array, round_winners: int, game_score: Array)
+	signal round_played(round_tricks: Array, round_winners: int, game_score:
+	Array)
 
 	signal game_played()
 
@@ -113,19 +113,19 @@ public:
 
 	void _init();
 
-	void _process( float );
+	void _process(float);
 
 	Array available_player_types() const;
 
-	void start_local_game( String, String, String );
+	void start_local_game(String, String, String);
 
 	/** Make a bid (if its our turn)
 	 */
-	void do_bid( int, int );
+	void do_bid(int, int);
 
 	/** play a card (if its our turn)
 	 */
-	void do_play( int, int );
+	void do_play(int, int);
 
 	/** Find out
 	 */
@@ -149,7 +149,7 @@ public:
 
 	/** Find out
 	 */
-	int nb_cards( int ) const;
+	int nb_cards(int) const;
 
 	/** Find out
 	 */
@@ -182,5 +182,4 @@ public:
 	/** Find out
 	 */
 	int round_winners() const;
-
 };

@@ -38,14 +38,11 @@ inline nn::RNNOptions play_opts()
 	return result;
 }
 
-}
+} // namespace
 
 TorchPlayer::TorchPlayer(PlayerId):
 		m_auction_net(auction_opts()),
 		m_play_net(play_opts())
-{
-}
+{}
 
-Bid TorchPlayer::do_bid(Auction prev)
-{
-}
+Bid TorchPlayer::do_bid(Auction prev) {}
