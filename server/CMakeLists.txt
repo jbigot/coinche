@@ -1,44 +1,12 @@
 cmake_minimum_required(VERSION 3.13)
-project(coinche)
+project(coincheserver)
 
-set(WITH_PYTORCH OFF
-		CACHE STRING
-		"Path to pytorch install or OFF"
+find_package(Threads REQUIRED)
+find_package(OpenSSL REQUIRED)
+
+add_executable(coincheserver
+		server.cpp
+		session.cpp
 )
-set(WITH_GODOT OFF
-		CACHE STRING
-		"Path to Godot source or OFF"
-)
-
-
-add_subdirectory(engine)
-
-add_subdirectory(console)
-
-add_subdirectory(server)
-
-
-if(EXISTS "${WITH_GODOT}")
-	function(add_godot_dir)
-		set(CMAKE_SOURCE_DIR "${CMAKE_BINARY_DIR}/godot-cpp")
-		add_subdirectory("${WITH_GODOT}" godot-cpp)
-		set_target_properties(godot-cpp PROPERTIES
-				ARCHIVE_OUTPUT_DIRECTORY         "${CMAKE_SOURCE_DIR}/bin"
-				ARCHIVE_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/bin"
-				ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin"
-				LIBRARY_OUTPUT_DIRECTORY         "${CMAKE_SOURCE_DIR}/bin"
-				LIBRARY_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/bin"
-				LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin"
-				RUNTIME_OUTPUT_DIRECTORY         "${CMAKE_SOURCE_DIR}/bin"
-				RUNTIME_OUTPUT_DIRECTORY_DEBUG   "${CMAKE_SOURCE_DIR}/bin"
-				RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin")
-	endfunction()
-	add_godot_dir()
-	add_subdirectory(godot)
-endif()
-
-
-if(EXISTS "${WITH_PYTORCH}")
-	list(APPEND CMAKE_PREFIX_PATH "${WITH_PYTORCH}")
-	add_subdirectory(torchplayer)
-endif()
+target_compile_features(coincheserver PRIVATE cxx_std_17)
+target_link_libraries(coincheserver PRIVATE coinche::engine Threads::Threads OpenSSL::SSL)

@@ -68,18 +68,18 @@ then
 fi
 
 cd "${BASE_DIR}"
-if [ ! -d build/server-build ]
+if [ ! -d build/engine ]
 then
-	rm -rf build/server-build
-	mkdir -p build/server-build
-	cd build/server-build
+	rm -rf build/engine
+	mkdir -p build/engine
+	cd build/engine
 	cmake -Wno-dev \
 		-DWITH_GODOT="${BASE_DIR}/vendor/godot-cpp" \
 		-DWITH_PYTORCH="${WITH_PYTORCH}" \
 		-DCMAKE_INSTALL_PREFIX="${BASE_DIR}/godot" \
-		"${BASE_DIR}/server"
+		"${BASE_DIR}"
 else
-	cd build/server-build
+	cd build/engine
 fi
 make -j 5
 make install

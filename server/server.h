@@ -26,3 +26,5 @@ public:
 private:
 	void do_accept();
 };
+
+int main(int, char*[]);
