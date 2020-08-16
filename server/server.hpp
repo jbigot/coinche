@@ -20,10 +20,10 @@ class Server
 
 	context m_context;
 
-public:
+  public:
 	Server(io_context& io_context, unsigned short port);
 
-private:
+  private:
 	void do_accept();
 };
 

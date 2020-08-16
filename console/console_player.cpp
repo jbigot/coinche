@@ -45,7 +45,7 @@ Bid ConsolePlayer::do_bid(Auction)
 void ConsolePlayer::on_auctions_done(Auction auction)
 {
 	cout << "   " << NAMES[auction.taker] << " bids "
-			 << Bid::VALUES[auction.value] << " " << auction.trump << endl;
+		 << Bid::VALUES[auction.value] << " " << auction.trump << endl;
 	cout << endl;
 }
 
@@ -55,13 +55,14 @@ void ConsolePlayer::on_trick_started(array<int, 2>, PlayerId starter)
 }
 
 Card ConsolePlayer::play_turn(
-				CardSet hand, array<int, 4>, CardList trick, CardSet playable)
+		CardSet hand, array<int, 4>, CardList trick, CardSet playable)
 {
 	print_trick(trick);
 	vector<Card> playable_vec = select_in_hand(hand, playable);
 	int choice = -1;
 	while (cin
-					&& (choice < 0 || choice >= static_cast<int>(playable_vec.size()))) {
+			&& (choice < 0
+					|| choice >= static_cast<int>(playable_vec.size()))) {
 		cout << "your choice: " << flush;
 		cin >> choice;
 	}
@@ -73,7 +74,7 @@ Card ConsolePlayer::play_turn(
 }
 
 void ConsolePlayer::on_trick_played(
-				CardList trick, PlayerId winner, array<int, 2>)
+		CardList trick, PlayerId winner, array<int, 2>)
 {
 	print_trick(trick);
 	cout << "  Winner: " << NAMES[winner] << endl;
@@ -81,15 +82,16 @@ void ConsolePlayer::on_trick_played(
 }
 
 void ConsolePlayer::on_round_played(
-				array<CardList, 2>, array<int, 2> score, int, array<int, 2> game_score)
+		array<CardList, 2>, array<int, 2> score, int, array<int, 2> game_score)
 {
 	cout << "  Bidden: " << NAMES[m_auction.taker] << ": "
-			 << Bid::VALUES[m_auction.value] << " " << m_auction.trump << endl;
-	cout << "  Round score:  " << NAMES[0] << "/" << NAMES[2] << ": " << score[0]
-			 << ", " << NAMES[1] << "/" << NAMES[3] << ": " << score[1] << endl;
+		 << Bid::VALUES[m_auction.value] << " " << m_auction.trump << endl;
+	cout << "  Round score:  " << NAMES[0] << "/" << NAMES[2] << ": "
+		 << score[0] << ", " << NAMES[1] << "/" << NAMES[3] << ": " << score[1]
+		 << endl;
 	cout << endl;
 	cout << "   Game score:  " << NAMES[0] << "/" << NAMES[2] << ": "
-			 << game_score[0] << ", " << NAMES[1] << "/" << NAMES[3] << ": "
-			 << game_score[1] << endl;
+		 << game_score[0] << ", " << NAMES[1] << "/" << NAMES[3] << ": "
+		 << game_score[1] << endl;
 	cout << endl;
 }

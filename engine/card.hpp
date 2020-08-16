@@ -8,8 +8,6 @@
 #include <string>
 #include <vector>
 
-using namespace std;
-
 class Suit;
 
 class Value;
@@ -22,75 +20,113 @@ class CardList;
 
 class Suit
 {
-	static constexpr array<const char*, 4> NAMES = {
-					"\u2660", "\u2661", "\u2662", "\u2663"};
+	static constexpr std::array<const char*, 4> NAMES = {
+			"\u2660", "\u2661", "\u2662", "\u2663"};
 
 	uint8_t m_id;
 
-	constexpr Suit(uint8_t id): m_id(id) {}
+	constexpr Suit(uint8_t id): m_id(id)
+	{}
 
 	friend class Card;
 
-public:
-	constexpr Suit(): m_id(1 << 5) {}
+  public:
+	constexpr Suit(): m_id(1 << 5)
+	{}
 
-	constexpr uint8_t id() const { return m_id; }
+	constexpr uint8_t id() const
+	{
+		return m_id;
+	}
 
-	constexpr const char* to_string() const { return NAMES[m_id >> 3]; }
+	constexpr const char* to_string() const
+	{
+		return NAMES[m_id >> 3];
+	}
 
-	constexpr bool operator!=(Suit s) const { return m_id != s.m_id; }
+	constexpr bool operator!=(Suit s) const
+	{
+		return m_id != s.m_id;
+	}
 
-	constexpr bool operator==(Suit s) const { return m_id == s.m_id; }
+	constexpr bool operator==(Suit s) const
+	{
+		return m_id == s.m_id;
+	}
 };
 
-inline ostream& operator<<(ostream& out, Suit s)
+inline std::ostream& operator<<(std::ostream& out, Suit s)
 {
 	return out << s.to_string();
 }
 
 class Value
 {
-	static constexpr array<int, 8> TRUMP_ID{0, 1, 6, 7, 2, 3, 4, 5};
+	static constexpr std::array<int, 8> TRUMP_ID{0, 1, 6, 7, 2, 3, 4, 5};
 
-	static constexpr array<int, 8> POINTS{0, 0, 0, 2, 3, 4, 10, 11};
+	static constexpr std::array<int, 8> POINTS{0, 0, 0, 2, 3, 4, 10, 11};
 
-	static constexpr array<int, 8> TRUMP_POINTS{0, 0, 14, 20, 3, 4, 10, 11};
+	static constexpr std::array<int, 8> TRUMP_POINTS{
+			0, 0, 14, 20, 3, 4, 10, 11};
 
-	static constexpr array<const char*, 8> NAMES = {
-					"7", "8", "9", "J", "Q", "K", "T", "A"};
+	static constexpr std::array<const char*, 8> NAMES = {
+			"7", "8", "9", "J", "Q", "K", "T", "A"};
 
 	uint8_t m_id;
 
-	constexpr Value(uint8_t id): m_id(id) {}
+	constexpr Value(uint8_t id): m_id(id)
+	{}
 
 	friend class Card;
 
-public:
-	constexpr Value(): m_id(1 << 5) {}
+  public:
+	constexpr Value(): m_id(1 << 5)
+	{}
 
-	constexpr uint8_t id() const { return m_id; }
+	constexpr uint8_t id() const
+	{
+		return m_id;
+	}
 
-	constexpr uint8_t trump_id() const { return TRUMP_ID[m_id]; }
+	constexpr uint8_t trump_id() const
+	{
+		return TRUMP_ID[m_id];
+	}
 
-	constexpr uint8_t points() const { return POINTS[m_id]; }
+	constexpr uint8_t points() const
+	{
+		return POINTS[m_id];
+	}
 
-	constexpr uint8_t trump_points() const { return TRUMP_POINTS[m_id]; }
+	constexpr uint8_t trump_points() const
+	{
+		return TRUMP_POINTS[m_id];
+	}
 
-	constexpr const char* to_string() const { return NAMES[m_id]; }
+	constexpr const char* to_string() const
+	{
+		return NAMES[m_id];
+	}
 
-	constexpr bool operator!=(Value v) const { return m_id != v.m_id; }
+	constexpr bool operator!=(Value v) const
+	{
+		return m_id != v.m_id;
+	}
 
-	constexpr bool operator==(Value v) const { return m_id == v.m_id; }
+	constexpr bool operator==(Value v) const
+	{
+		return m_id == v.m_id;
+	}
 };
 
-inline ostream& operator<<(ostream& out, Value v)
+inline std::ostream& operator<<(std::ostream& out, Value v)
 {
 	return out << v.to_string();
 }
 
 class Card
 {
-public:
+  public:
 	friend class CardSet;
 
 	friend class CardList;
@@ -103,7 +139,7 @@ public:
 
 	static constexpr Suit DIAMONDS{3 << 3};
 
-	static constexpr array<Suit, 4> SUITS{SPADES, HEARTS, DIAMONDS, CLUBS};
+	static constexpr std::array<Suit, 4> SUITS{SPADES, HEARTS, DIAMONDS, CLUBS};
 
 	static constexpr Value SEVEN{0};
 
@@ -121,38 +157,57 @@ public:
 
 	static constexpr Value ACE{7};
 
-	static constexpr array<Value, 8> VALUES{
-					SEVEN, EIGHT, NINE, JACK, QUEEN, KING, TEN, ACE};
+	static constexpr std::array<Value, 8> VALUES{
+			SEVEN, EIGHT, NINE, JACK, QUEEN, KING, TEN, ACE};
 
-private:
+  private:
 	static constexpr uint8_t SUIT_MASK = 3 << 0x3;
 
 	static constexpr uint8_t VALUE_MASK = 0x7;
 
-private:
+  private:
 	uint8_t m_id;
 
-	constexpr Card(uint8_t id): m_id(id) {}
+	constexpr Card(uint8_t id): m_id(id)
+	{}
 
-public:
-	constexpr Card(): m_id(0xFF) {}
+  public:
+	constexpr Card(): m_id(0xFF)
+	{}
 
-	constexpr Card(Suit suit, Value value): m_id(suit.id() | value.id()) {}
+	constexpr Card(Suit suit, Value value): m_id(suit.id() | value.id())
+	{}
 
-	constexpr uint8_t id() const { return m_id; }
-
-	constexpr Suit suit() const { return m_id & SUIT_MASK; }
-
-	constexpr Value value() const { return m_id & VALUE_MASK; }
-
-	string to_string() const
+	constexpr uint8_t id() const
 	{
-		return string("(") + value().to_string() + "," + suit().to_string() + ")";
+		return m_id;
 	}
 
-	constexpr bool operator!=(Card c) const { return m_id != c.m_id; }
+	constexpr Suit suit() const
+	{
+		return m_id & SUIT_MASK;
+	}
 
-	constexpr bool operator==(Card c) const { return m_id == c.m_id; }
+	constexpr Value value() const
+	{
+		return m_id & VALUE_MASK;
+	}
+
+	std::string to_string() const
+	{
+		return std::string("(") + value().to_string() + "," + suit().to_string()
+			   + ")";
+	}
+
+	constexpr bool operator!=(Card c) const
+	{
+		return m_id != c.m_id;
+	}
+
+	constexpr bool operator==(Card c) const
+	{
+		return m_id == c.m_id;
+	}
 
 	void swap(Card& c)
 	{
@@ -161,7 +216,7 @@ public:
 	}
 };
 
-inline ostream& operator<<(ostream& out, Card c)
+inline std::ostream& operator<<(std::ostream& out, Card c)
 {
 	return out << c.to_string();
 }
@@ -170,8 +225,9 @@ class CardLess
 {
 	Suit m_trump;
 
-public:
-	CardLess(Suit trump): m_trump(trump) {}
+  public:
+	CardLess(Suit trump): m_trump(trump)
+	{}
 
 	bool operator()(Card c1, Card c2)
 	{
@@ -188,7 +244,7 @@ public:
 
 class CardSet
 {
-public:
+  public:
 	class Iterator;
 
 	using key_type = Card;
@@ -205,13 +261,17 @@ public:
 
 	using iterator = Iterator;
 
-private:
-	bitset<32> m_cards;
+  private:
+	std::bitset<32> m_cards;
 
-public:
-	constexpr CardSet(bool full = false): m_cards(full ? 0xFFFFFFFF : 0) {}
+  public:
+	constexpr CardSet(bool full = false): m_cards(full ? 0xFFFFFFFF : 0)
+	{}
 
-	[[nodiscard]] bool empty() const { return m_cards.none(); }
+	[[nodiscard]] bool empty() const
+	{
+		return m_cards.none();
+	}
 
 	[[nodiscard]] constexpr bool contains(Card c) const
 	{
@@ -220,12 +280,12 @@ public:
 
 	[[nodiscard]] bool contains(Suit s) const
 	{
-		return (m_cards & (bitset<32>(0xFF) << s.id())).any();
+		return (m_cards & (std::bitset<32>(0xFF) << s.id())).any();
 	}
 
 	[[nodiscard]] size_type size() const noexcept
 	{
-		return bitset(m_cards).count();
+		return std::bitset(m_cards).count();
 	}
 
 	[[nodiscard]] Card operator[](int) const
@@ -237,7 +297,10 @@ public:
 		return cid;
 	}
 
-	void clear() noexcept { m_cards = 0; }
+	void clear() noexcept
+	{
+		m_cards = 0;
+	}
 
 	bool insert(Card c)
 	{
@@ -246,7 +309,10 @@ public:
 		return result;
 	}
 
-	void keep_only(Suit s) { m_cards &= (0xFF << s.id()); }
+	void keep_only(Suit s)
+	{
+		m_cards &= (0xFF << s.id());
+	}
 
 	bool erase(Card c)
 	{
@@ -255,7 +321,10 @@ public:
 		return result;
 	}
 
-	void erase(Suit s) { m_cards &= ~(0xFF << s.id()); }
+	void erase(Suit s)
+	{
+		m_cards &= ~(0xFF << s.id());
+	}
 
 	inline Iterator begin() const;
 
@@ -264,7 +333,7 @@ public:
 
 class CardSet::Iterator
 {
-public:
+  public:
 	using difference_type = uint8_t;
 
 	using value_type = Card;
@@ -273,26 +342,35 @@ public:
 
 	using reference = Card;
 
-	using iterator_category = forward_iterator_tag;
+	using iterator_category = std::forward_iterator_tag;
 
-private:
+  private:
 	friend class CardSet;
 
 	CardSet m_cards;
 
 	Card m_current;
 
-	Iterator(const CardSet& cards, Card current):
-					m_cards(cards),
-					m_current(current)
+	Iterator(const CardSet& cards, Card current)
+			: m_cards(cards)
+			, m_current(current)
 	{}
 
-public:
-	Card operator*() const { return m_current; }
+  public:
+	Card operator*() const
+	{
+		return m_current;
+	}
 
-	bool operator!=(Iterator i) { return m_current != i.m_current; }
+	bool operator!=(Iterator i)
+	{
+		return m_current != i.m_current;
+	}
 
-	bool operator==(Iterator i) { return m_current == i.m_current; }
+	bool operator==(Iterator i)
+	{
+		return m_current == i.m_current;
+	}
 
 	Iterator& operator=(const Iterator&) = default;
 
@@ -318,27 +396,28 @@ inline CardSet::Iterator CardSet::end() const
 
 class CardList
 {
-public:
-	using value_type = array<Card, 32>::value_type;
+  public:
+	using value_type = std::array<Card, 32>::value_type;
 
-	using size_type = array<Card, 32>::size_type;
+	using size_type = std::array<Card, 32>::size_type;
 
-	using difference_type = array<Card, 32>::difference_type;
+	using difference_type = std::array<Card, 32>::difference_type;
 
 	using const_reference = value_type;
 
-	using iterator = array<Card, 32>::iterator;
+	using iterator = std::array<Card, 32>::iterator;
 
-	using const_iterator = array<Card, 32>::const_iterator;
+	using const_iterator = std::array<Card, 32>::const_iterator;
 
-private:
-	array<Card, 32> m_cards{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-					0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  private:
+	std::array<Card, 32> m_cards{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 	size_type m_size = 0;
 
-public:
-	constexpr CardList() {}
+  public:
+	constexpr CardList()
+	{}
 
 	template <class C>
 	CardList(C begin, C end)
@@ -346,23 +425,50 @@ public:
 		push_back(begin, end);
 	}
 
-	[[nodiscard]] bool empty() const { return m_size == 0; }
+	[[nodiscard]] bool empty() const
+	{
+		return m_size == 0;
+	}
 
-	[[nodiscard]] size_type size() const noexcept { return m_size; }
+	[[nodiscard]] size_type size() const noexcept
+	{
+		return m_size;
+	}
 
-	[[nodiscard]] Card operator[](size_type id) const { return m_cards[id]; }
+	[[nodiscard]] Card operator[](size_type id) const
+	{
+		return m_cards[id];
+	}
 
-	void clear() noexcept { m_size = 0; }
+	void clear() noexcept
+	{
+		m_size = 0;
+	}
 
-	const_iterator begin() const { return m_cards.begin(); }
+	const_iterator begin() const
+	{
+		return m_cards.begin();
+	}
 
-	const_iterator end() const { return m_cards.begin() + m_size; }
+	const_iterator end() const
+	{
+		return m_cards.begin() + m_size;
+	}
 
-	iterator begin() { return m_cards.begin(); }
+	iterator begin()
+	{
+		return m_cards.begin();
+	}
 
-	iterator end() { return m_cards.begin() + m_size; }
+	iterator end()
+	{
+		return m_cards.begin() + m_size;
+	}
 
-	void push_back(const_reference c) { m_cards[m_size++] = c; }
+	void push_back(const_reference c)
+	{
+		m_cards[m_size++] = c;
+	}
 
 	template <class C>
 	void push_back(C begin, C end)
@@ -371,9 +477,15 @@ public:
 			push_back(*c);
 	}
 
-	const_reference back() { return m_cards[m_size - 1]; }
+	const_reference back()
+	{
+		return m_cards[m_size - 1];
+	}
 
-	void pop_back() { --m_size; }
+	void pop_back()
+	{
+		--m_size;
+	}
 
 	template <class C>
 	void assign(C begin, C end)
@@ -385,7 +497,7 @@ public:
 	void swap(CardList& l)
 	{
 		using std::swap;
-		size_type min_size = min(m_size, l.m_size);
+		size_type min_size = std::min(m_size, l.m_size);
 		for (size_type ii = 0; ii < min_size; ++ii) {
 			swap(m_cards[ii], l.m_cards[ii]);
 		}

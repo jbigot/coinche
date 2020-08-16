@@ -4,14 +4,12 @@
 
 #include "card.hpp"
 
-using namespace std;
-
 enum PlayerId : uint8_t { SOUTH, EAST, NORTH, WEST };
 
 struct Bid
 {
-	static constexpr array<int, 14> VALUES = {
-					0, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 250, 270};
+	static constexpr std::array<int, 14> VALUES = {
+			0, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 250, 270};
 
 	uint8_t value;
 

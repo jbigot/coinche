@@ -3,13 +3,14 @@
 template <class T = int>
 class Range
 {
-public:
+  public:
 	class Iterator
 	{
 		T m_value;
 
-	public:
-		constexpr Iterator(T value): m_value(value) {}
+	  public:
+		constexpr Iterator(T value): m_value(value)
+		{}
 
 		constexpr bool operator!=(const Iterator& o)
 		{
@@ -22,20 +23,30 @@ public:
 			return *this;
 		}
 
-		constexpr const T& operator*() { return m_value; }
+		constexpr const T& operator*()
+		{
+			return m_value;
+		}
 	};
 
-private:
+  private:
 	T m_begin;
 
 	T m_end;
 
-public:
-	constexpr Range(T begin, T end): m_begin(begin), m_end(end) {}
+  public:
+	constexpr Range(T begin, T end): m_begin(begin), m_end(end)
+	{}
 
-	constexpr Iterator begin() const { return m_begin; }
+	constexpr Iterator begin() const
+	{
+		return m_begin;
+	}
 
-	constexpr Iterator end() const { return m_end; }
+	constexpr Iterator end() const
+	{
+		return m_end;
+	}
 };
 
 namespace view {
