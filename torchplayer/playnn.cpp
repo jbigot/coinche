@@ -54,96 +54,42 @@ PlayNN::PlayNN()
 				  "team4", Conv1d(Conv1dOptions(512, NB_CONTRACT, 1)))}
 {}
 
-/**
- *
- * \param input a Tensor[NB_BATCH × NB_PLAYER × NB_FEATURE]
- * \return a Tensor[NB_BATCH × NB_TEAM × NB_CONTRACT]
- *
- * Input features:
- * - cards in hand: NB_CARDS
- * - cards won: NB_CARDS
- * - card played: NB_CARDS
- * - belote: 1
- * - hand starter: 1
- *
- * Output:
- * - Contract win probability
- */
 Tensor PlayNN::forward(Tensor input)
 {
 	static Tensor rearranger = suite_rearranger();
 	// rearranger is Tensor[SUITE_ARRANG × NB_FEATURE × NB_FEATURE]
-	cerr << "rearranger is Tensor[NB_BATCH × SUITE_ARRANG × NB_FEATURE × "
-			"NB_FEATURE]: "
-		 << rearranger.sizes() << endl;
 	// input is Tensor[NB_BATCH × NB_PLAYER × NB_FEATURE]
 	input = unsqueeze(unsqueeze(input, 2), 2);
 	// input is Tensor[NB_BATCH × NB_PLAYER × 1 × 1 × NB_FEATURE]
-	cerr << "input is Tensor[NB_BATCH × NB_PLAYER × 1 × 1 × NB_FEATURE]: "
-		 << input.sizes() << endl;
 	input = matmul(input, rearranger);
 	// input is Tensor[NB_BATCH × NB_PLAYER × SUITE_ARRANG × NB_FEATURE × 1]
-	cerr << "input is Tensor[NB_BATCH × NB_PLAYER × SUITE_ARRANG × 1 × "
-			"NB_FEATURE]: "
-		 << input.sizes() << endl;
 	input = squeeze(input, 3);
 	// input is Tensor[NB_BATCH × NB_PLAYER × SUITE_ARRANG × NB_FEATURE]
-	cerr << "input is Tensor[NB_BATCH × NB_PLAYER × SUITE_ARRANG × "
-			"NB_FEATURE]: "
-		 << input.sizes() << endl;
 	input = transpose(input, 1, 3);
 	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × NB_PLAYER]
-	cerr << "input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × "
-			"NB_PLAYER]: "
-		 << input.sizes() << endl;
 	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
 	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × 2*NB_PLAYER-1]
-	cerr << "input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × "
-			"2*NB_PLAYER-1]: "
-		 << input.sizes() << endl;
 	input = relu(m_conv1(input));
 	// input is Tensor[NB_BATCH × 256 × SUITE_ARRANG × NB_PLAYER]
-	cerr << "input is Tensor[NB_BATCH × 256 × SUITE_ARRANG × NB_PLAYER]: "
-		 << input.sizes() << endl;
 	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
 	// input is Tensor[NB_BATCH × 256 × SUITE_ARRANG × 2*NB_PLAYER-1]
-	cerr << "input is Tensor[NB_BATCH × 256 × SUITE_ARRANG × 2*NB_PLAYER-1]: "
-		 << input.sizes() << endl;
 	input = relu(m_conv2(input));
 	// input is Tensor[NB_BATCH × 2048 × SUITE_ARRANG × NB_PLAYER]
-	cerr << "input is Tensor[NB_BATCH × 2048 × SUITE_ARRANG × NB_PLAYER]: "
-		 << input.sizes() << endl;
 	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
 	// input is Tensor[NB_BATCH × 2048 × SUITE_ARRANG × 2*NB_PLAYER-1]
-	cerr << "input is Tensor[NB_BATCH × 2048 × SUITE_ARRANG × 2*NB_PLAYER-1]: "
-		 << input.sizes() << endl;
 	input = relu(m_conv3(input));
 	// input is Tensor[NB_BATCH × 2048 × SUITE_ARRANG × NB_PLAYER]
-	cerr << "input is Tensor[NB_BATCH × 2048 × SUITE_ARRANG × NB_PLAYER]: "
-		 << input.sizes() << endl;
 	input = cat({mean(input, 2), logsumexp(input, 2)}, 1);
 	// input is Tensor[NB_BATCH × 4096 × NB_PLAYER]
-	cerr << "input is Tensor[NB_BATCH × 4096 × NB_PLAYER]: " << input.sizes()
-		 << endl;
 	input = m_team_max(input);
 	// input is Tensor[NB_BATCH × 4096 × NB_TEAM]
-	cerr << "input is Tensor[NB_BATCH × 4096 × NB_TEAM]: " << input.sizes()
-		 << endl;
 	input = relu(m_team1(input));
 	// input is Tensor[NB_BATCH × 8192 × NB_TEAM]
-	cerr << "input is Tensor[NB_BATCH × 8192 × NB_TEAM]: " << input.sizes()
-		 << endl;
 	input = relu(m_team2(input));
 	// input is Tensor[NB_BATCH × 8192 × NB_TEAM]
-	cerr << "input is Tensor[NB_BATCH × 8192 × NB_TEAM]: " << input.sizes()
-		 << endl;
 	input = relu(m_team3(input));
 	// input is Tensor[NB_BATCH × 512 × NB_TEAM]
-	cerr << "input is Tensor[NB_BATCH × 512 × NB_TEAM]: " << input.sizes()
-		 << endl;
 	input = sigmoid(m_team4(input));
 	// input is Tensor[NB_BATCH × NB_CONTRACT × NB_TEAM]
-	cerr << "input is Tensor[NB_BATCH × NB_CONTRACT × NB_TEAM]: "
-		 << input.sizes() << endl;
 	return input;
 }

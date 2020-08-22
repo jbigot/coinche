@@ -75,6 +75,9 @@ then
 	mkdir -p build/engine
 	cd build/engine
 	cmake -Wno-dev \
+		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+		-DCMAKE_INSTALL_PREFIX="${BASE_DIR}/godot/build/install" \
+		-DCMAKE_BUILD_TYPE=Debug \
 		-DWITH_GODOT="${BASE_DIR}/vendor/godot-cpp" \
 		-DWITH_PYTORCH="${WITH_PYTORCH}" \
 		"${BASE_DIR}"

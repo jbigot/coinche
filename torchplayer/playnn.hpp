@@ -11,8 +11,10 @@ static constexpr auto NB_SINGLE_FEATURES = 2;
 #else
 
 static constexpr auto CARDS_PER_SUITE = 8;
+/// cards in hand, cards won, card played
 static constexpr auto NB_DECK_FEATURES = 3;
-static constexpr auto NB_SINGLE_FEATURES = 2;
+/// belote, hand starter, 30 random features
+static constexpr auto NB_SINGLE_FEATURES = 32;
 
 #endif
 
@@ -35,6 +37,21 @@ class PlayNN: public torch::nn::Module
   public:
 	PlayNN();
 
+	/**
+	 *
+	 * \param input a Tensor[NB_BATCH × NB_PLAYER × NB_FEATURE]
+	 * \return a Tensor[NB_BATCH × NB_TEAM × NB_CONTRACT]
+	 *
+	 * Input features:
+	 * - cards in hand: NB_CARDS
+	 * - cards won: NB_CARDS
+	 * - card played: NB_CARDS
+	 * - belote: 1
+	 * - hand starter: 1
+	 *
+	 * Output:
+	 * - Contract win probability
+	 */
 	torch::Tensor forward(torch::Tensor input);
 
   private:

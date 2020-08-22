@@ -3,19 +3,30 @@
 #include <memory>
 
 #include "player.hpp"
+#include "playnn.hpp"
 
 class TorchOpenTrainer: public Player
 {
-	struct OpenInfo;
+public:
+	struct OpenInfo
+	{
+		std::vector<torch::Tensor> current_state;
 
+		PlayNN net;
+
+		OpenInfo(): current_state{4}
+		{}
+	};
+
+private:
 	PlayerId m_id;
 
 	std::shared_ptr<OpenInfo> m_info;
 
-  public:
-	TorchOpenTrainer(PlayerId);
-
-	TorchOpenTrainer(PlayerId, TorchOpenTrainer&);
+public:
+	static std::shared_ptr<OpenInfo> make_shared_info();
+	
+	TorchOpenTrainer(PlayerId, std::shared_ptr<OpenInfo>);
 
 	void on_game_started();
 
