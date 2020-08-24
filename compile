@@ -58,9 +58,9 @@ then
 			-DUSE_NUMPY=OFF \
 			-DUSE_QNNPACK=OFF \
 			-DUSE_DISTRIBUTED=OFF \
+			-DCMAKE_INCLUDE_PATH=/usr/include/mkl/ \
 			-DCMAKE_INSTALL_PREFIX="${WITH_PYTORCH}" \
 			"${BASE_DIR}/vendor/pytorch"
-#			-DBLAS=OpenBLAS \
 	else
 		cd build/pytorch-build
 	fi
@@ -76,7 +76,7 @@ then
 	cd build/engine
 	cmake -Wno-dev \
 		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-		-DCMAKE_INSTALL_PREFIX="${BASE_DIR}/godot/build/install" \
+		-DCMAKE_INSTALL_PREFIX="${BASE_DIR}/build/install" \
 		-DCMAKE_BUILD_TYPE=Debug \
 		-DWITH_GODOT="${BASE_DIR}/vendor/godot-cpp" \
 		-DWITH_PYTORCH="${WITH_PYTORCH}" \

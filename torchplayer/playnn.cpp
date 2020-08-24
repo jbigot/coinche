@@ -32,26 +32,31 @@ static Tensor suite_rearranger()
 	return result;
 }
 
+static constexpr int LAY_SIZE[] = {256, 512, 1024, 1024, 2048, 256};
+
+
 } // namespace
+
+
 
 PlayNN::PlayNN()
 		: // we'll do the re-arrangements by hand, so the kernel size is 1 in
 		  // the arrangement dimension
 		m_conv1{register_module("conv1",
-				Conv2d(Conv2dOptions(NB_FEATURE, 256, {1, NB_PLAYER})))}
+				Conv2d(Conv2dOptions(NB_FEATURE, LAY_SIZE[0], {1, NB_PLAYER})))}
 		, m_conv2{register_module(
-				  "conv2", Conv2d(Conv2dOptions(256, 2048, {1, NB_PLAYER})))}
+				  "conv2", Conv2d(Conv2dOptions(LAY_SIZE[0], LAY_SIZE[1], {1, NB_PLAYER})))}
 		, m_conv3{register_module(
-				  "conv3", Conv2d(Conv2dOptions(2048, 2048, {1, NB_PLAYER})))}
+				  "conv3", Conv2d(Conv2dOptions(LAY_SIZE[1], LAY_SIZE[2], {1, NB_PLAYER})))}
 		, m_team_max{register_module("team_max",
 				  MaxPool1d(MaxPool1dOptions(2).stride(1).dilation(2)))}
 		, m_team1{register_module(
-				  "team1", Conv1d(Conv1dOptions(4096, 8192, 1)))}
+				  "team1", Conv1d(Conv1dOptions(2*LAY_SIZE[2], LAY_SIZE[3], 1)))}
 		, m_team2{register_module(
-				  "team2", Conv1d(Conv1dOptions(8192, 8192, 1)))}
-		, m_team3{register_module("team3", Conv1d(Conv1dOptions(8192, 512, 1)))}
+				  "team2", Conv1d(Conv1dOptions(LAY_SIZE[3], LAY_SIZE[4], 1)))}
+		, m_team3{register_module("team3", Conv1d(Conv1dOptions(LAY_SIZE[4], LAY_SIZE[5], 1)))}
 		, m_team4{register_module(
-				  "team4", Conv1d(Conv1dOptions(512, NB_CONTRACT, 1)))}
+				  "team4", Conv1d(Conv1dOptions(LAY_SIZE[5], NB_CONTRACT, 1)))}
 {}
 
 Tensor PlayNN::forward(Tensor input)
@@ -91,5 +96,6 @@ Tensor PlayNN::forward(Tensor input)
 	// input is Tensor[NB_BATCH × 512 × NB_TEAM]
 	input = sigmoid(m_team4(input));
 	// input is Tensor[NB_BATCH × NB_CONTRACT × NB_TEAM]
+	input = input / sum(input,{1, 2},true);
 	return input;
 }

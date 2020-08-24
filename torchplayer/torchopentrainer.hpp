@@ -19,7 +19,16 @@ public:
 	};
 
 private:
+	static constexpr std::array<const char*, 4> NAMES = {
+			"SOUTH", " EAST", "NORTH", " WEST"};
+
+	static constexpr int PRINT_PERIOD = 1;
+
+	PlayerId m_trick_starter;
+	
 	PlayerId m_id;
+
+	int m_round_played = 0;
 
 	std::shared_ptr<OpenInfo> m_info;
 
