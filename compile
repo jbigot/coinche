@@ -9,8 +9,12 @@ WITH_PYTORCH=OFF
 for ARG in "$@"
 do
 	case "${ARG}" in
-	--with-pytorch)
+	--with-pytorch*)
 		WITH_PYTORCH="${BASE_DIR}/build/pytorch-install"
+		if [[ "${ARG}" =~ ^--with-pytorch\s*=\s* ]]
+		then
+			WITH_PYTORCH="$(echo "${ARG}"| sed 's/--with-pytorch\s*=\s*//')"
+		fi
 	;;
 	*)
 		cat <<EOF
