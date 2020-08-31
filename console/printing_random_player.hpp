@@ -11,7 +11,7 @@ class PrintingRandomPlayer: public RandomPlayer
 
 	PlayerId m_trick_starter;
 
-  public:
+public:
 	PrintingRandomPlayer(PlayerId id);
 
 	void on_auctions_done(Auction);

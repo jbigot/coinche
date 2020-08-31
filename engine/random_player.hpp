@@ -9,7 +9,7 @@
 
 class RandomPlayer: public Player
 {
-  protected:
+protected:
 	std::mt19937_64 m_rand{(std::random_device())()};
 
 	int m_round_played = 0;
@@ -18,7 +18,7 @@ class RandomPlayer: public Player
 
 	Bid m_bid;
 
-  public:
+public:
 	RandomPlayer(PlayerId)
 	{}
 

@@ -30,7 +30,7 @@ class Suit
 
 	friend class Card;
 
-  public:
+public:
 	constexpr Suit(): m_id(1 << 5)
 	{}
 
@@ -79,7 +79,7 @@ class Value
 
 	friend class Card;
 
-  public:
+public:
 	constexpr Value(): m_id(1 << 5)
 	{}
 
@@ -126,7 +126,7 @@ inline std::ostream& operator<<(std::ostream& out, Value v)
 
 class Card
 {
-  public:
+public:
 	friend class CardSet;
 
 	friend class CardList;
@@ -160,18 +160,18 @@ class Card
 	static constexpr std::array<Value, 8> VALUES{
 			SEVEN, EIGHT, NINE, JACK, QUEEN, KING, TEN, ACE};
 
-  private:
+private:
 	static constexpr uint8_t SUIT_MASK = 3 << 0x3;
 
 	static constexpr uint8_t VALUE_MASK = 0x7;
 
-  private:
+private:
 	uint8_t m_id;
 
 	constexpr Card(uint8_t id): m_id(id)
 	{}
 
-  public:
+public:
 	constexpr Card(): m_id(0xFF)
 	{}
 
@@ -225,7 +225,7 @@ class CardLess
 {
 	Suit m_trump;
 
-  public:
+public:
 	CardLess(Suit trump): m_trump(trump)
 	{}
 
@@ -244,7 +244,7 @@ class CardLess
 
 class CardSet
 {
-  public:
+public:
 	class Iterator;
 
 	using key_type = Card;
@@ -261,10 +261,10 @@ class CardSet
 
 	using iterator = Iterator;
 
-  private:
+private:
 	std::bitset<32> m_cards;
 
-  public:
+public:
 	constexpr CardSet(bool full = false): m_cards(full ? 0xFFFFFFFF : 0)
 	{}
 
@@ -333,7 +333,7 @@ class CardSet
 
 class CardSet::Iterator
 {
-  public:
+public:
 	using difference_type = uint8_t;
 
 	using value_type = Card;
@@ -344,7 +344,7 @@ class CardSet::Iterator
 
 	using iterator_category = std::forward_iterator_tag;
 
-  private:
+private:
 	friend class CardSet;
 
 	CardSet m_cards;
@@ -356,7 +356,7 @@ class CardSet::Iterator
 			, m_current(current)
 	{}
 
-  public:
+public:
 	Card operator*() const
 	{
 		return m_current;
@@ -396,7 +396,7 @@ inline CardSet::Iterator CardSet::end() const
 
 class CardList
 {
-  public:
+public:
 	using value_type = std::array<Card, 32>::value_type;
 
 	using size_type = std::array<Card, 32>::size_type;
@@ -409,13 +409,13 @@ class CardList
 
 	using const_iterator = std::array<Card, 32>::const_iterator;
 
-  private:
+private:
 	std::array<Card, 32> m_cards{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 	size_type m_size = 0;
 
-  public:
+public:
 	constexpr CardList()
 	{}
 

@@ -10,12 +10,18 @@ class TorchOpenTrainer: public Player
 public:
 	struct OpenInfo
 	{
-		std::vector<torch::Tensor> current_state;
-
 		PlayNN net;
 
-		OpenInfo(): current_state{4}
-		{}
+		std::array<CardSet, 4> hand;
+
+		std::array<Card, 4> played;
+
+		std::array<CardSet, 2> won;
+
+		Auction contract;
+
+		PlayerId starter;
+
 	};
 
 private:
@@ -24,18 +30,16 @@ private:
 
 	static constexpr int PRINT_PERIOD = 1;
 
-	PlayerId m_trick_starter;
-	
 	PlayerId m_id;
+
+	PlayerId m_trick_starter;
 
 	int m_round_played = 0;
 
-	std::shared_ptr<OpenInfo> m_info;
+	OpenInfo& m_info;
 
 public:
-	static std::shared_ptr<OpenInfo> make_shared_info();
-	
-	TorchOpenTrainer(PlayerId, std::shared_ptr<OpenInfo>);
+	TorchOpenTrainer(PlayerId, OpenInfo&);
 
 	void on_game_started();
 

@@ -14,7 +14,7 @@ class Game
 
 	std::array<P, 4> m_players = {SOUTH, EAST, NORTH, WEST};
 
-  public:
+public:
 	P& player(int id)
 	{
 		return m_players[id];

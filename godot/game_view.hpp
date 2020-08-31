@@ -23,10 +23,10 @@ class GameView: public Node
 {
 	GODOT_CLASS(GameView, Node)
 
-  public:
+public:
 	enum class Status { stopped, game, auctions, bid, round, trick, turn };
 
-  private:
+private:
 	struct GodotPlayer;
 
 	friend struct GodotPlayer;
@@ -79,7 +79,7 @@ class GameView: public Node
 
 	condition_variable m_condition;
 
-  public:
+public:
 	static void _register_methods();
 
 	/* signals

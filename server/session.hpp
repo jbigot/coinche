@@ -17,12 +17,12 @@ class Session: public enable_shared_from_this<Session>
 
 	char m_data[1024];
 
-  public:
+public:
 	Session(tcp::socket socket, context& context);
 
 	void start();
 
-  private:
+private:
 	void do_handshake();
 
 	void do_read();

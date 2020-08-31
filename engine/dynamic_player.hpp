@@ -6,7 +6,7 @@
 
 class DynamicPlayer
 {
-  private:
+private:
 	struct VirtualPlayer
 	{
 		virtual ~VirtualPlayer();
@@ -140,7 +140,7 @@ class DynamicPlayer
 
 	PlayerId m_id;
 
-  public:
+public:
 	DynamicPlayer(PlayerId i): m_id(i)
 	{}
 

@@ -51,7 +51,7 @@ static CardSet compute_playable(
 			}
 		}
 	} else // we have neither the requested suit, nor trump, we can play
-		   // whatever
+	       // whatever
 	{
 	}
 

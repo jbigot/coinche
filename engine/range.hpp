@@ -3,12 +3,12 @@
 template <class T = int>
 class Range
 {
-  public:
+public:
 	class Iterator
 	{
 		T m_value;
 
-	  public:
+	public:
 		constexpr Iterator(T value): m_value(value)
 		{}
 
@@ -29,12 +29,12 @@ class Range
 		}
 	};
 
-  private:
+private:
 	T m_begin;
 
 	T m_end;
 
-  public:
+public:
 	constexpr Range(T begin, T end): m_begin(begin), m_end(end)
 	{}
 

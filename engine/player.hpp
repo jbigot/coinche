@@ -4,7 +4,7 @@
 
 class Player
 {
-  public:
+public:
 	void on_game_started()
 	{}
 

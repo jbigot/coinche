@@ -16,7 +16,7 @@ class ConsolePlayer: public Player
 
 	PlayerId m_trick_starter;
 
-  public:
+public:
 	ConsolePlayer(PlayerId id): m_id(id)
 	{}
 
