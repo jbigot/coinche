@@ -39,9 +39,9 @@ void TorchOpenTrainer::on_bid_started(Auction, PlayerId) {}
 Bid TorchOpenTrainer::do_bid(Auction prev)
 {
 	static uniform_int_distribution suiter(0, 3);
-		static std::discrete_distribution<uint8_t> bidder{510, 155, 158, 100,
-				50.0, 19.5, 5.93, 1.41, 0.264, 0.01, 0.01, 0.01, 0.01, 0.01};
-// 	static uniform_int_distribution<uint8_t> bidder(0, Bid::VALUES.size() - 1);
+	static std::discrete_distribution<uint8_t>
+			bidder{510, 155, 158, 100, 50.0, 19.5, 5.93, 1.41, 0.264, 0.01, 0.01, 0.01, 0.01, 0.01};
+	// 	static uniform_int_distribution<uint8_t> bidder(0, Bid::VALUES.size() - 1);
 	if (prev.value)
 		return {0, Card::SPADES};
 	return {bidder(m_rand), Card::SUITS[suiter(m_rand)]};
@@ -58,8 +58,9 @@ Bid TorchOpenTrainer::do_bid(Auction prev)
 		for (uint8_t value: view::iota<uint8_t>(prev.value + 1, Bid::VALUES.size())) {
 			Auction proposed{{value, trump}, m_id};
 			auto expectation = m_info.net->eval(m_info.hand, array<Card, 4>(), m_info.won, proposed, m_info.starter);
-			// 			cout << "   " << NAMES[m_id] << ": " << Bid::VALUES[value] << " " << trump << " => " << expectation <<
-			// endl;
+			// 			cout << "   " << NAMES[m_id] << ": " << Bid::VALUES[value] << " " << trump << " => " <<
+			// expectation
+			// << endl;
 			if (expectation > best_expectation) {
 				best_bid = proposed;
 				best_expectation = expectation;
@@ -170,26 +171,26 @@ void TorchOpenTrainer::on_round_played(array<CardList, 2>, array<int, 2> score, 
 	NoGradGuard _;
 	m_info.hands_batch.index_put_({31, Slice(), Slice()},
 			PlayNNImpl::tensorize(m_info.hand, m_info.played, m_info.won, m_info.contract, m_info.starter)[0]);
-	Tensor target = torch::empty({32, 1});
-	if (winner == m_info.contract.taker.team()) {
-		target.uniform_(.8, 9.999999);
-	} else {
-		target.uniform_(0.0000001, .02);
-	}
+	auto target_val = (winner == m_info.contract.taker.team()) ? 1 : 0;
+	Tensor target = torch::full({32, 1}, target_val);
 	m_info.batch = {cat({m_info.batch.data, m_info.hands_batch}, 0), cat({m_info.batch.target, target}, 0)};
 
 	if (m_id != PlayerId::SOUTH)
 		return;
-	cout << "   ";
-	cout << Team::NS << (winner == Team::NS ? "*" : " ") << ": " << game_score[Team::NS.id()] << ", ";
-	cout << Team::EW << (winner == Team::EW ? "*" : " ") << ": " << game_score[Team::EW.id()] << " " << flush;
-	if (winner == m_info.contract.taker.team()) {
-		cout << "\t 1 ";
-	} else {
-		cout << "\t 0 ";
-	}
+	cout << "\t ";
+	cout << Team::NS << (winner == Team::NS ? "*" : " ") << ": " << score[Team::NS.id()] << ", ";
+	cout << Team::EW << (winner == Team::EW ? "*" : " ") << ": " << score[Team::EW.id()] << " " << flush;
+	cout << "\t" << target_val;
 	auto expected = squeeze(m_info.net->forward(m_info.hands_batch.detach()));
-	cout << "   expected: <" << expected[0].item<double>()<<"["<< min(expected).item<double>()<<"|"<<mean(expected).item<double>()<<"|"<<max(expected).item<double>()<<"]"<<expected[31].item<double>()<<">";
+	cout << " / <" << expected[0].item<double>() << "[" << min(expected).item<double>() << "|"
+		 << mean(expected).item<double>() << "|" << max(expected).item<double>() << "]" << expected[31].item<double>()
+		 << ">\t";
+	if (abs(target_val - expected[31].item<double>()) < .2) {
+		cout << "GOOD ";
+		if (abs(target_val - expected[0].item<double>()) < .2) {
+			cout << "DOUBLEGOOD !! ";
+		}
+	}
 	cout << endl;
 	return;
 	cout << "Round: " << Team::NS << (winner == Team::NS ? "*" : " ") << ": " << score[Team::NS.id()] << ", "

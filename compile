@@ -64,6 +64,7 @@ then
 			-DUSE_DISTRIBUTED=OFF \
 			-DCMAKE_INCLUDE_PATH=/usr/include/mkl/ \
 			-DCMAKE_INSTALL_PREFIX="${WITH_PYTORCH}" \
+			-DCMAKE_BUILD_TYPE=Release \
 			"${BASE_DIR}/vendor/pytorch"
 	else
 		cd build/pytorch-build
@@ -81,7 +82,7 @@ then
 	cmake -Wno-dev \
 		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
 		-DCMAKE_INSTALL_PREFIX="${BASE_DIR}/build/install" \
-		-DCMAKE_BUILD_TYPE=Debug \
+		-DCMAKE_BUILD_TYPE=Release \
 		-DWITH_GODOT="${BASE_DIR}/vendor/godot-cpp" \
 		-DWITH_PYTORCH="${WITH_PYTORCH}" \
 		"${BASE_DIR}"
