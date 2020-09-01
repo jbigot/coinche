@@ -25,7 +25,7 @@ class Suit
 
 	uint8_t m_id;
 
-	constexpr Suit(uint8_t id): m_id(id)
+	constexpr explicit Suit(uint8_t id): m_id(id)
 	{}
 
 	friend class Card;
@@ -37,6 +37,11 @@ public:
 	constexpr uint8_t id() const
 	{
 		return m_id;
+	}
+	
+	constexpr operator bool() const
+	{
+		return ! (m_id & (1<<5));
 	}
 
 	constexpr const char* to_string() const
@@ -74,7 +79,7 @@ class Value
 
 	uint8_t m_id;
 
-	constexpr Value(uint8_t id): m_id(id)
+	constexpr explicit Value(uint8_t id): m_id(id)
 	{}
 
 	friend class Card;
@@ -86,6 +91,11 @@ public:
 	constexpr uint8_t id() const
 	{
 		return m_id;
+	}
+	
+	constexpr operator bool() const
+	{
+		return ! (m_id & (1<<5));
 	}
 
 	constexpr uint8_t trump_id() const
@@ -126,11 +136,11 @@ inline std::ostream& operator<<(std::ostream& out, Value v)
 
 class Card
 {
-public:
 	friend class CardSet;
 
 	friend class CardList;
 
+public:
 	static constexpr Suit SPADES{0 << 3};
 
 	static constexpr Suit HEARTS{1 << 3};
@@ -165,14 +175,13 @@ private:
 
 	static constexpr uint8_t VALUE_MASK = 0x7;
 
-private:
 	uint8_t m_id;
 
-	constexpr Card(uint8_t id): m_id(id)
+	constexpr explicit Card(uint8_t id): m_id(id)
 	{}
 
 public:
-	constexpr Card(): m_id(0xFF)
+	constexpr Card(): m_id(1<<5)
 	{}
 
 	constexpr Card(Suit suit, Value value): m_id(suit.id() | value.id())
@@ -185,12 +194,17 @@ public:
 
 	constexpr Suit suit() const
 	{
-		return m_id & SUIT_MASK;
+		return Suit{static_cast<uint8_t>(m_id & SUIT_MASK)};
 	}
 
 	constexpr Value value() const
 	{
-		return m_id & VALUE_MASK;
+		return Value{static_cast<uint8_t>(m_id & VALUE_MASK)};
+	}
+	
+	constexpr operator bool() const
+	{
+		return ! (m_id & (1<<5));
 	}
 
 	std::string to_string() const
@@ -288,14 +302,14 @@ public:
 		return std::bitset(m_cards).count();
 	}
 
-	[[nodiscard]] Card operator[](int) const
-	{
-		int cid = 0;
-		while (!m_cards[cid] && cid < 32) {
-			++cid;
-		}
-		return cid;
-	}
+// 	[[nodiscard]] Card operator[](int) const
+// 	{
+// 		int cid = 0;
+// 		while (!m_cards[cid] && cid < 32) {
+// 			++cid;
+// 		}
+// 		return Card{cid};
+// 	}
 
 	void clear() noexcept
 	{
@@ -410,8 +424,7 @@ public:
 	using const_iterator = std::array<Card, 32>::const_iterator;
 
 private:
-	std::array<Card, 32> m_cards{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+	std::array<Card, 32> m_cards;
 
 	size_type m_size = 0;
 

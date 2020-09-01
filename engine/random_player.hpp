@@ -6,6 +6,7 @@
 #include "card.hpp"
 #include "game_info.hpp"
 #include "player.hpp"
+#include "range.hpp"
 
 class RandomPlayer: public Player
 {
@@ -45,7 +46,9 @@ public:
 	{
 		int choice = std::uniform_int_distribution<int>(0, playable.size() - 1)(
 				m_rand);
-		return playable[choice];
+		auto selected = playable.begin();
+		for ( auto ii: view::iota(0, choice) ) ++selected;
+		return *selected;
 	}
 
 	void on_game_played(std::array<int, 2>)

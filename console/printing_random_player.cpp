@@ -13,7 +13,7 @@ PrintingRandomPlayer::PrintingRandomPlayer(PlayerId id): RandomPlayer(id)
 void PrintingRandomPlayer::on_auctions_done(Auction auction)
 {
 	if (m_round_played % PRINT_PERIOD) return;
-	cout << NAMES[auction.taker] << " bids " << Bid::VALUES[auction.value]
+	cout << auction.taker << " bids " << Bid::VALUES[auction.value]
 		 << " " << auction.trump << endl;
 	cout << endl;
 }
@@ -28,8 +28,8 @@ void PrintingRandomPlayer::on_trick_played(
 {
 	if (m_round_played % PRINT_PERIOD) return;
 	for (unsigned ii: view::iota(0, 4)) {
-		int pp = (ii + m_trick_starter) % 4;
-		cout << NAMES[pp];
+		auto pp = m_trick_starter + ii;
+		cout << pp;
 		if (winner == pp)
 			cout << "*";
 		else
@@ -40,16 +40,11 @@ void PrintingRandomPlayer::on_trick_played(
 }
 
 void PrintingRandomPlayer::on_round_played(array<CardList, 2>,
-		array<int, 2> score, int winner, array<int, 2> game_score)
+		array<int, 2> score, Team winner, array<int, 2> game_score)
 {
 	if (m_round_played % PRINT_PERIOD) return;
-	cout << "Round: " << NAMES[0] << "/" << NAMES[2]
-		 << (winner == 0 ? "*" : " ") << ": " << score[0] << ", ";
-	cout << NAMES[1] << "/" << NAMES[3] << (winner == 1 ? "*" : " ") << ": "
-		 << score[1] << endl;
-	cout << "Game:  " << NAMES[0] << "/" << NAMES[2] << ": " << game_score[0]
-		 << ", ";
-	cout << NAMES[1] << "/" << NAMES[3] << ": " << game_score[1] << endl;
+	cout << "Round: " << Team::NS << (winner == Team::NS ? "*" : " ") << ": " << score[Team::NS.id()] << ", " << Team::EW << (winner == Team::EW ? "*" : " ") << ": " << score[Team::EW.id()] << endl;
+	cout << "Game:  " << Team::NS << ": " << game_score[Team::NS.id()] << ", " << Team::EW << ": " << game_score[Team::EW.id()] << endl;
 	cout << endl;
 	cout << "   ==== " << endl;
 	cout << endl;

@@ -16,7 +16,7 @@ add_executable(playnn_test
 		playnn_test.cpp
 )
 target_compile_features(playnn_test PRIVATE cxx_std_17)
-target_link_libraries(playnn_test PUBLIC torch)
+target_link_libraries(playnn_test PUBLIC coinche::engine torch)
 target_compile_definitions(playnn_test PUBLIC PLAYNN_TEST)
 
 add_executable(playnn_trainer

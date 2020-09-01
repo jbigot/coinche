@@ -1,11 +1,14 @@
 #pragma once
 
 #include <memory>
+#include <random>
+
+#include <torch/torch.h>
 
 #include "player.hpp"
 #include "playnn.hpp"
 
-class TorchOpenTrainer: public Player
+class TorchOpenTrainer: public PlayerId
 {
 public:
 	struct OpenInfo
@@ -22,13 +25,13 @@ public:
 
 		PlayerId starter;
 
+		torch::Tensor hands_batch;
+
+		torch::data::Example<> batch;
 	};
 
 private:
-	static constexpr std::array<const char*, 4> NAMES = {
-			"SOUTH", " EAST", "NORTH", " WEST"};
-
-	static constexpr int PRINT_PERIOD = 1;
+	std::mt19937_64 m_rand{(std::random_device())()};
 
 	PlayerId m_id;
 
@@ -63,8 +66,7 @@ public:
 
 	void on_trick_played(CardList, PlayerId, std::array<int, 2>);
 
-	void on_round_played(std::array<CardList, 2>, std::array<int, 2>, int,
-			std::array<int, 2>);
+	void on_round_played(std::array<CardList, 2>, std::array<int, 2>, Team, std::array<int, 2>);
 
 	void on_game_played(std::array<int, 2>);
 };

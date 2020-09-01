@@ -2,6 +2,8 @@
 
 #include <torch/torch.h>
 
+#include <game_info.hpp>
+
 static constexpr int fact(int n)
 {
 	return n < 2 ? n : n * fact(n - 1);
@@ -17,7 +19,7 @@ static constexpr auto NB_CONTRACT = 13;
 
 static constexpr auto SUITE_ARRANG = fact(NB_SUITE - 1);
 
-class PlayNN: public torch::nn::Module
+class PlayNNImpl: public torch::nn::Module
 {
 public:
 	/** Number of features with 1 bool per card:
@@ -39,15 +41,14 @@ public:
 	 * - selected contract: NB_CONTRACT
 	 * - all simple 1 bit features
 	 */
-	static constexpr auto NB_INPUT_FEATURE =
-			NB_DECK_FEATURES * NB_CARDS + NB_CONTRACT + NB_SINGLE_FEATURES;
+	static constexpr auto NB_INPUT_FEATURE = NB_DECK_FEATURES * NB_CARDS + NB_CONTRACT + NB_SINGLE_FEATURES;
 
 	/** Output features:
 	 * - contract realization
 	 */
 	static constexpr auto NB_OUTPUT_FEATURES = 1;
 
-	PlayNN();
+	PlayNNImpl();
 
 	/**
 	 *
@@ -55,6 +56,12 @@ public:
 	 * \return a Tensor[NB_BATCH × NB_OUTPUT]
 	 */
 	torch::Tensor forward(torch::Tensor input);
+
+	static torch::Tensor tensorize(std::array<CardSet, 4> hands, std::array<Card, 4> played, std::array<CardSet, 2> won, Auction contract,
+			PlayerId starter);
+
+	double eval(std::array<CardSet, 4> hands, std::array<Card, 4> played, std::array<CardSet, 2> won, Auction contract,
+			PlayerId starter);
 
 private:
 	torch::nn::Conv2d m_conv1;
@@ -77,3 +84,6 @@ private:
 
 	torch::nn::Linear m_full3;
 };
+
+TORCH_MODULE(PlayNN);
+

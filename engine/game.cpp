@@ -88,7 +88,7 @@ std::array<int, 2> Game<P>::playGame(int max_score)
 		for (auto&& n_card: {3, 2, 3}) {
 			for (auto&& player: view::iota(0, 4)) {
 				for (int card_id = 0; card_id < n_card; ++card_id) {
-					hands[(player + round_starter) % 4].insert(deck.back());
+					hands[(round_starter+player).id()].insert(deck.back());
 					deck.pop_back();
 				}
 			}
@@ -96,14 +96,20 @@ std::array<int, 2> Game<P>::playGame(int max_score)
 
 		Auction auction = runAuctions(round_starter, hands, score);
 
-		array<CardList, 2> tricks =
-				playRound(auction, round_starter, hands, score);
-
+		if ( auction.value > 0 ) {
+			array<CardList, 2> tricks =
+					playRound(auction, round_starter, hands, score);
+			deck.assign(tricks[0].begin(), tricks[0].end());
+			deck.push_back(tricks[1].begin(), tricks[1].end());
+		} else {
+			deck.clear();
+			for (auto&& pid: view::iota(0, 4)) {
+				deck.push_back(hands[pid].begin(), hands[pid].end());
+			}
+		}
 		// next round starter
-		round_starter = PlayerId((round_starter + 1) % 4);
+		++round_starter;
 
-		deck.assign(tricks[0].begin(), tricks[0].end());
-		deck.push_back(tricks[1].begin(), tricks[1].end());
 
 	} // end round
 
@@ -120,15 +126,15 @@ Auction Game<P>::runAuctions(
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_auctions_started(score, hands[pid], starter);
 
-	Auction auction{{0, Card::HEARTS}, PlayerId((starter + 3) % 4)};
+	Auction auction{{0, Card::HEARTS}, starter - 1};
 
-	for (PlayerId player = starter; player != auction.taker;
-			player = PlayerId((player + 1) % 4)) {
+	for (PlayerId player = starter; player != auction.taker && auction.value<(Auction::VALUES.size()-1);
+			++player ) {
 
 		for (auto&& p: m_players)
 			p.on_bid_started(auction, player);
 
-		Bid bid = m_players[player].do_bid(auction);
+		Bid bid = m_players[player.id()].do_bid(auction);
 		if (bid.value > auction.value) {
 			static_cast<Bid&>(auction) = bid;
 			auction.taker = player;
@@ -161,20 +167,18 @@ array<CardList, 2> Game<P>::playRound(Auction auction, PlayerId starter,
 		// the next trick starter is the one that won this one
 		trick_starter = trick.winner;
 
-		tricks[trick.winner % 2].push_back(
+		tricks[trick.winner.team().id()].push_back(
 				trick.cards.begin(), trick.cards.end());
 
 	} // end trick
 
-	int winner = (auction.taker + 1) % 2;
-	if (round_score[auction.taker % 2] >= Bid::VALUES[auction.value]
-			&& round_score[auction.taker % 2]
-					   > round_score[(auction.taker + 1) % 2]) {
-		winner = auction.taker % 2;
+	Team winner = auction.taker.team() + 1;
+	if (round_score[auction.taker.team().id()] >= Bid::VALUES[auction.value]) {
+		winner = auction.taker.team();
 	}
 
 	// increase the score of the team that won its bid
-	game_score[winner % 2] += Bid::VALUES[auction.value];
+	game_score[winner.id()] += Bid::VALUES[auction.value];
 
 	for (auto&& p: m_players)
 		p.on_round_played(tricks, round_score, winner, game_score);
@@ -195,20 +199,20 @@ TrickInfo Game<P>::playTrick(Auction auction, array<CardSet, 4>& hands,
 	PlayerId winner = starter;
 	CardList trick;
 	for (int turn_id: view::iota(0, 4)) {
-		PlayerId player = PlayerId((starter + turn_id) % 4);
+		PlayerId player = starter + turn_id;
 
 		playTurn(auction, hands, trick, player);
 
 		// detect the card winning the trick
-		if (card_cmp(trick[(winner - starter + 4) % 4], trick[turn_id])) {
+		if (card_cmp(trick[(winner.id() - starter.id() + 4) % 4], trick[turn_id])) {
 			winner = player;
 		}
 
 	} // turn end
 
 	// collect the trick
-	round_score[winner % 2] = accumulate(trick.begin(), trick.end(),
-			round_score[winner % 2], [auction](int s, Card c) {
+	round_score[winner.team().id()] = accumulate(trick.begin(), trick.end(),
+			round_score[winner.team().id()], [auction](int s, Card c) {
 				if (c.suit() == auction.trump)
 					return s + c.value().trump_points();
 				else
@@ -216,7 +220,7 @@ TrickInfo Game<P>::playTrick(Auction auction, array<CardSet, 4>& hands,
 			});
 
 	// 10 de der
-	if (hands[0].empty()) round_score[winner % 2] += 10;
+	if (hands[0].empty()) round_score[winner.team().id()] += 10;
 
 	for (auto&& p: m_players)
 		p.on_trick_played(trick, winner, round_score);
@@ -233,14 +237,14 @@ Card Game<P>::playTurn(Auction auction, array<CardSet, 4>& hands,
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_started(hands[pid], hands_size, trick, player);
 
-	CardSet playable = compute_playable(hands[player], trick, auction.trump);
+	CardSet playable = compute_playable(hands[player.id()], trick, auction.trump);
 
-	Card played = m_players[player].play_turn(
-			hands[player], hands_size, trick, playable);
+	Card played = m_players[player.id()].play_turn(
+			hands[player.id()], hands_size, trick, playable);
 
 	trick.push_back(played);
-	hands[player].erase(played);
-	--hands_size[player];
+	hands[player.id()].erase(played);
+	--hands_size[player.id()];
 
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_played(hands[pid], hands_size, trick);

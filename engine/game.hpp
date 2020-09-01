@@ -15,14 +15,14 @@ class Game
 	std::array<P, 4> m_players = {SOUTH, EAST, NORTH, WEST};
 
 public:
-	P& player(int id)
+	P& player(PlayerId id)
 	{
-		return m_players[id];
+		return m_players[id.id()];
 	}
 
-	const P& player(int id) const
+	const P& player(PlayerId id) const
 	{
-		return m_players[id];
+		return m_players[id.id()];
 	}
 
 	std::array<int, 2> playGame(int max_score = 1500);

@@ -32,6 +32,6 @@ public:
 
 	void on_trick_played(CardList, PlayerId, std::array<int, 2>);
 
-	void on_round_played(std::array<CardList, 2>, std::array<int, 2>, int,
+	void on_round_played(std::array<CardList, 2>, std::array<int, 2>, Team,
 			std::array<int, 2>);
 };

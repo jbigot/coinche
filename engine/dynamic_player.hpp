@@ -45,7 +45,7 @@ private:
 		{}
 
 		virtual void on_round_played(std::array<CardList, 2>,
-				std::array<int, 2>, int, std::array<int, 2>)
+				std::array<int, 2>, Team, std::array<int, 2>)
 		{}
 
 		virtual void on_game_played(std::array<int, 2>)
@@ -124,7 +124,7 @@ private:
 		}
 
 		void on_round_played(std::array<CardList, 2> tricks,
-				std::array<int, 2> round_score, int winner,
+				std::array<int, 2> round_score, Team winner,
 				std::array<int, 2> game_score) override
 		{
 			m_p.on_round_played(tricks, round_score, winner, game_score);
@@ -215,7 +215,7 @@ public:
 	}
 
 	void on_round_played(std::array<CardList, 2> tricks,
-			std::array<int, 2> round_score, int winner,
+			std::array<int, 2> round_score, Team winner,
 			std::array<int, 2> game_score)
 	{
 		m_p->on_round_played(tricks, round_score, winner, game_score);
