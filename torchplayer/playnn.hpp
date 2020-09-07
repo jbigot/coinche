@@ -14,8 +14,8 @@ static constexpr auto NB_SUITE = 4;
 static constexpr auto NB_CARDS = NB_SUITE * CARDS_PER_SUITE;
 static constexpr auto NB_TEAM = 2;
 static constexpr auto NB_PLAYER = 2 * NB_TEAM;
-// 82 90 100 110 120 130 140 150 160 170 180 250 270
-static constexpr auto NB_CONTRACT = 13;
+// // 82 90 100 110 120 130 140 150 160 170 180 250 270
+// static constexpr auto NB_CONTRACT = 13;
 
 static constexpr auto SUITE_ARRANG = fact(NB_SUITE - 1);
 
@@ -32,16 +32,16 @@ public:
 	/** Number of simple 1 bit features:
 	 * - belote
 	 * - hand starter
-	 * - 17 random features
+	 * - selected contract
+	 * - 29 random features
 	 */
-	static constexpr auto NB_SINGLE_FEATURES = 19;
+	static constexpr auto NB_SINGLE_FEATURES = 32;
 
 	/** Input features:
 	 * - all features with 1 bool per card
-	 * - selected contract: NB_CONTRACT
 	 * - all simple 1 bit features
 	 */
-	static constexpr auto NB_INPUT_FEATURE = NB_DECK_FEATURES * NB_CARDS + NB_CONTRACT + NB_SINGLE_FEATURES;
+	static constexpr auto NB_INPUT_FEATURE = NB_DECK_FEATURES * NB_CARDS + NB_SINGLE_FEATURES;
 
 	/** Output features:
 	 * - contract realization
@@ -57,8 +57,8 @@ public:
 	 */
 	torch::Tensor forward(torch::Tensor input);
 
-	static torch::Tensor tensorize(std::array<CardSet, 4> hands, std::array<Card, 4> played, std::array<CardSet, 2> won, Auction contract,
-			PlayerId starter);
+	static torch::Tensor tensorize(std::array<CardSet, 4> hands, std::array<Card, 4> played, std::array<CardSet, 2> won,
+			Auction contract, PlayerId starter);
 
 	double eval(std::array<CardSet, 4> hands, std::array<Card, 4> played, std::array<CardSet, 2> won, Auction contract,
 			PlayerId starter);
@@ -86,4 +86,3 @@ private:
 };
 
 TORCH_MODULE(PlayNN);
-

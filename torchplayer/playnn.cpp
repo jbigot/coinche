@@ -69,7 +69,7 @@ PlayNNImpl::PlayNNImpl()
 		, m_full2{register_module("full2", Linear(LinearOptions(LAYER_SIZE[6], LAYER_SIZE[7])))}
 		, m_full3{register_module("full3", Linear(LinearOptions(LAYER_SIZE[7], NB_OUTPUT_FEATURES)))}
 {
-	// 	apply(random_weight_initialize);
+		apply(random_weight_initialize);
 }
 
 Tensor PlayNNImpl::forward(Tensor input)
@@ -87,39 +87,39 @@ Tensor PlayNNImpl::forward(Tensor input)
 	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × NB_PLAYER]
 	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
 	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × 2*NB_PLAYER-1]
-	input = relu(m_conv1(input));
+	input = leaky_relu(m_conv1(input));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[0] × SUITE_ARRANG × NB_PLAYER]
 	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
 	// input is Tensor[NB_BATCH × LAYER_SIZE[0] × SUITE_ARRANG × 2*NB_PLAYER-1]
-	input = relu(m_conv2(input));
+	input = leaky_relu(m_conv2(input));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[1] × SUITE_ARRANG × NB_PLAYER]
 	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
 	// input is Tensor[NB_BATCH × LAYER_SIZE[1] × SUITE_ARRANG × 2*NB_PLAYER-1]
-	input = relu(m_conv3(input));
+	input = leaky_relu(m_conv3(input));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[2] × SUITE_ARRANG × NB_PLAYER]
 	input = cat({mean(input, 2), logsumexp(input, 2)}, 1);
 	// input is Tensor[NB_BATCH × 2*LAYER_SIZE[2] × NB_PLAYER]
 	input = m_team_max(input);
 	// input is Tensor[NB_BATCH × 2*LAYER_SIZE[2] × NB_TEAM]
-	input = relu(m_team1(input));
+	input = leaky_relu(m_team1(input));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[3] × NB_TEAM]
-	input = relu(m_team2(input));
+	input = leaky_relu(m_team2(input));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[4] × NB_TEAM]
 	input = m_team3(input);
 	// input is Tensor[NB_BATCH × LAYER_SIZE[5] × NB_TEAM]
-	input = relu(input.select(2, 0) - input.select(2, 1));
+	input = leaky_relu(input.select(2, 0) - input.select(2, 1));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[5]]
-	input = relu(m_full1(input));
+	input = leaky_relu(m_full1(input));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[6]]
-	input = relu(m_full2(input));
+	input = leaky_relu(m_full2(input));
 	// input is Tensor[NB_BATCH × LAYER_SIZE[7]]
 	input = sigmoid(m_full3(input));
 	// input is Tensor[NB_BATCH × NB_OUTPUT_FEATURES]
 	return input;
 }
 
-Tensor PlayNNImpl::tensorize(array<CardSet, 4> hands, array<Card, 4> played,
-		array<CardSet, 2> won, Auction contract, PlayerId starter)
+Tensor PlayNNImpl::tensorize(
+		array<CardSet, 4> hands, array<Card, 4> played, array<CardSet, 2> won, Auction contract, PlayerId starter)
 {
 	auto net_in = torch::zeros({1, NB_PLAYER, NB_INPUT_FEATURE});
 	for (PlayerId player: {SOUTH, EAST, NORTH, WEST}) {
@@ -146,16 +146,20 @@ Tensor PlayNNImpl::tensorize(array<CardSet, 4> hands, array<Card, 4> played,
 		for (auto card: won[player.id()]) {
 			net_in[0][net_player.id()][2 * NB_CARDS + card.id()] = 1.;
 		}
-		if (contract.taker.team() == player.team() ) {
-			net_in[0][net_player.id()][NB_DECK_FEATURES * NB_CARDS + contract.value - 1] = 1.;
-		}
 		if (hands[player.id()].contains(Card{contract.trump, Card::QUEEN})
 				&& hands[player.id()].contains(Card{contract.trump, Card::KING})) {
-			net_in[0][net_player.id()][NB_DECK_FEATURES * NB_CARDS + NB_CONTRACT] = 1.;
+			net_in[0][net_player.id()][NB_DECK_FEATURES * NB_CARDS] = 1.;
 		}
 		if (player == starter) {
-			net_in[0][net_player.id()][NB_DECK_FEATURES * NB_CARDS + NB_CONTRACT + 1] = 1.;
+			net_in[0][net_player.id()][NB_DECK_FEATURES * NB_CARDS + 1] = 1.;
 		}
+		if (contract.taker.team() == player.team()) {
+			net_in[0][net_player.id()][NB_DECK_FEATURES * NB_CARDS + 2] = Bid::VALUES[contract.value] / 162.;
+		} else {
+			net_in[0][net_player.id()][NB_DECK_FEATURES * NB_CARDS + 2] = (162.-Bid::VALUES[contract.value]) / 162.;
+		}
+		net_in.index_put_({0, net_player.id(), Slice(NB_DECK_FEATURES * NB_CARDS + 3)},
+				.2 * torch::rand({1, 1, NB_SINGLE_FEATURES - 3}) - .1);
 	}
 	return net_in;
 }
@@ -164,5 +168,6 @@ Tensor PlayNNImpl::tensorize(array<CardSet, 4> hands, array<Card, 4> played,
 double PlayNNImpl::eval(
 		array<CardSet, 4> hands, array<Card, 4> played, array<CardSet, 2> won, Auction contract, PlayerId starter)
 {
-	return (forward(tensorize(hands, played, won, contract, starter)).item<double>() * 2 - 1) * Bid::VALUES[contract.value];
+	return (forward(tensorize(hands, played, won, contract, starter)).item<double>() * 2 - 1)
+		   * Bid::VALUES[contract.value];
 }

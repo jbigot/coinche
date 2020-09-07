@@ -16,7 +16,15 @@ using namespace torch::data;
 using namespace torch::nn;
 using namespace torch::optim;
 
-static constexpr auto NB_SUBEPOCH = 1000;
+static constexpr auto NB_SUBEPOCH = 100;
+static constexpr auto VARIABILITY_MIN = .2;
+static constexpr auto VARIABILITY_MAX = .2;
+static constexpr auto VARIABILITY_HALFLIFE = NB_SUBEPOCH;
+static constexpr double variability(double epoch)
+{
+	return VARIABILITY_MIN
+		   + (VARIABILITY_MAX - VARIABILITY_MIN) * VARIABILITY_HALFLIFE / (epoch + VARIABILITY_HALFLIFE);
+}
 
 
 int main(int argc, char* argv[])
@@ -28,47 +36,74 @@ int main(int argc, char* argv[])
 	list<Example<>> samples;
 
 	if (argc < 2 || string("--scratch") != argv[1]) {
+		vector<Tensor> training_data;
+		vector<Tensor> training_targets;
 		load(shared_info.net, "net-checkpoint.pt");
 		load(optimizer, "optimizer-checkpoint.pt");
+		load(training_data, "training-data.pt");
+		load(training_targets, "training-targets.pt");
+		for (auto ii: view::iota<size_t>(0, training_data.size())) {
+			samples.push_back({training_data[ii], training_targets[ii]});
+		}
 	}
 
 	for (auto epoch = 1;; ++epoch) {
 
-		// Play a game to generate training data
-		Game g;
-		g.player(SOUTH).init<TorchOpenTrainer>(shared_info);
-		g.player(EAST).init<TorchOpenTrainer>(shared_info);
-		g.player(NORTH).init<TorchOpenTrainer>(shared_info);
-		g.player(WEST).init<TorchOpenTrainer>(shared_info);
-		g.playGame();
+		{
+			NoGradGuard _;
+			// Play a game to generate training data
+			Game g;
+			g.player(SOUTH).init<TorchOpenTrainer>(shared_info);
+			g.player(EAST).init<TorchOpenTrainer>(shared_info);
+			g.player(NORTH).init<TorchOpenTrainer>(shared_info);
+			g.player(WEST).init<TorchOpenTrainer>(shared_info);
+			g.playGame();
 
-		samples.push_front(shared_info.batch);
-		if (samples.size() > 1000)
-			samples.pop_back();
+			samples.push_front(shared_info.batch);
+			while (samples.size() > NB_SUBEPOCH) {
+				samples.pop_back();
+			}
+		}
 
 		auto sample = 0;
 		for (auto batch: samples) {
 			// Train net
 			shared_info.net->zero_grad();
-			double variability = 200. / (epoch + 999.);
-			auto target = ((1 - variability) * batch.target.detach() + variability * torch::rand(batch.target.sizes()))
+			auto target = ((1 - variability(epoch)) * batch.target.detach()
+						   + variability(epoch) * torch::rand(batch.target.sizes()))
 								  .detach();
-			auto actual = shared_info.net->forward(batch.data.detach());
-			auto loss = binary_cross_entropy(actual, target);
+			auto predicted = shared_info.net->forward(batch.data.detach());
+			auto loss = binary_cross_entropy(predicted, target);
 			loss.backward();
 			optimizer.step();
 
-			auto mse_loss_value = mse_loss(actual.detach(), target.detach()).item<float>();
+			{
+				NoGradGuard _;
+				// 				auto mse_loss_value = mse_loss(predicted.detach(), target.detach()).item<float>();
 
-			if (sample == 0) {
-				ofstream of("loss.csv", ios::ate | ios::app);
-				of << epoch << " ; " << loss.item<float>() << " ; " << mse_loss_value << endl;
+				if (sample == 0) {
+					ofstream of("loss.csv", ios::ate | ios::app);
+					of << epoch << " ; " << loss.item<float>();
+					// 					of << " ; " << mse_loss_value ;
+					of << endl;
+				}
+
+				cout.precision(4);
+				cout << "[ " << setw(3) << (++sample) << "/ " << setw(4) << epoch << "]";
+				cout << " loss BCE: " << left << setw(6) << loss.item<float>();
+				// 				cout << ",  MSE: " << left << setw(6) << mse_loss_value;
+				cout << endl;
 			}
-
-			cout << "[" << epoch << "/" << (++sample) << "] loss BCE: " << loss.item<float>()
-				 << ",\tMSE: " << mse_loss_value << endl;
+		}
+		vector<Tensor> training_data;
+		vector<Tensor> training_targets;
+		for (const auto& one_example: samples) {
+			training_data.push_back(one_example.data.detach());
+			training_targets.push_back(one_example.target.detach());
 		}
 		save(shared_info.net, "net-checkpoint.pt");
 		save(optimizer, "optimizer-checkpoint.pt");
+		save(training_data, "training-data.pt");
+		save(training_targets, "training-targets.pt");
 	}
 }
