@@ -9,33 +9,27 @@ static constexpr int fact(int n)
 	return n < 2 ? n : n * fact(n - 1);
 }
 
-static constexpr auto CARDS_PER_SUITE = 8;
-static constexpr auto NB_SUITE = 4;
-static constexpr auto NB_CARDS = NB_SUITE * CARDS_PER_SUITE;
-static constexpr auto NB_TEAM = 2;
-static constexpr auto NB_PLAYER = 2 * NB_TEAM;
-// // 82 90 100 110 120 130 140 150 160 170 180 250 270
-// static constexpr auto NB_CONTRACT = 13;
+static constexpr auto NB_CARDS = Card::SUITS.size() * Card::VALUES.size();
+// static constexpr auto NB_TEAM = Team::ALL.size();
+// static constexpr auto NB_PLAYER = PlayerId::ALL.size();
 
-static constexpr auto SUITE_ARRANG = fact(NB_SUITE - 1);
+static constexpr auto SUITE_ARRANG = fact(Card::SUITS.size() - 1);
 
 class PlayNNImpl: public torch::nn::Module
 {
 public:
 	/** Number of features with 1 bool per card:
 	 * - cards in hand
-	 * - cards won
 	 * - card played
 	 */
-	static constexpr auto NB_DECK_FEATURES = 3;
+	static constexpr auto NB_DECK_FEATURES = 1;
 
 	/** Number of simple 1 bit features:
-	 * - belote
+	 * - points to make
 	 * - hand starter
-	 * - selected contract
-	 * - 29 random features
+	 * - 6 random features
 	 */
-	static constexpr auto NB_SINGLE_FEATURES = 32;
+	static constexpr auto NB_SINGLE_FEATURES = 8;
 
 	/** Input features:
 	 * - all features with 1 bool per card
@@ -50,9 +44,11 @@ public:
 
 	PlayNNImpl();
 
-	/**
+	/** Evaluates the probability of making a minimum number of points
+	 * - the players are ordered with the hand starter first
+	 * - at maximum 3 cards can be in played status (one for each of the first 3 players)
 	 *
-	 * \param input a Tensor[NB_BATCH × NB_PLAYER × NB_INPUT_FEATURE]
+	 * \param input a Tensor[NB_BATCH × NB_PLAYER × NB_INPUT_FEATURE] the players are ordered as 
 	 * \return a Tensor[NB_BATCH × NB_OUTPUT]
 	 */
 	torch::Tensor forward(torch::Tensor input);

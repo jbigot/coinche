@@ -13,8 +13,6 @@ set(WITH_GODOT OFF
 
 add_subdirectory(engine)
 
-add_subdirectory(console)
-
 add_subdirectory(server)
 
 

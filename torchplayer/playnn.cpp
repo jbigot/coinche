@@ -11,15 +11,15 @@ namespace {
 
 static Tensor suite_rearranger()
 {
-	static constexpr int shift[SUITE_ARRANG][NB_SUITE] =
+	static constexpr int shift[SUITE_ARRANG][Card::SUITS.size()] =
 			{{0, 1, 2, 3}, {0, 1, 3, 2}, {0, 2, 1, 3}, {0, 2, 3, 1}, {0, 3, 1, 2}, {0, 3, 2, 1}};
 	Tensor result = torch::zeros({SUITE_ARRANG, PlayNNImpl::NB_INPUT_FEATURE, PlayNNImpl::NB_INPUT_FEATURE});
 	for (int arrangement = 0; arrangement < SUITE_ARRANG; ++arrangement) {
 		for (int deck = 0; deck < PlayNNImpl::NB_DECK_FEATURES; ++deck) {
-			for (int suite = 0; suite < NB_SUITE; ++suite) {
-				for (int card = 0; card < CARDS_PER_SUITE; ++card) {
-					result[arrangement][card + NB_CARDS * deck + CARDS_PER_SUITE * suite]
-						  [card + NB_CARDS * deck + CARDS_PER_SUITE * shift[arrangement][suite]] = 1;
+			for (int suite = 0; suite < Card::SUITS.size(); ++suite) {
+				for (int card = 0; card < Card::VALUES.size(); ++card) {
+					result[arrangement][card + NB_CARDS * deck + Card::VALUES.size() * suite]
+						  [card + NB_CARDS * deck + Card::VALUES.size() * shift[arrangement][suite]] = 1;
 				}
 			}
 		}
@@ -58,9 +58,9 @@ static void random_weight_initialize(Module& m)
 PlayNNImpl::PlayNNImpl()
 		: // we'll do the re-arrangements by hand, so the kernel size is 1 in
 		// the arrangement dimension
-		m_conv1{register_module("conv1", Conv2d(Conv2dOptions(NB_INPUT_FEATURE, LAYER_SIZE[0], {1, NB_PLAYER})))}
-		, m_conv2{register_module("conv2", Conv2d(Conv2dOptions(LAYER_SIZE[0], LAYER_SIZE[1], {1, NB_PLAYER})))}
-		, m_conv3{register_module("conv3", Conv2d(Conv2dOptions(LAYER_SIZE[1], LAYER_SIZE[2], {1, NB_PLAYER})))}
+		m_conv1{register_module("conv1", Conv2d(Conv2dOptions(NB_INPUT_FEATURE, LAYER_SIZE[0], {1, PlayerId::ALL.size()})))}
+		, m_conv2{register_module("conv2", Conv2d(Conv2dOptions(LAYER_SIZE[0], LAYER_SIZE[1], {1, PlayerId::ALL.size()})))}
+		, m_conv3{register_module("conv3", Conv2d(Conv2dOptions(LAYER_SIZE[1], LAYER_SIZE[2], {1, PlayerId::ALL.size()})))}
 		, m_team_max{register_module("team_max", MaxPool1d(MaxPool1dOptions(2).stride(1).dilation(2)))}
 		, m_team1{register_module("team1", Conv1d(Conv1dOptions(2 * LAYER_SIZE[2], LAYER_SIZE[3], 1)))}
 		, m_team2{register_module("team2", Conv1d(Conv1dOptions(LAYER_SIZE[3], LAYER_SIZE[4], 1)))}
@@ -74,31 +74,31 @@ PlayNNImpl::PlayNNImpl()
 
 Tensor PlayNNImpl::forward(Tensor input)
 {
-	// input is Tensor[NB_BATCH × NB_PLAYER × NB_FEATURE]
+	// input is Tensor[NB_BATCH × PlayerId::ALL.size() × NB_FEATURE]
 	input = unsqueeze(unsqueeze(input, 2), 2);
-	// input is Tensor[NB_BATCH × NB_PLAYER × 1 × 1 × NB_FEATURE]
+	// input is Tensor[NB_BATCH × PlayerId::ALL.size() × 1 × 1 × NB_FEATURE]
 	static Tensor rearranger = suite_rearranger();
 	// rearranger is Tensor[SUITE_ARRANG × NB_FEATURE × NB_FEATURE]
 	input = matmul(input, rearranger);
-	// input is Tensor[NB_BATCH × NB_PLAYER × SUITE_ARRANG × NB_FEATURE × 1]
+	// input is Tensor[NB_BATCH × PlayerId::ALL.size() × SUITE_ARRANG × NB_FEATURE × 1]
 	input = squeeze(input, 3);
-	// input is Tensor[NB_BATCH × NB_PLAYER × SUITE_ARRANG × NB_FEATURE]
+	// input is Tensor[NB_BATCH × PlayerId::ALL.size() × SUITE_ARRANG × NB_FEATURE]
 	input = transpose(input, 1, 3);
-	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × NB_PLAYER]
-	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
-	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × 2*NB_PLAYER-1]
+	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × PlayerId::ALL.size()]
+	input = cat({input, narrow(input, 3, 0, PlayerId::ALL.size() - 1)}, 3);
+	// input is Tensor[NB_BATCH × NB_FEATURE × SUITE_ARRANG × 2*PlayerId::ALL.size()-1]
 	input = leaky_relu(m_conv1(input));
-	// input is Tensor[NB_BATCH × LAYER_SIZE[0] × SUITE_ARRANG × NB_PLAYER]
-	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
-	// input is Tensor[NB_BATCH × LAYER_SIZE[0] × SUITE_ARRANG × 2*NB_PLAYER-1]
+	// input is Tensor[NB_BATCH × LAYER_SIZE[0] × SUITE_ARRANG × PlayerId::ALL.size()]
+	input = cat({input, narrow(input, 3, 0, PlayerId::ALL.size() - 1)}, 3);
+	// input is Tensor[NB_BATCH × LAYER_SIZE[0] × SUITE_ARRANG × 2*PlayerId::ALL.size()-1]
 	input = leaky_relu(m_conv2(input));
-	// input is Tensor[NB_BATCH × LAYER_SIZE[1] × SUITE_ARRANG × NB_PLAYER]
-	input = cat({input, narrow(input, 3, 0, NB_PLAYER - 1)}, 3);
-	// input is Tensor[NB_BATCH × LAYER_SIZE[1] × SUITE_ARRANG × 2*NB_PLAYER-1]
+	// input is Tensor[NB_BATCH × LAYER_SIZE[1] × SUITE_ARRANG × PlayerId::ALL.size()]
+	input = cat({input, narrow(input, 3, 0, PlayerId::ALL.size() - 1)}, 3);
+	// input is Tensor[NB_BATCH × LAYER_SIZE[1] × SUITE_ARRANG × 2*PlayerId::ALL.size()-1]
 	input = leaky_relu(m_conv3(input));
-	// input is Tensor[NB_BATCH × LAYER_SIZE[2] × SUITE_ARRANG × NB_PLAYER]
+	// input is Tensor[NB_BATCH × LAYER_SIZE[2] × SUITE_ARRANG × PlayerId::ALL.size()]
 	input = cat({mean(input, 2), logsumexp(input, 2)}, 1);
-	// input is Tensor[NB_BATCH × 2*LAYER_SIZE[2] × NB_PLAYER]
+	// input is Tensor[NB_BATCH × 2*LAYER_SIZE[2] × PlayerId::ALL.size()]
 	input = m_team_max(input);
 	// input is Tensor[NB_BATCH × 2*LAYER_SIZE[2] × NB_TEAM]
 	input = leaky_relu(m_team1(input));
@@ -121,7 +121,7 @@ Tensor PlayNNImpl::forward(Tensor input)
 Tensor PlayNNImpl::tensorize(
 		array<CardSet, 4> hands, array<Card, 4> played, array<CardSet, 2> won, Auction contract, PlayerId starter)
 {
-	auto net_in = torch::zeros({1, NB_PLAYER, NB_INPUT_FEATURE});
+	auto net_in = torch::zeros({1, PlayerId::ALL.size(), NB_INPUT_FEATURE});
 	for (PlayerId player: {SOUTH, EAST, NORTH, WEST}) {
 		PlayerId net_player = player - contract.taker.id();
 		for (auto s: Card::SUITS) {

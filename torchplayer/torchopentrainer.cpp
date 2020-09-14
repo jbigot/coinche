@@ -14,11 +14,11 @@ using namespace torch;
 using namespace torch::nn;
 using namespace torch::indexing;
 
-TorchOpenTrainer::TorchOpenTrainer(PlayerId id, OpenInfo& shared_info): m_id{id}, m_info{shared_info} {}
+TorchOpenTrainer::TorchOpenTrainer(PlayerId id, OpenInfo& shared_info): Player(id), m_id{id}, m_info{shared_info} {}
 
 void TorchOpenTrainer::on_game_started()
 {
-	m_info.batch = torch::data::Example<>{torch::empty({0, NB_PLAYER, PlayNNImpl::NB_INPUT_FEATURE}),
+	m_info.batch = torch::data::Example<>{torch::empty({0, PlayerId::ALL.size(), PlayNNImpl::NB_INPUT_FEATURE}),
 			torch::empty({0, PlayNNImpl::NB_OUTPUT_FEATURES})};
 	if (m_id != PlayerId::SOUTH)
 		return;
@@ -62,7 +62,7 @@ Bid TorchOpenTrainer::do_bid(Auction prev)
 	auto result = bids[randval];
 	cout.precision(3);
 	cout << m_id << ": " << right << setw(3) << Bid::VALUES[result.value] << " " << result.trump << " " << left
-		 << setw(9) << (pow(expectations[randval], 1./BET_SELECTIVITY)-270) << " " << flush;
+		 << setw(9) << (pow(expectations[randval], 1. / BET_SELECTIVITY) - 270) << " " << flush;
 	return result;
 }
 
@@ -78,7 +78,7 @@ void TorchOpenTrainer::on_bid_done(Bid new_bid, Auction contract)
 
 void TorchOpenTrainer::on_auctions_done(Auction contract)
 {
-	m_info.hands_batch = torch::empty({32, NB_PLAYER, PlayNNImpl::NB_INPUT_FEATURE});
+	m_info.hands_batch = torch::empty({32, PlayerId::ALL.size(), PlayNNImpl::NB_INPUT_FEATURE});
 	m_info.contract = contract;
 
 	if (m_id != PlayerId::SOUTH)

@@ -8,7 +8,7 @@
 #include "player.hpp"
 #include "playnn.hpp"
 
-class TorchOpenTrainer: public PlayerId
+class TorchOpenTrainer: public Player
 {
 public:
 	struct OpenInfo

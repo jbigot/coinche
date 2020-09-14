@@ -70,8 +70,7 @@ int main(int argc, char* argv[])
 			// Train net
 			shared_info.net->zero_grad();
 			auto target = ((1 - variability(epoch)) * batch.target.detach()
-						   + variability(epoch) * torch::rand(batch.target.sizes()))
-								  .detach();
+						   + variability(epoch) * torch::rand(batch.target.sizes()));
 			auto predicted = shared_info.net->forward(batch.data.detach());
 			auto loss = binary_cross_entropy(predicted, target);
 			loss.backward();

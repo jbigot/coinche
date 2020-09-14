@@ -27,7 +27,12 @@ public:
 
 	constexpr explicit operator bool() const { return !(m_id & 2); }
 
-	constexpr const char* to_string() const { return NAMES[m_id]; }
+	constexpr const char* to_string() const
+	{
+		if (m_id < NAMES.size())
+			return NAMES[m_id];
+		return "<INVALID>";
+	}
 
 	constexpr bool operator!=(Team t) const { return m_id != t.m_id; }
 
@@ -122,7 +127,12 @@ public:
 
 	constexpr explicit operator bool() const { return !(m_id & 4); }
 
-	constexpr const char* to_string() const { return NAMES[m_id]; }
+	constexpr const char* to_string() const
+	{
+		if (m_id < NAMES.size())
+			return NAMES[m_id];
+		return "<INVALID>";
+	}
 
 	constexpr bool operator!=(PlayerId v) const { return m_id != v.m_id; }
 
