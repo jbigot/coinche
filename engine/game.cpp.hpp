@@ -1,70 +1,16 @@
 #pragma once
 
 #include <algorithm>
-#include <cassert>
+
+#include "game.hpp"
 
 #include "card.hpp"
-#include "game.hpp"
 #include "range.hpp"
 
 using namespace std;
 
-namespace {
-
-static inline CardSet compute_playable(CardSet player_cards, CardList center_cards, Suit trump)
-{
-	// if we are playing first, we can play anything
-	if (center_cards.empty()) {
-		return player_cards;
-	}
-
-	Suit requested_suit = center_cards[0].suit();
-	CardLess cmp(trump);
-
-	if (player_cards.contains(requested_suit)) {
-		// if we have suit, we must follow
-		player_cards.keep_only(requested_suit);
-		if (requested_suit == trump) {
-			// trump is requested
-			auto highest_card = *max_element(center_cards.begin(), center_cards.end(), cmp);
-			auto my_highest_card = *max_element(player_cards.begin(), player_cards.end(), cmp);
-			if (cmp(highest_card, my_highest_card)) {
-				// we can play higher, we must do it
-				for (auto&& c: player_cards) {
-					if (cmp(c, highest_card)) {
-						player_cards.erase(c);
-					}
-				}
-			}
-		}
-	} else if (player_cards.contains(trump)) {
-		// we don't have the requested suit, but we have trump
-		auto highest_card = *max_element(center_cards.begin(), center_cards.end(), cmp);
-		if (center_cards.size() < 2 || highest_card != center_cards[center_cards.size() - 2]) {
-			// we don't hold, we must play trump
-			player_cards.keep_only(trump);
-			auto my_highest_card = *max_element(player_cards.begin(), player_cards.end(), cmp);
-			if (cmp(highest_card, my_highest_card)) {
-				// we can play higher, we must do it
-				for (auto&& c: player_cards) {
-					if (cmp(c, highest_card)) {
-						player_cards.erase(c);
-					}
-				}
-			}
-		}
-	} else // we have neither the requested suit, nor trump, we can play
-	       // whatever
-	{
-	}
-
-	return player_cards;
-}
-
-} // namespace
-
 template <typename P>
-std::array<int, 2> Game<P>::playGame(int max_score, int max_rounds)
+std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 {
 	// take a brand new card deck and shuffle it
 	CardSet cards(true);
@@ -82,7 +28,7 @@ std::array<int, 2> Game<P>::playGame(int max_score, int max_rounds)
 			&& (max_rounds < 0 || round_id < max_rounds)) {
 		{
 			// cut the deck
-			int cut = uniform_int_distribution<int>(0, 30)(m_rand);
+			int cut = uniform_int_distribution<int>(2, 30)(m_rand);
 			CardList cut_deck(deck.begin() + cut, deck.end());
 			cut_deck.push_back(deck.begin(), deck.begin() + cut);
 			deck = move(cut_deck);
@@ -99,10 +45,10 @@ std::array<int, 2> Game<P>::playGame(int max_score, int max_rounds)
 			}
 		}
 
-		Auction auction = runAuctions(round_starter, hands, score);
+		Auction auction = run_auctions(round_starter, hands, score);
 
 		if (auction.value > 0) {
-			array<CardList, 2> tricks = playRound(auction, round_starter, hands, score);
+			array<CardList, 2> tricks = play_round(auction, round_starter, hands, score);
 			deck.assign(tricks[0].begin(), tricks[0].end());
 			deck.push_back(tricks[1].begin(), tricks[1].end());
 		} else {
@@ -125,7 +71,7 @@ std::array<int, 2> Game<P>::playGame(int max_score, int max_rounds)
 }
 
 template <typename P>
-Auction Game<P>::runAuctions(PlayerId starter, array<CardSet, 4> hands, array<int, 2> score)
+Auction Game<P>::run_auctions(PlayerId starter, array<CardSet, 4> hands, array<int, 2> score)
 {
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_auctions_started(score, hands[pid], starter);
@@ -155,7 +101,7 @@ Auction Game<P>::runAuctions(PlayerId starter, array<CardSet, 4> hands, array<in
 
 
 template <typename P>
-array<CardList, 2> Game<P>::playRound(
+array<CardList, 2> Game<P>::play_round(
 		Auction auction, PlayerId starter, array<CardSet, 4> hands, array<int, 2>& game_score)
 {
 	// play all tricks
@@ -165,7 +111,7 @@ array<CardList, 2> Game<P>::playRound(
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning
 
-		TrickInfo trick = playTrick(auction, hands, trick_starter, round_score);
+		TrickInfo trick = play_trick(auction, hands, trick_starter, round_score);
 
 		// the next trick starter is the one that won this one
 		trick_starter = trick.winner;
@@ -189,7 +135,7 @@ array<CardList, 2> Game<P>::playRound(
 }
 
 template <typename P>
-TrickInfo Game<P>::playTrick(Auction auction, array<CardSet, 4>& hands, PlayerId starter, array<int, 2>& round_score)
+TrickInfo Game<P>::play_trick(Auction auction, array<CardSet, 4>& hands, PlayerId starter, array<int, 2>& round_score)
 {
 	for (auto&& p: m_players)
 		p.on_trick_started(round_score, starter);
@@ -199,13 +145,10 @@ TrickInfo Game<P>::playTrick(Auction auction, array<CardSet, 4>& hands, PlayerId
 	// play all turns
 	PlayerId winner = starter;
 	CardList trick;
-	for (auto id: view::iota(1, 4)) {
-		assert(hands[id].size() == hands[0].size());
-	}
 	for (int turn_id: view::iota(0, 4)) {
 		PlayerId player = starter + turn_id;
 
-		playTurn(auction, hands, trick, player);
+		play_turn(auction, hands, trick, player);
 
 		// detect the card winning the trick
 		if (card_cmp(trick[(winner.id() - starter.id() + 4) % 4], trick[turn_id])) {
@@ -213,9 +156,6 @@ TrickInfo Game<P>::playTrick(Auction auction, array<CardSet, 4>& hands, PlayerId
 		}
 
 	} // turn end
-	for (auto id: view::iota(1, 4)) {
-		assert(hands[id].size() == hands[0].size());
-	}
 
 	// collect the trick
 	round_score[winner.team().id()] =
@@ -237,17 +177,13 @@ TrickInfo Game<P>::playTrick(Auction auction, array<CardSet, 4>& hands, PlayerId
 }
 
 template <typename P>
-Card Game<P>::playTurn(Auction auction, array<CardSet, 4>& hands, CardList& trick, PlayerId player)
+Card Game<P>::play_turn(Auction auction, array<CardSet, 4>& hands, CardList& trick, PlayerId player)
 {
 	array<int, 4> hands_size{hands[0].size(), hands[1].size(), hands[2].size(), hands[3].size()};
-	for (auto id: view::iota(1, 4)) {
-		assert(hands_size[id] - hands_size[0] <= 1 && hands_size[id] - hands_size[0] >= -1);
-	}
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_started(hands[pid], hands_size, trick, player);
 
-	CardSet playable = compute_playable(hands[player.id()], trick, auction.trump);
-	assert(!playable.empty());
+	CardSet playable = playable_set(hands[player.id()], trick, auction.trump);
 
 	m_players[player.id()].on_your_turn_started(hands[player.id()], hands_size, trick, playable);
 	Card played = m_players[player.id()].play_turn(hands[player.id()], hands_size, trick, playable);

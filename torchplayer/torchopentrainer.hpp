@@ -17,8 +17,6 @@ public:
 
 		std::array<CardSet, 4> hand;
 
-		std::array<Card, 4> played;
-
 		std::array<CardSet, 2> won;
 
 		Auction contract;

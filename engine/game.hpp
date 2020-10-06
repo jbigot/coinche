@@ -3,27 +3,29 @@
 #include <array>
 #include <random>
 
+#include "dynamic_player.hpp"
 #include "game_info.hpp"
-
-class DynamicPlayer;
+#include "game_round.hpp"
 
 template <typename P = DynamicPlayer>
 class Game
 {
-	std::mt19937 m_rand = std::mt19937(std::random_device()());
+	std::mt19937 m_rand;
 
 	std::array<P, 4> m_players = {SOUTH, EAST, NORTH, WEST};
 
 public:
+	Game(): m_rand(std::mt19937(std::random_device()())) {}
+
 	P& player(PlayerId id) { return m_players[id.id()]; }
 
 	const P& player(PlayerId id) const { return m_players[id.id()]; }
 
-	std::array<int, 2> playGame(int max_score = 1500, int max_rounds = -1);
+	std::array<int, 2> play_game(int max_score = 1500, int max_rounds = -1);
 
-	Auction runAuctions(PlayerId, std::array<CardSet, 4>, std::array<int, 2> score);
+	Auction run_auctions(PlayerId, std::array<CardSet, 4>, std::array<int, 2> score);
 
-	Bid runBid(PlayerId);
+	Bid run_bid(PlayerId);
 
 	/** Plays a full round
 	 * \param auction the auction selected during the bidding phase
@@ -32,10 +34,12 @@ public:
 	 * \param game_score the score of each of the 2 teams
 	 * \returns the cards collected by each of the 2 teams
 	 */
-	std::array<CardList, 2> playRound(
+	std::array<CardList, 2> play_round(
 			Auction auction, PlayerId starter, std::array<CardSet, 4> hands, std::array<int, 2>& game_score);
 
-	inline TrickInfo playTrick(Auction, std::array<CardSet, 4>&, PlayerId, std::array<int, 2>&);
+	inline TrickInfo play_trick(Auction, std::array<CardSet, 4>&, PlayerId, std::array<int, 2>&);
 
-	inline Card playTurn(Auction, std::array<CardSet, 4>&, CardList&, PlayerId);
+	inline Card play_turn(Auction, std::array<CardSet, 4>&, CardList&, PlayerId);
 };
+
+extern template class Game<DynamicPlayer>;

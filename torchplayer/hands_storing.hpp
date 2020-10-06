@@ -2,31 +2,15 @@
 
 #include <torch/torch.h>
 
-#include "player.hpp"
+#include "hand_sharing.hpp"
 
-class HandsStoreTrait: public Player
+class HandsStoring: public HandSharing
 {
-	struct OpenInfo
-	{
-		Auction contract;
 
-		std::array<CardSet, 4> hands;
-
-		std::array<Card, 4> played_cards;
-
-		std::array<int, 2> round_score;
-
-		PlayerId round_starter;
-
-		torch::Tensor round_batch;
-
-		std::vector<torch::Tensor> hands_batch;
-
-		std::vector<torch::Tensor> targets_batch;
-	};
+	torch::Tensor& m_hand_batch;
 
 public:
-	HandsStoreTrait(PlayerId);
+	HandsStoring(PlayerId);
 
 	void on_auctions_started(std::array<int, 2>, CardSet, PlayerId);
 

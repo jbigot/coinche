@@ -51,10 +51,7 @@ Bid TorchOpenTrainer::do_bid(Auction prev)
 		for (uint8_t value: view::iota<uint8_t>(prev.value + 1, Bid::VALUES.size())) {
 			Auction proposed{{value, trump}, m_id};
 			bids.push_back(proposed);
-			expectations.push_back(
-					m_info.net->eval(m_info.hand, array<Card, 4>(), m_info.won, proposed, m_info.starter));
-			expectations.back() += 270;
-			expectations.back() = pow(expectations.back(), BET_SELECTIVITY);
+			expectations.push_back(pow(m_info.net->eval(proposed.trump, m_info.hand, CardList(), m_info.starter), BET_SELECTIVITY));
 		}
 	}
 	discrete_distribution<size_t> bidder{expectations.begin(), expectations.end()};
@@ -103,17 +100,16 @@ Card TorchOpenTrainer::play_turn(CardSet my_hand, std::array<int, 4> hands_size,
 	for (auto sz: hands_size) {
 		turn_id -= sz;
 	}
-	m_info.hands_batch.index_put_({turn_id, Slice(), Slice()},
-			PlayNNImpl::tensorize(m_info.hand, m_info.played, m_info.won, m_info.contract, m_info.starter)[0]);
+	m_info.hands_batch.index_put_({turn_id, Slice(), Slice()}, PlayNNImpl::tensorize(m_info.contract.trump, m_info.hand, trick, m_id)[0]);
 
 	vector<Card> choices;
 	vector<double> expectations;
 	for (auto card: playable) {
 		auto hand = m_info.hand;
 		hand[m_id.id()].erase(card);
-		auto played = m_info.played;
-		played[m_id.id()] = card;
-		expectations.push_back(m_info.net->eval(hand, played, m_info.won, m_info.contract, m_info.starter));
+		auto played = trick;
+		played.push_back(card);
+		expectations.push_back(m_info.net->eval(m_info.contract.trump, hand, played, m_info.starter));
 		if (m_id.team().id() != m_info.contract.taker.team().id()) {
 			expectations.back() = -expectations.back();
 		}
@@ -168,7 +164,7 @@ void TorchOpenTrainer::on_round_played(array<CardList, 2>, array<int, 2> score, 
 	if (m_id != PlayerId::SOUTH)
 		return;
 	m_info.hands_batch.index_put_({31, Slice(), Slice()},
-			PlayNNImpl::tensorize(m_info.hand, m_info.played, m_info.won, m_info.contract, m_info.starter)[0]);
+			PlayNNImpl::tensorize(m_info.hand, m_info.played, m_info.contract, m_info.starter)[0]);
 	auto target_val = (winner == m_info.contract.taker.team()) ? 1. : 0;
 	Tensor target = torch::full({32, 1}, target_val);
 	m_info.batch = {cat({m_info.batch.data.detach(), m_info.hands_batch.detach()}),

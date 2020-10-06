@@ -57,7 +57,7 @@ int main(int argc, char* argv[])
 			g.player(EAST).init<TorchOpenTrainer>(shared_info);
 			g.player(NORTH).init<TorchOpenTrainer>(shared_info);
 			g.player(WEST).init<TorchOpenTrainer>(shared_info);
-			g.playGame();
+			g.play_game();
 
 			samples.push_front(shared_info.batch);
 			while (samples.size() > NB_SUBEPOCH) {

@@ -1,0 +1,78 @@
+#pragma once
+
+#include "game_info.hpp"
+
+/** Computes the subset of card that can legally be played in a hand
+ * \param hand the hand to study
+ * \param played the cards already played in game
+ * \param trump the trump suit
+ */
+CardSet playable_set(CardSet hand, CardList played, Suit trump);
+
+/** Identifies the rank of the winning card in a trick
+ * \param trick the trick in which to look
+ * \param trump the trump suit of the game
+ * \return the rank of the card winning the trick
+ */
+int winning_card(CardList trick, Suit trump);
+
+/** Computes the total number of points in a trick
+ * \param trick the trick to evaluate
+ * \param trump the trump suit of the game
+ * \return the total number of points in the trick
+ */
+int count_points(CardList trick, Suit trump);
+
+class GameRound
+{
+	Auction m_contract;
+
+	PlayerId m_trick_starter;
+
+	std::array<CardSet, 4> m_hands;
+
+	CardList m_trick;
+
+	CardSet m_playable;
+
+	std::array<int, 2> m_points;
+
+public:
+	GameRound() = default;
+	
+	GameRound(Auction contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick = CardList(),
+			std::array<int, 2> points = {0, 0});
+
+	const std::array<CardSet, 4>& hands() const { return m_hands; }
+
+	std::array<CardSet, 4>& hands() { return m_hands; }
+
+	const Auction& contract() const { return m_contract; }
+
+	const CardList& trick() const { return m_trick; }
+
+	PlayerId hand_starter() const { return m_trick_starter; }
+
+	CardSet playable() const { return m_playable; }
+
+	const std::array<int, 2>& points() const { return m_points; }
+
+	bool finished() const { return playable().empty(); }
+
+	GameRound& hands(std::array<CardSet, 4> hands) { m_hands=hands; return *this; }
+
+	GameRound& contract(Auction contract) { m_contract=contract; return *this; }
+
+	GameRound& trick(CardList trick) { m_trick=trick; return *this; }
+
+	GameRound& hand_starter(PlayerId trick_starter) { m_trick_starter=trick_starter; return *this; }
+
+	GameRound& points(std::array<int, 2> points) { m_points=points; return *this; }
+
+	GameRound& play_turn(Card play);
+
+private:
+	void close_turn();
+
+	void close_trick();
+};

@@ -14,12 +14,12 @@ using namespace std;
 int main()
 {
 	Game g;
-	std::array<CardSet, 4> shared_hands;
+	GameRound shared_state;
 // 	g.player(SOUTH).init<TraitsPlayer<ConsolePlayer, HandSharing, Printing>>(make_tuple(), make_tuple(reference_wrapper(shared_hands)), make_tuple());
-	g.player(SOUTH).init<TraitsPlayer<RandomPlayer, HandSharing, Printing>>(make_tuple(), make_tuple(reference_wrapper(shared_hands)));
-	g.player(EAST).init<MonteCarloPlayer>(shared_hands);
-	g.player(NORTH).init<TraitsPlayer<RandomPlayer, HandSharing>>(make_tuple(), make_tuple(reference_wrapper(shared_hands)));
-	g.player(WEST).init<MonteCarloPlayer>(shared_hands);
-	g.playGame();
+	g.player(SOUTH).init<TraitsPlayer<RandomPlayer, HandSharing, Printing>>(make_tuple(), make_tuple(reference_wrapper(shared_state)));
+	g.player(EAST).init<MonteCarloPlayer>(shared_state);
+	g.player(NORTH).init<TraitsPlayer<RandomPlayer, HandSharing>>(make_tuple(), make_tuple(reference_wrapper(shared_state)));
+	g.player(WEST).init<MonteCarloPlayer>(shared_state);
+	g.play_game();
 	cerr << "Goodbye!" << endl;
 }

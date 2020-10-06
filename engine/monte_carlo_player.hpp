@@ -19,7 +19,7 @@ protected:
 	Game<RandomPlayer> m_test_game;
 
 public:
-	MonteCarloPlayer(PlayerId id, std::array<CardSet, 4>& shared_hands): HandSharing(id, shared_hands), m_bidder(id)
+	MonteCarloPlayer(PlayerId id, GameRound& shared_state): HandSharing(id, shared_state), m_bidder(id)
 	{}
 
 	void on_auctions_started(std::array<int, 2> score, CardSet hand, PlayerId id)

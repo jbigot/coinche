@@ -4,6 +4,9 @@ project(coincheengine)
 add_library(engine STATIC
 		console_player.cpp
 		dynamic_player.cpp
+		game.cpp
+		game_round.cpp
+		minimax_player.cpp
 		monte_carlo_player.cpp
 		printing.cpp
 		random_player.cpp

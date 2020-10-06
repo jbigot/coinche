@@ -2,7 +2,6 @@
 
 #include <memory>
 
-#include "game.hpp"
 #include "game_info.hpp"
 
 class DynamicPlayer
@@ -175,5 +174,3 @@ public:
 
 	void on_game_played(std::array<int, 2> score) { m_p->on_game_played(score); }
 };
-
-extern template class Game<DynamicPlayer>;
