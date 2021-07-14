@@ -148,7 +148,7 @@ TrickInfo Game<P>::play_trick(Auction auction, array<CardSet, 4>& hands, PlayerI
 	for (int turn_id: view::iota(0, 4)) {
 		PlayerId player = starter + turn_id;
 
-		play_turn(auction, hands, trick, player);
+		play_turn(auction.trump, hands, trick, player);
 
 		// detect the card winning the trick
 		if (card_cmp(trick[(winner.id() - starter.id() + 4) % 4], trick[turn_id])) {
@@ -177,13 +177,13 @@ TrickInfo Game<P>::play_trick(Auction auction, array<CardSet, 4>& hands, PlayerI
 }
 
 template <typename P>
-Card Game<P>::play_turn(Auction auction, array<CardSet, 4>& hands, CardList& trick, PlayerId player)
+Card Game<P>::play_turn(const Suit trump, array<CardSet, 4>& hands, CardList& trick, const PlayerId player)
 {
 	array<int, 4> hands_size{hands[0].size(), hands[1].size(), hands[2].size(), hands[3].size()};
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_started(hands[pid], hands_size, trick, player);
 
-	CardSet playable = playable_set(hands[player.id()], trick, auction.trump);
+	CardSet playable = playable_set(hands[player.id()], trick, trump);
 
 	m_players[player.id()].on_your_turn_started(hands[player.id()], hands_size, trick, playable);
 	Card played = m_players[player.id()].play_turn(hands[player.id()], hands_size, trick, playable);

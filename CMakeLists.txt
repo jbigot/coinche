@@ -11,6 +11,8 @@ set(WITH_GODOT OFF
 )
 
 
+include_directories(vendor/asio/asio/include/)
+
 add_subdirectory(engine)
 
 add_subdirectory(server)

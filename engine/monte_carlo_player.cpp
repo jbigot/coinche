@@ -36,7 +36,7 @@ Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, Ca
 
 				// finish the current trick
 				while (trick.size() < 4) {
-					m_test_game.play_turn(m_auction, hands, trick, ++player);
+					m_test_game.play_turn(m_auction.trump, hands, trick, ++player);
 				}
 
 				// detect the card winning the trick (the next trick starter)

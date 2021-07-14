@@ -4,3 +4,6 @@
 [submodule "vendor/pytorch"]
 	path = vendor/pytorch
 	url = https://github.com/pytorch/pytorch
+[submodule "vendor/asio"]
+	path = vendor/asio
+	url = git@github.com:chriskohlhoff/asio.git

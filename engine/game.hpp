@@ -39,7 +39,7 @@ public:
 
 	inline TrickInfo play_trick(Auction, std::array<CardSet, 4>&, PlayerId, std::array<int, 2>&);
 
-	inline Card play_turn(Auction, std::array<CardSet, 4>&, CardList&, PlayerId);
+	Card play_turn(const Suit trump, std::array< CardSet, 4 >& hands, CardList& trick, const PlayerId player);
 };
 
 extern template class Game<DynamicPlayer>;
