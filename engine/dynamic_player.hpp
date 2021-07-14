@@ -49,8 +49,7 @@ private:
 		PlayerWrapper(PlayerId id, Args&&... args): m_p(id, std::forward<Args>(args)...)
 		{}
 
-		PlayerWrapper(PlayerId, P&& args): m_p(args)
-		{}
+		PlayerWrapper(PlayerId, P&& args): m_p(args) {}
 
 		void on_game_started() override { m_p.on_game_started(); }
 
@@ -76,6 +75,7 @@ private:
 		{
 			m_p.on_turn_started(my_hand, hands_size, trick, player);
 		}
+		
 		void on_your_turn_started(
 				CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable) override
 		{

@@ -64,6 +64,8 @@ struct GameView::GodotPlayer: PlayerId
 
 	void on_turn_started(CardSet, array<int, 4>, CardList, PlayerId);
 
+	void on_your_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable);
+
 	Card play_turn(CardSet, array<int, 4>, CardList, CardSet);
 
 	void on_turn_played(CardSet, array<int, 4>, CardList);
@@ -232,7 +234,7 @@ void GameView::start_local_game(String east, String north, String west)
 	g_player_factories.at(east.utf8().get_data())(m_local_game.player(EAST));
 	g_player_factories.at(north.utf8().get_data())(m_local_game.player(NORTH));
 	g_player_factories.at(west.utf8().get_data())(m_local_game.player(WEST));
-	m_local_game_thread = thread([&]() { m_local_game.playGame(); });
+	m_local_game_thread = thread([&]() { m_local_game.play_game(); });
 }
 
 int GameView::taker() const
@@ -356,6 +358,12 @@ void GameView::GodotPlayer::on_turn_started(CardSet, array<int, 4>, CardList, Pl
 	m_game.m_current_player = player.id();
 
 	m_game.m_signals.push_back([=]() { m_game.emit_signal("turn_started", m_game.m_current_player); });
+}
+
+void GameView::GodotPlayer::on_your_turn_started(
+		CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable)
+{
+	// handled by play_turn
 }
 
 Card GameView::GodotPlayer::play_turn(CardSet, array<int, 4>, CardList, CardSet playable)
