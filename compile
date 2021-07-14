@@ -47,24 +47,25 @@ then
 		mkdir -p build/pytorch-build
 		cd build/pytorch-build
 		cmake -Wno-dev \
-			-DBUILD_TORCH=ON \
 			-DATEN_NO_TEST=ON \
 			-DBUILD_CUSTOM_PROTOBUF=OFF \
 			-DBUILD_PYTHON=OFF \
+			-DBUILD_TORCH=ON \
 			-DCAFFE2_LINK_LOCAL_PROTOBUF=OFF \
+			-DCMAKE_BUILD_TYPE=Release \
+			-DCMAKE_INCLUDE_PATH=/usr/include/mkl/ \
+			-DCMAKE_INSTALL_PREFIX="${WITH_PYTORCH}" \
 			-DPYTHON_EXECUTABLE=/usr/bin/python3 \
 			-DUSE_CUDA=OFF \
-			-DUSE_ROCM=OFF \
+			-DUSE_DISTRIBUTED=OFF \
+			-DUSE_MAGMA=OFF \
 			-DUSE_METAL=OFF \
 			-DUSE_NCCL=OFF \
 			-DUSE_NNPACK=OFF \
 			-DUSE_NUMA=OFF \
 			-DUSE_NUMPY=OFF \
 			-DUSE_QNNPACK=OFF \
-			-DUSE_DISTRIBUTED=OFF \
-			-DCMAKE_INCLUDE_PATH=/usr/include/mkl/ \
-			-DCMAKE_INSTALL_PREFIX="${WITH_PYTORCH}" \
-			-DCMAKE_BUILD_TYPE=Release \
+			-DUSE_ROCM=ON \
 			"${BASE_DIR}/vendor/pytorch"
 	else
 		cd build/pytorch-build
