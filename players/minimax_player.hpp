@@ -23,14 +23,14 @@ public:
 	};
 
 private:
-	Auction m_contract;
+	Contract m_contract;
 
 public:
 	MinimaxPlayer(PlayerId id, GameRound& shared_state): HandSharing(id, shared_state) {}
 
-	Bid do_bid(Auction auction);
+	Bid do_bid(Contract auction);
 
-	void on_auctions_done(Auction contract) { m_contract = contract; }
+	void on_auctions_done(Contract contract) { m_contract = contract; }
 
 	Card play_turn(CardSet, std::array<int, 4>, CardList, CardSet playable);
 

@@ -45,7 +45,7 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 			}
 		}
 
-		Auction auction = run_auctions(round_starter, hands, score);
+		Contract auction = run_auctions(round_starter, hands, score);
 
 		if (auction.value > 0) {
 			array<CardList, 2> tricks = play_round(auction, round_starter, hands, score);
@@ -71,14 +71,14 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 }
 
 template <typename P>
-Auction Game<P>::run_auctions(PlayerId starter, array<CardSet, 4> hands, array<int, 2> score)
+Contract Game<P>::run_auctions(PlayerId starter, array<CardSet, 4> hands, array<int, 2> score)
 {
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_auctions_started(score, hands[pid], starter);
 
-	Auction auction{{0, Card::HEARTS}, starter - 1};
+	Contract auction{{0, Card::HEARTS}, starter - 1};
 
-	for (PlayerId player = starter; player != auction.taker && auction.value < (Auction::VALUES.size() - 1); ++player) {
+	for (PlayerId player = starter; player != auction.taker && auction.value < (Contract::VALUES.size() - 1); ++player) {
 
 		for (auto&& p: m_players)
 			p.on_bid_started(auction, player);
@@ -102,7 +102,7 @@ Auction Game<P>::run_auctions(PlayerId starter, array<CardSet, 4> hands, array<i
 
 template <typename P>
 array<CardList, 2> Game<P>::play_round(
-		Auction auction, PlayerId starter, array<CardSet, 4> hands, array<int, 2>& game_score)
+		Contract auction, PlayerId starter, array<CardSet, 4> hands, array<int, 2>& game_score)
 {
 	// play all tricks
 	array<CardList, 2> tricks;
@@ -135,7 +135,7 @@ array<CardList, 2> Game<P>::play_round(
 }
 
 template <typename P>
-TrickInfo Game<P>::play_trick(Auction auction, array<CardSet, 4>& hands, PlayerId starter, array<int, 2>& round_score)
+TrickInfo Game<P>::play_trick(Contract auction, array<CardSet, 4>& hands, PlayerId starter, array<int, 2>& round_score)
 {
 	for (auto&& p: m_players)
 		p.on_trick_started(round_score, starter);

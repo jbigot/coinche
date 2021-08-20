@@ -41,19 +41,19 @@ public:
 		TraitsPlayer<Traits...>::on_auctions_started(score, hand, starter);
 	}
 
-	void on_bid_started(Auction auction, PlayerId player)
+	void on_bid_started(Contract auction, PlayerId player)
 	{
 		FirstTrait::on_bid_started(auction, player);
 		TraitsPlayer<Traits...>::on_bid_started(auction, player);
 	}
 
-	void on_bid_done(Bid bid, Auction auction)
+	void on_bid_done(Bid bid, Contract auction)
 	{
 		FirstTrait::on_bid_done(bid, auction);
 		TraitsPlayer<Traits...>::on_bid_done(bid, auction);
 	}
 
-	void on_auctions_done(Auction auction)
+	void on_auctions_done(Contract auction)
 	{
 		FirstTrait::on_auctions_done(auction);
 		TraitsPlayer<Traits...>::on_auctions_done(auction);

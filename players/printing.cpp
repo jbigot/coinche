@@ -25,7 +25,7 @@ void Printing::on_auctions_started(std::array<int, 2>, CardSet, PlayerId)
 	cout << m_id << "#   ==== New round!" << endl;
 }
 
-void Printing::on_auctions_done(Auction auction)
+void Printing::on_auctions_done(Contract auction)
 {
 	if (m_round_played % PRINT_PERIOD)
 		return;

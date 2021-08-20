@@ -80,7 +80,7 @@ int count_points(CardList trick, Suit trump)
 }
 
 GameRound::GameRound(
-		Auction contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick, array<int, 2> points)
+		Contract contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick, array<int, 2> points)
 		: m_contract{contract}
 		, m_trick_starter{trick_starter}
 		, m_hands{hands}

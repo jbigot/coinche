@@ -15,13 +15,13 @@ private:
 
 		virtual void on_auctions_started(std::array<int, 2>, CardSet, PlayerId) {}
 
-		virtual void on_bid_started(Auction, PlayerId) {}
+		virtual void on_bid_started(Contract, PlayerId) {}
 
-		virtual Bid do_bid(Auction) = 0;
+		virtual Bid do_bid(Contract) = 0;
 
-		virtual void on_bid_done(Bid, Auction) {}
+		virtual void on_bid_done(Bid, Contract) {}
 
-		virtual void on_auctions_done(Auction) {}
+		virtual void on_auctions_done(Contract) {}
 
 		virtual void on_trick_started(std::array<int, 2>, PlayerId) {}
 
@@ -58,13 +58,13 @@ private:
 			m_p.on_auctions_started(score, hand, starter);
 		}
 
-		void on_bid_started(Auction auction, PlayerId player) override { m_p.on_bid_started(auction, player); }
+		void on_bid_started(Contract auction, PlayerId player) override { m_p.on_bid_started(auction, player); }
 
-		Bid do_bid(Auction auction) override { return m_p.do_bid(auction); }
+		Bid do_bid(Contract auction) override { return m_p.do_bid(auction); }
 
-		void on_bid_done(Bid bid, Auction auction) override { m_p.on_bid_done(bid, auction); }
+		void on_bid_done(Bid bid, Contract auction) override { m_p.on_bid_done(bid, auction); }
 
-		void on_auctions_done(Auction auction) override { m_p.on_auctions_done(auction); }
+		void on_auctions_done(Contract auction) override { m_p.on_auctions_done(auction); }
 
 		void on_trick_started(std::array<int, 2> score, PlayerId player) override
 		{
@@ -129,13 +129,13 @@ public:
 		m_p->on_auctions_started(game_score, hand, starter);
 	}
 
-	void on_bid_started(Auction current, PlayerId player) { m_p->on_bid_started(current, player); }
+	void on_bid_started(Contract current, PlayerId player) { m_p->on_bid_started(current, player); }
 
-	Bid do_bid(Auction current) { return m_p->do_bid(current); }
+	Bid do_bid(Contract current) { return m_p->do_bid(current); }
 
-	void on_bid_done(Bid bid, Auction auction) { m_p->on_bid_done(bid, auction); }
+	void on_bid_done(Bid bid, Contract auction) { m_p->on_bid_done(bid, auction); }
 
-	void on_auctions_done(Auction auction) { m_p->on_auctions_done(auction); }
+	void on_auctions_done(Contract auction) { m_p->on_auctions_done(auction); }
 
 	void on_trick_started(std::array<int, 2> round_score, PlayerId player)
 	{

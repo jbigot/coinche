@@ -225,7 +225,7 @@ struct Bid
 	Suit trump;
 };
 
-struct Auction: Bid
+struct Contract: Bid
 {
 	PlayerId taker;
 };

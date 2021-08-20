@@ -10,7 +10,7 @@ class Printing: public Player
 
 	PlayerId m_id;
 
-	Auction m_auction;
+	Contract m_auction;
 
 	PlayerId m_trick_starter;
 
@@ -21,7 +21,7 @@ public:
 
 	void on_auctions_started(std::array<int, 2>, CardSet, PlayerId);
 
-	void on_auctions_done(Auction);
+	void on_auctions_done(Contract);
 
 	void on_trick_started(std::array<int, 2>, PlayerId);
 

@@ -29,7 +29,7 @@ public:
 	 * \param game_score the score of each of the 2 teams
 	 * \returns the selected contract
 	 */
-	Auction run_auctions(PlayerId, std::array<CardSet, 4>, std::array<int, 2> score);
+	Contract run_auctions(PlayerId starter, std::array<CardSet, 4> hands, std::array<int, 2> score);
 
 	/** Let one player make a bid
 	 * \param starter the player whose turn it is to bid
@@ -45,7 +45,7 @@ public:
 	 * \returns the cards collected by each of the 2 teams
 	 */
 	std::array<CardList, 2> play_round(
-			Auction auction, PlayerId starter, std::array<CardSet, 4> hands, std::array<int, 2>& game_score);
+			Contract auction, PlayerId starter, std::array<CardSet, 4> hands, std::array<int, 2>& game_score);
 
 	/** Plays a trick (one card for each player)
 	 * \param auction the auction selected during the bidding phase
@@ -54,7 +54,8 @@ public:
 	 * \param round_score the score of each of the 2 teams up to now in the round
 	 * \returns the played cards and trick winner
 	 */
-	inline TrickInfo play_trick(Auction auction, std::array<CardSet, 4>& hands, PlayerId starter, std::array<int, 2>& round_score);
+	inline TrickInfo play_trick(
+			Contract auction, std::array<CardSet, 4>& hands, PlayerId starter, std::array<int, 2>& round_score);
 
 	/** Plays a trick (one card for one player)
 	 * \param trump the current trump suit

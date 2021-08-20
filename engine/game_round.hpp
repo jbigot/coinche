@@ -25,7 +25,7 @@ int count_points(CardList trick, Suit trump);
 
 class GameRound
 {
-	Auction m_contract;
+	Contract m_contract;
 
 	PlayerId m_trick_starter;
 
@@ -40,14 +40,14 @@ class GameRound
 public:
 	GameRound() = default;
 	
-	GameRound(Auction contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick = CardList(),
+	GameRound(Contract contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick = CardList(),
 			std::array<int, 2> points = {0, 0});
 
 	const std::array<CardSet, 4>& hands() const { return m_hands; }
 
 	std::array<CardSet, 4>& hands() { return m_hands; }
 
-	const Auction& contract() const { return m_contract; }
+	const Contract& contract() const { return m_contract; }
 
 	const CardList& trick() const { return m_trick; }
 
@@ -61,7 +61,7 @@ public:
 
 	GameRound& hands(std::array<CardSet, 4> hands) { m_hands=hands; return *this; }
 
-	GameRound& contract(Auction contract) { m_contract=contract; return *this; }
+	GameRound& contract(Contract contract) { m_contract=contract; return *this; }
 
 	GameRound& trick(CardList trick) { m_trick=trick; return *this; }
 

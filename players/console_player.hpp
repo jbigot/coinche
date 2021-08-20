@@ -12,7 +12,7 @@ class ConsolePlayer: public Player
 
 public:
 	ConsolePlayer(PlayerId id): Player(id), m_id(id) {}
-	Bid do_bid(Auction);
+	Bid do_bid(Contract);
 
 	Card play_turn(CardSet, std::array<int, 4>, CardList, CardSet);
 };

@@ -20,7 +20,7 @@ vector<Card> ConsolePlayer::select_in_hand(CardSet hand, CardSet playable)
 	return playable_vec;
 }
 
-Bid ConsolePlayer::do_bid(Auction)
+Bid ConsolePlayer::do_bid(Contract)
 {
 	return {0, Card::HEARTS};
 }

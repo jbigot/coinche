@@ -24,7 +24,7 @@ public:
 		m_bid = {bidder(m_rand), Card::SUITS[suiter(m_rand)]};
 	}
 
-	Bid do_bid(Auction) { return m_bid; }
+	Bid do_bid(Contract) { return m_bid; }
 
 	Card play_turn(CardSet, std::array<int, 4>, CardList, CardSet playable)
 	{

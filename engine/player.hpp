@@ -22,7 +22,7 @@ public:
 	 * \param auction the current highest auction
 	 * \param player the player that will bid
 	 */
-	void on_bid_started(Auction auction, PlayerId player) {}
+	void on_bid_started(Contract auction, PlayerId player) {}
 
 #ifdef DOC_ONLY
 	/** Make a bid
@@ -36,12 +36,12 @@ public:
 	 * \param bid the bid just made by the player
 	 * \param auction the current highest auction
 	 */
-	void on_bid_done(Bid bid, Auction auction) {}
+	void on_bid_done(Bid bid, Contract auction) {}
 
 	/** Called when the auction process is done
 	 * \param auction the selected highest auction
 	 */
-	void on_auctions_done(Auction auction) {}
+	void on_auctions_done(Contract auction) {}
 
 	/** Called at the beginning of a trick
 	 * \param score the value of the cards taken by each team

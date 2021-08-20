@@ -52,13 +52,13 @@ struct GameView::GodotPlayer: PlayerId
 
 	void on_auctions_started(array<int, 2>, CardSet, PlayerId);
 
-	void on_bid_started(Auction, PlayerId);
+	void on_bid_started(Contract, PlayerId);
 
-	Bid do_bid(Auction);
+	Bid do_bid(Contract);
 
-	void on_bid_done(Bid, Auction);
+	void on_bid_done(Bid, Contract);
 
-	void on_auctions_done(Auction);
+	void on_auctions_done(Contract);
 
 	void on_trick_started(array<int, 2>, PlayerId);
 
@@ -284,7 +284,7 @@ void GameView::GodotPlayer::on_auctions_started(array<int, 2>, CardSet hand, Pla
 			[=]() { m_game.emit_signal("auctions_started", m_game.m_hand, m_game.m_round_starter); });
 }
 
-void GameView::GodotPlayer::on_bid_started(Auction, PlayerId player)
+void GameView::GodotPlayer::on_bid_started(Contract, PlayerId player)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	if (player == m_game.m_id)
@@ -295,7 +295,7 @@ void GameView::GodotPlayer::on_bid_started(Auction, PlayerId player)
 	m_game.m_signals.push_back([=]() { m_game.emit_signal("bid_started", m_game.m_current_player); });
 }
 
-Bid GameView::GodotPlayer::do_bid(Auction)
+Bid GameView::GodotPlayer::do_bid(Contract)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::bid;
@@ -320,7 +320,7 @@ void GameView::do_bid(int value, int trump)
 	m_condition.notify_one();
 }
 
-void GameView::GodotPlayer::on_bid_done(Bid, Auction current)
+void GameView::GodotPlayer::on_bid_done(Bid, Contract current)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::auctions;
@@ -331,7 +331,7 @@ void GameView::GodotPlayer::on_bid_done(Bid, Auction current)
 	m_game.m_signals.push_back([=]() { m_game.emit_signal("bid_done", m_game.m_taker, m_game.m_bid, m_game.m_trump); });
 }
 
-void GameView::GodotPlayer::on_auctions_done(Auction)
+void GameView::GodotPlayer::on_auctions_done(Contract)
 {
 	unique_lock<mutex> lock(m_game.m_mutex);
 	m_game.m_game_status = Status::round;

@@ -19,7 +19,7 @@ public:
 
 		std::array<CardSet, 2> won;
 
-		Auction contract;
+		Contract contract;
 
 		PlayerId starter;
 
@@ -46,13 +46,13 @@ public:
 
 	void on_auctions_started(std::array<int, 2>, CardSet, PlayerId);
 
-	void on_bid_started(Auction, PlayerId);
+	void on_bid_started(Contract, PlayerId);
 
-	Bid do_bid(Auction);
+	Bid do_bid(Contract);
 
-	void on_bid_done(Bid, Auction);
+	void on_bid_done(Bid, Contract);
 
-	void on_auctions_done(Auction);
+	void on_auctions_done(Contract);
 
 	void on_trick_started(std::array<int, 2>, PlayerId);
 

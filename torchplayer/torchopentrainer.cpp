@@ -37,9 +37,9 @@ void TorchOpenTrainer::on_auctions_started(std::array<int, 2>, CardSet hand, Pla
 	}
 }
 
-void TorchOpenTrainer::on_bid_started(Auction, PlayerId) {}
+void TorchOpenTrainer::on_bid_started(Contract, PlayerId) {}
 
-Bid TorchOpenTrainer::do_bid(Auction prev)
+Bid TorchOpenTrainer::do_bid(Contract prev)
 {
 	if (prev.value != 0) {
 		return Bid();
@@ -49,7 +49,7 @@ Bid TorchOpenTrainer::do_bid(Auction prev)
 	vector<double> expectations;
 	for (Suit trump: Card::SUITS) {
 		for (uint8_t value: view::iota<uint8_t>(prev.value + 1, Bid::VALUES.size())) {
-			Auction proposed{{value, trump}, m_id};
+			Contract proposed{{value, trump}, m_id};
 			bids.push_back(proposed);
 			expectations.push_back(pow(m_info.net->eval(proposed.trump, m_info.hand, CardList(), m_info.starter), BET_SELECTIVITY));
 		}
@@ -63,7 +63,7 @@ Bid TorchOpenTrainer::do_bid(Auction prev)
 	return result;
 }
 
-void TorchOpenTrainer::on_bid_done(Bid new_bid, Auction contract)
+void TorchOpenTrainer::on_bid_done(Bid new_bid, Contract contract)
 {
 	if (m_id != PlayerId::SOUTH)
 		return;
@@ -73,7 +73,7 @@ void TorchOpenTrainer::on_bid_done(Bid new_bid, Auction contract)
 	cout << contract.taker << " bids " << Bid::VALUES[contract.value] << " " << contract.trump << " " << endl;
 }
 
-void TorchOpenTrainer::on_auctions_done(Auction contract)
+void TorchOpenTrainer::on_auctions_done(Contract contract)
 {
 	m_info.hands_batch = torch::empty({32, PlayerId::ALL.size(), PlayNNImpl::NB_INPUT_FEATURE});
 	m_info.contract = contract;
