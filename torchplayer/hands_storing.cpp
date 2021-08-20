@@ -3,7 +3,7 @@
 
 #include "hands_storing.hpp"
 
-void HandsStoring::on_auctions_done(Auction)
+void HandsStoring::on_auctions_done(Contract)
 {
 	hands_batch = torch::empty({32, PlayerId::ALL.size(), PlayNNImpl::NB_INPUT_FEATURE});
 }

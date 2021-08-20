@@ -46,9 +46,9 @@ public:
 	 *
 	 * \return a prediction for the number of points the starting player team will make
 	 */
-	double eval(Suit trump, std::array<CardSet, 4> hands);
+	double eval(Suit trump, std::array<CardSet, 4> hands, CardList trick, PlayerId trick_starter);
 
-	static torch::Tensor tensorize(Suit trump, std::array<CardSet, 4> hands);
+	static torch::Tensor tensorize(Suit trump, std::array<CardSet, 4> hands, CardList trick, PlayerId trick_starter);
 
 };
 

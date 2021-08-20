@@ -10,6 +10,13 @@ target_compile_features(torchplayer PRIVATE cxx_std_20)
 target_link_libraries(torchplayer PUBLIC coinche::engine torch)
 add_library(coinche::torchplayer ALIAS torchplayer)
 
+add_library(handsvalnn STATIC
+		handsvalnn.cpp
+)
+target_compile_features(handsvalnn PRIVATE cxx_std_20)
+target_link_libraries(handsvalnn PUBLIC coinche::engine torch)
+add_library(coinche::handsvalnn ALIAS handsvalnn)
+
 add_executable(playnn_test
 		playnn.cpp
 		playnn_test.cpp
