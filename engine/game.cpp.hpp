@@ -9,8 +9,7 @@
 
 using namespace std;
 
-template <typename P>
-void Game<P>::setup_game(int max_score, int max_rounds)
+inline void GameEngine::setup_game(int max_score, int max_rounds)
 {
 	m_max_score = max_score;
 	m_max_rounds = max_rounds;
@@ -19,29 +18,24 @@ void Game<P>::setup_game(int max_score, int max_rounds)
 	m_rounds_played = 0;
 	m_round_starter = SOUTH;
 
-	// take a brand new card deck and shuffle it
-	CardSet cards(true);
-	m_deck.assign(cards.begin(), cards.end());
-	shuffle(m_deck.begin(), m_deck.end(), m_rand);
 }
-template <typename P>
-void Game<P>::setup_round()
+
+inline void GameEngine::setup_round()
 {
-	m_contract = Contract{{0, Card::HEARTS}, m_round_starter-1};
-    
-	// cut the deck
-	int cut = uniform_int_distribution<int>(2, 30)(m_rand);
-	CardList cut_deck(m_deck.begin() + cut, m_deck.end());
-	cut_deck.push_back(m_deck.begin(), m_deck.begin() + cut);
-	m_deck = move(cut_deck);
+	m_contract = Contract{{0, Card::HEARTS}, m_round_starter - 1};
+
+	// shuffle a deck
+	CardSet cards(true);
+	CardList deck(cards.begin(), cards.end());
+	shuffle(deck.begin(), deck.end(), m_rand);
 
 	// deal the cards
 	array<CardSet, 4> hands;
 	for (auto&& n_card: {3, 2, 3}) {
 		for (auto&& player: view::iota(0, 4)) {
 			for (int card_id = 0; card_id < n_card; ++card_id) {
-				hands[(m_round_starter + player).id()].insert(m_deck.back());
-				m_deck.pop_back();
+				hands[(m_round_starter + player).id()].insert(deck.back());
+				deck.pop_back();
 			}
 		}
 	}
@@ -65,14 +59,8 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 
 		if (m_contract.value > 0) {
 			m_tricks = play_round(m_contract, m_round_starter, m_hands, m_game_score);
-			m_deck.assign(m_tricks[0].begin(), m_tricks[0].end());
-			m_deck.push_back(m_tricks[1].begin(), m_tricks[1].end());
-		} else {
-			m_deck.clear();
-			for (auto&& pid: view::iota(0, 4)) {
-				m_deck.push_back(m_hands[pid].begin(), m_hands[pid].end());
-			}
 		}
+		
 		// next round starter
 		++m_round_starter;
 
@@ -92,7 +80,8 @@ void Game<P>::run_auctions()
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_auctions_started(m_game_score, m_hands[pid], m_round_starter);
 
-	for (PlayerId player = m_round_starter; player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
+	for (PlayerId player = m_round_starter;
+			player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
 			++player) {
 
 		for (auto&& p: m_players)

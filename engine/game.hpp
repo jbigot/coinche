@@ -15,6 +15,12 @@ protected:
 public:
 	GameEngine(): m_rand(std::mt19937(std::random_device()())) {}
 
+	void setup_game(int max_score, int max_rounds);
+
+	inline void setup_round();
+
+	inline void deal();
+
 };
 
 template <typename P = DynamicPlayer>
@@ -26,12 +32,6 @@ public:
 	P& player(PlayerId id) { return m_players[id.id()]; }
 
 	const P& player(PlayerId id) const { return m_players[id.id()]; }
-
-	void setup_game(int max_score, int max_rounds);
-
-	void setup_round();
-
-	void deal();
 
 	std::array<int, 2> play_game(int max_score = 1500, int max_rounds = -1);
 

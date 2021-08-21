@@ -34,7 +34,7 @@ protected:
 
 	std::array<int, 2> m_game_score = {0, 0};
 
-    CardList m_deck;
+//    CardList m_deck;
     
 	int m_rounds_played = 0;
     
