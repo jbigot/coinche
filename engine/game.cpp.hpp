@@ -13,16 +13,11 @@ inline void GameEngine::setup_game()
 {
 	m_game_score = {0, 0};
 	m_rounds_played = 0;
-	m_round_starter = SOUTH;
+	m_round_starter = SOUTH - 1;
 }
 
 inline void GameEngine::setup_round()
 {
-	m_contract = Contract{{0, Card::HEARTS}, m_round_starter - 1};
-	m_tricks = {CardList(), CardList()};
-	m_round_points = {0, 0};
-	m_trick_starter = m_round_starter;
-
 	// deal the cards
 	CardSet cards(true);
 	CardList deck(cards.begin(), cards.end());
@@ -34,14 +29,44 @@ inline void GameEngine::setup_round()
 			deck.pop_back();
 		}
 	}
+	m_contract = Contract{{0, Card::HEARTS}, m_round_starter - 1};
+	m_round_points = {0, 0};
+	m_tricks = {CardList(), CardList()};
+	m_trick_starter = m_round_starter;
+
+	++m_round_starter;
+	++m_rounds_played;
 }
 
-inline void GameEngine::close_round()
+inline void GameEngine::close_trick()
 {
-	// next round starter
-	++m_round_starter;
+	CardLess card_cmp(m_contract.trump);
 
-	++m_rounds_played;
+	// detect the card winning the trick
+	int winning_card = 0;
+	for (int turn_id: view::iota(1, 4)) {
+		if (card_cmp(m_trick[winning_card], m_trick[turn_id])) {
+			winning_card = turn_id;
+		}
+	}
+	// the next trick starter is the one that won this one
+	m_trick_starter = m_trick_starter + winning_card;
+
+	// collect the trick
+	m_round_points[m_trick_starter.team().id()] +=
+			accumulate(m_trick.begin(), m_trick.end(), m_round_points[m_trick_starter.team().id()], [this](int s, Card c) {
+				if (c.suit() == m_contract.trump)
+					return s + c.value().trump_points();
+				else
+					return s + c.value().points();
+			});
+	m_tricks[m_trick_starter.team().id()].push_back(m_trick.begin(), m_trick.end());
+    m_trick.clear();
+
+	// 10 de der
+	if (m_hands[0].empty())
+		m_round_points[m_trick_starter.team().id()] += 10;
+
 }
 
 template <typename P>
@@ -63,8 +88,6 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 		if (m_contract.value > 0) {
 			play_round();
 		}
-
-		close_round();
 
 	} // end round
 
@@ -111,11 +134,6 @@ std::array<CardList, 2> Game<P>::play_round()
 
 		TrickInfo trick = play_trick();
 
-		// the next trick starter is the one that won this one
-		m_trick_starter = trick.winner;
-
-		m_tricks[trick.winner.team().id()].push_back(trick.cards.begin(), trick.cards.end());
-
 	} // end trick
 
 	Team winner = m_contract.taker.team() + 1;
@@ -138,40 +156,21 @@ TrickInfo Game<P>::play_trick()
 	for (auto&& p: m_players)
 		p.on_trick_started(m_round_points, m_trick_starter);
 
-	CardLess card_cmp(m_contract.trump);
 
 	// play all turns
-	PlayerId winner = m_trick_starter;
-	CardList trick;
+	m_trick.clear();
 	for (int turn_id: view::iota(0, 4)) {
 		PlayerId player = m_trick_starter + turn_id;
 
-		play_turn(m_contract.trump, m_hands, trick, player);
-
-		// detect the card winning the trick
-		if (card_cmp(trick[(winner.id() - m_trick_starter.id() + 4) % 4], trick[turn_id])) {
-			winner = player;
-		}
-
+		play_turn(m_contract.trump, m_hands, m_trick, player);
 	} // turn end
 
-	// collect the trick
-	m_round_points[winner.team().id()] =
-			accumulate(trick.begin(), trick.end(), m_round_points[winner.team().id()], [this](int s, Card c) {
-				if (c.suit() == m_contract.trump)
-					return s + c.value().trump_points();
-				else
-					return s + c.value().points();
-			});
-
-	// 10 de der
-	if (m_hands[0].empty())
-		m_round_points[winner.team().id()] += 10;
+	close_trick();
 
 	for (auto&& p: m_players)
-		p.on_trick_played(trick, winner, m_round_points);
+		p.on_trick_played(m_trick, m_trick_starter, m_round_points);
 
-	return {trick, winner};
+	return {m_trick, m_trick_starter};
 }
 
 template <typename P>

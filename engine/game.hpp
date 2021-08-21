@@ -21,9 +21,7 @@ public:
      */
 	inline void setup_round();
 
-    /** Closes a round
-     */
-	inline void close_round();
+	inline void close_trick();
 
 };
 
