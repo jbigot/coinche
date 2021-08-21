@@ -61,7 +61,7 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 
 		setup_round();
 
-		run_auctions(m_round_starter, m_hands, m_game_score);
+		run_auctions();
 
 		if (m_contract.value > 0) {
 			m_tricks = play_round(m_contract, m_round_starter, m_hands, m_game_score);
@@ -87,12 +87,12 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 }
 
 template <typename P>
-Contract Game<P>::run_auctions(PlayerId starter, array<CardSet, 4> hands, array<int, 2> score)
+void Game<P>::run_auctions()
 {
 	for (auto&& pid: view::iota(0, 4))
-		m_players[pid].on_auctions_started(score, hands[pid], starter);
+		m_players[pid].on_auctions_started(m_game_score, m_hands[pid], m_round_starter);
 
-	for (PlayerId player = starter; player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
+	for (PlayerId player = m_round_starter; player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
 			++player) {
 
 		for (auto&& p: m_players)
@@ -110,8 +110,6 @@ Contract Game<P>::run_auctions(PlayerId starter, array<CardSet, 4> hands, array<
 
 	for (auto&& p: m_players)
 		p.on_auctions_done(m_contract);
-
-	return m_contract;
 }
 
 

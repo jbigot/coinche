@@ -35,7 +35,7 @@ public:
 	 * \param game_score the score of each of the 2 teams
 	 * \returns the selected contract
 	 */
-	Contract run_auctions(PlayerId starter, std::array<CardSet, 4> hands, std::array<int, 2> score);
+	void run_auctions();
 
 	/** Let one player make a bid
 	 * \param starter the player whose turn it is to bid
