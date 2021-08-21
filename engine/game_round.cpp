@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <numeric>
 
 #include "range.hpp"
@@ -81,12 +82,12 @@ int count_points(CardList trick, Suit trump)
 
 GameRound::GameRound(
 		Contract contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick, array<int, 2> points)
-		: m_contract{contract}
+		: m_hands{hands}
+		, m_contract{contract}
+		, m_round_points{points}
 		, m_trick_starter{trick_starter}
-		, m_hands{hands}
 		, m_trick{trick}
 		, m_playable{playable_set(hands[(trick_starter).id()], trick, contract.trump)}
-		, m_points{points}
 {}
 
 GameRound& GameRound::play_turn(Card play)
@@ -113,11 +114,11 @@ void GameRound::close_trick()
 	m_trick_starter = m_trick_starter + winning_card(m_trick, m_contract.trump);
 
 	// collect the trick
-	m_points[m_trick_starter.team().id()] += count_points(m_trick, m_contract.trump);
+	m_round_points[m_trick_starter.team().id()] += count_points(m_trick, m_contract.trump);
 	m_trick.clear();
 
 	if (m_hands[0].empty()) {
 		// 10 de der
-		m_points[m_trick_starter.team().id()] += 10;
+		m_round_points[m_trick_starter.team().id()] += 10;
 	}
 }

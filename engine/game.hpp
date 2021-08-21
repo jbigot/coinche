@@ -8,7 +8,7 @@
 #include "game_round.hpp"
 
 template <typename P = DynamicPlayer>
-class Game
+class Game: GameRound
 {
 	std::mt19937 m_rand;
 
@@ -21,6 +21,12 @@ public:
 
 	const P& player(PlayerId id) const { return m_players[id.id()]; }
 
+	void setup_game(int max_score, int max_rounds);
+	
+    void setup_round();
+	
+    void deal();
+    
 	std::array<int, 2> play_game(int max_score = 1500, int max_rounds = -1);
 
 	/** Run a round of auctions to select the contract

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <random>
+
 #include "game_info.hpp"
 
 /** Computes the subset of card that can legally be played in a hand
@@ -25,21 +27,38 @@ int count_points(CardList trick, Suit trump);
 
 class GameRound
 {
-	Contract m_contract;
+protected:
+	int m_max_score;
 
-	PlayerId m_trick_starter;
+	int m_max_rounds;
+
+	std::array<int, 2> m_game_score = {0, 0};
+
+    CardList m_deck;
+    
+	int m_rounds_played = 0;
+    
+	PlayerId m_round_starter;
 
 	std::array<CardSet, 4> m_hands;
 
+	Contract m_contract;
+
+	std::array<int, 2> m_round_points;
+
+    std::array<CardList, 2> m_tricks;
+    
+	PlayerId m_trick_starter;
+
 	CardList m_trick;
+
+	PlayerId m_player;
 
 	CardSet m_playable;
 
-	std::array<int, 2> m_points;
-
 public:
 	GameRound() = default;
-	
+
 	GameRound(Contract contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick = CardList(),
 			std::array<int, 2> points = {0, 0});
 
@@ -55,19 +74,39 @@ public:
 
 	CardSet playable() const { return m_playable; }
 
-	const std::array<int, 2>& points() const { return m_points; }
+	const std::array<int, 2>& points() const { return m_round_points; }
 
 	bool finished() const { return playable().empty(); }
 
-	GameRound& hands(std::array<CardSet, 4> hands) { m_hands=hands; return *this; }
+	GameRound& hands(std::array<CardSet, 4> hands)
+	{
+		m_hands = hands;
+		return *this;
+	}
 
-	GameRound& contract(Contract contract) { m_contract=contract; return *this; }
+	GameRound& contract(Contract contract)
+	{
+		m_contract = contract;
+		return *this;
+	}
 
-	GameRound& trick(CardList trick) { m_trick=trick; return *this; }
+	GameRound& trick(CardList trick)
+	{
+		m_trick = trick;
+		return *this;
+	}
 
-	GameRound& hand_starter(PlayerId trick_starter) { m_trick_starter=trick_starter; return *this; }
+	GameRound& hand_starter(PlayerId trick_starter)
+	{
+		m_trick_starter = trick_starter;
+		return *this;
+	}
 
-	GameRound& points(std::array<int, 2> points) { m_points=points; return *this; }
+	GameRound& points(std::array<int, 2> points)
+	{
+		m_round_points = points;
+		return *this;
+	}
 
 	GameRound& play_turn(Card play);
 
@@ -76,3 +115,5 @@ private:
 
 	void close_trick();
 };
+
+;
