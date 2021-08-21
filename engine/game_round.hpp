@@ -31,7 +31,7 @@ protected:
 	std::array<int, 2> m_game_score = {0, 0};
 
 	int m_rounds_played = 0;
-    
+
 	PlayerId m_round_starter;
 
 	std::array<CardSet, 4> m_hands;
@@ -40,8 +40,8 @@ protected:
 
 	std::array<int, 2> m_round_points;
 
-    std::array<CardList, 2> m_tricks;
-    
+	std::array<CardList, 2> m_tricks;
+
 	PlayerId m_trick_starter;
 
 	CardList m_trick;

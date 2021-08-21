@@ -38,9 +38,29 @@ inline void GameEngine::setup_round()
 	++m_rounds_played;
 }
 
+inline void GameEngine::do_bid(Bid bid)
+{
+	if (bid.value > m_contract.value) {
+		static_cast<Bid&>(m_contract) = bid;
+		m_contract.taker = m_player;
+	}
+}
+
 inline void GameEngine::setup_trick()
 {
 	m_trick.clear();
+	m_player = m_trick_starter;
+}
+
+inline void GameEngine::do_play(Card played)
+{
+	m_trick.push_back(played);
+	m_hands[m_player.id()].erase(played);
+}
+
+inline void GameEngine::close_turn()
+{
+	++m_player;
 }
 
 inline void GameEngine::close_trick()
@@ -76,7 +96,7 @@ inline void GameEngine::close_trick()
 }
 
 template <typename P>
-std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
+inline std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 {
 	setup_game();
 
@@ -104,24 +124,19 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 }
 
 template <typename P>
-void Game<P>::run_auctions()
+inline void Game<P>::run_auctions()
 {
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_auctions_started(m_game_score, m_hands[pid], m_round_starter);
 
-	for (PlayerId player = m_round_starter;
-			player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
-			++player) {
+	for (m_player = m_round_starter; m_player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
+			++m_player) {
 
 		for (auto&& p: m_players)
-			p.on_bid_started(m_contract, player);
+			p.on_bid_started(m_contract, m_player);
 
-		Bid bid = m_players[player.id()].do_bid(m_contract);
-
-		if (bid.value > m_contract.value) {
-			static_cast<Bid&>(m_contract) = bid;
-			m_contract.taker = player;
-		}
+		Bid bid = m_players[m_player.id()].do_bid(m_contract);
+		do_bid(bid);
 
 		for (auto&& p: m_players)
 			p.on_bid_done(bid, m_contract);
@@ -132,15 +147,14 @@ void Game<P>::run_auctions()
 }
 
 template <class P>
-void Game<P>::play_round()
+inline void Game<P>::play_round()
 {
 	// play all tricks
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning
 
 		play_trick();
-
-	} // end trick
+	}
 
 	Team winner = m_contract.taker.team() + 1;
 	if (m_round_points[m_contract.taker.team().id()] >= Bid::VALUES[m_contract.value]) {
@@ -155,16 +169,17 @@ void Game<P>::play_round()
 }
 
 template <typename P>
-void Game<P>::play_trick()
+inline void Game<P>::play_trick()
 {
+	setup_trick();
+
 	for (auto&& p: m_players)
 		p.on_trick_started(m_round_points, m_trick_starter);
 
-	setup_trick();
-
 	// play all turns
-	for (int turn_id: view::iota(0, 4)) {
-		play_turn(m_contract.trump, m_hands, m_trick, m_trick_starter + turn_id);
+	for (int _: view::iota(0, 4)) {
+		(void)_;
+		play_turn();
 	}
 
 	close_trick();
@@ -174,24 +189,22 @@ void Game<P>::play_trick()
 }
 
 template <typename P>
-Card Game<P>::play_turn(const Suit, array<CardSet, 4>&, CardList& , const PlayerId player)
+inline void Game<P>::play_turn()
 {
 	array<int, 4> hands_size{m_hands[0].size(), m_hands[1].size(), m_hands[2].size(), m_hands[3].size()};
 	for (auto&& pid: view::iota(0, 4))
-		m_players[pid].on_turn_started(m_hands[pid], hands_size, m_trick, player);
+		m_players[pid].on_turn_started(m_hands[pid], hands_size, m_trick, m_player);
 
-	CardSet playable = playable_set(m_hands[player.id()], m_trick, m_contract.trump);
+	CardSet playable = playable_set(m_hands[m_player.id()], m_trick, m_contract.trump);
 
-	m_players[player.id()].on_your_turn_started(m_hands[player.id()], hands_size, m_trick, playable);
-    
-	Card played = m_players[player.id()].play_turn(m_hands[player.id()], hands_size, m_trick, playable);
+	m_players[m_player.id()].on_your_turn_started(m_hands[m_player.id()], hands_size, m_trick, playable);
 
-	m_trick.push_back(played);
-	m_hands[player.id()].erase(played);
-	--hands_size[player.id()];
+	Card played = m_players[m_player.id()].play_turn(m_hands[m_player.id()], hands_size, m_trick, playable);
+	do_play(played);
 
+	close_turn();
+
+	--hands_size[m_player.id()];
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_played(m_hands[pid], hands_size, m_trick);
-
-	return played;
 }

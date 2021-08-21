@@ -21,9 +21,16 @@ public:
      */
 	inline void setup_round();
 
+	inline void do_bid(Bid);
+    
 	inline void setup_trick();
 
+	inline void close_turn();
+
+	inline void do_play(Card played );
+    
 	inline void close_trick();
+
 
 };
 
@@ -43,30 +50,19 @@ public:
 
 	/** Run a round of auctions to select the contract
 	 */
-	void run_auctions();
-
-	/** Let one player make a bid
-	 * \param starter the player whose turn it is to bid
-	 * \returns the proposed contract
-	 */
-	Bid run_bid(PlayerId);
+	inline void run_auctions();
 
 	/** Plays a full round (all cards)
 	 */
-	void play_round();
+	inline void play_round();
 
 	/** Plays a trick (one card for each player)
 	 */
-	void play_trick();
+	inline void play_trick();
 
 	/** Plays a trick (one card for one player)
-	 * \param trump the current trump suit
-	 * \param hands the hands of each of the 4 players
-	 * \param trick the cards already played in the trick
-	 * \param player the player whose turn it is to play
-	 * \returns the played card
 	 */
-	Card play_turn(const Suit trump, std::array<CardSet, 4>& hands, CardList& trick, const PlayerId player);
+	inline void play_turn();
 };
 
 extern template class Game<DynamicPlayer>;
