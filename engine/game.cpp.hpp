@@ -38,6 +38,11 @@ inline void GameEngine::setup_round()
 	++m_rounds_played;
 }
 
+inline void GameEngine::setup_trick()
+{
+	m_trick.clear();
+}
+
 inline void GameEngine::close_trick()
 {
 	CardLess card_cmp(m_contract.trump);
@@ -53,20 +58,21 @@ inline void GameEngine::close_trick()
 	m_trick_starter = m_trick_starter + winning_card;
 
 	// collect the trick
-	m_round_points[m_trick_starter.team().id()] +=
-			accumulate(m_trick.begin(), m_trick.end(), m_round_points[m_trick_starter.team().id()], [this](int s, Card c) {
+	m_round_points[m_trick_starter.team().id()] += accumulate(m_trick.begin(),
+			m_trick.end(),
+			m_round_points[m_trick_starter.team().id()],
+			[this](int s, Card c) {
 				if (c.suit() == m_contract.trump)
 					return s + c.value().trump_points();
 				else
 					return s + c.value().points();
 			});
 	m_tricks[m_trick_starter.team().id()].push_back(m_trick.begin(), m_trick.end());
-    m_trick.clear();
+	m_trick.clear();
 
 	// 10 de der
 	if (m_hands[0].empty())
 		m_round_points[m_trick_starter.team().id()] += 10;
-
 }
 
 template <typename P>
@@ -126,13 +132,13 @@ void Game<P>::run_auctions()
 }
 
 template <class P>
-std::array<CardList, 2> Game<P>::play_round()
+void Game<P>::play_round()
 {
 	// play all tricks
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning
 
-		TrickInfo trick = play_trick();
+		play_trick();
 
 	} // end trick
 
@@ -146,51 +152,46 @@ std::array<CardList, 2> Game<P>::play_round()
 
 	for (auto&& p: m_players)
 		p.on_round_played(m_tricks, m_round_points, winner, m_game_score);
-
-	return m_tricks;
 }
 
 template <typename P>
-TrickInfo Game<P>::play_trick()
+void Game<P>::play_trick()
 {
 	for (auto&& p: m_players)
 		p.on_trick_started(m_round_points, m_trick_starter);
 
+	setup_trick();
 
 	// play all turns
-	m_trick.clear();
 	for (int turn_id: view::iota(0, 4)) {
-		PlayerId player = m_trick_starter + turn_id;
-
-		play_turn(m_contract.trump, m_hands, m_trick, player);
-	} // turn end
+		play_turn(m_contract.trump, m_hands, m_trick, m_trick_starter + turn_id);
+	}
 
 	close_trick();
 
 	for (auto&& p: m_players)
 		p.on_trick_played(m_trick, m_trick_starter, m_round_points);
-
-	return {m_trick, m_trick_starter};
 }
 
 template <typename P>
-Card Game<P>::play_turn(const Suit trump, array<CardSet, 4>& hands, CardList& trick, const PlayerId player)
+Card Game<P>::play_turn(const Suit, array<CardSet, 4>&, CardList& , const PlayerId player)
 {
-	array<int, 4> hands_size{hands[0].size(), hands[1].size(), hands[2].size(), hands[3].size()};
+	array<int, 4> hands_size{m_hands[0].size(), m_hands[1].size(), m_hands[2].size(), m_hands[3].size()};
 	for (auto&& pid: view::iota(0, 4))
-		m_players[pid].on_turn_started(hands[pid], hands_size, trick, player);
+		m_players[pid].on_turn_started(m_hands[pid], hands_size, m_trick, player);
 
-	CardSet playable = playable_set(hands[player.id()], trick, trump);
+	CardSet playable = playable_set(m_hands[player.id()], m_trick, m_contract.trump);
 
-	m_players[player.id()].on_your_turn_started(hands[player.id()], hands_size, trick, playable);
-	Card played = m_players[player.id()].play_turn(hands[player.id()], hands_size, trick, playable);
+	m_players[player.id()].on_your_turn_started(m_hands[player.id()], hands_size, m_trick, playable);
+    
+	Card played = m_players[player.id()].play_turn(m_hands[player.id()], hands_size, m_trick, playable);
 
-	trick.push_back(played);
-	hands[player.id()].erase(played);
+	m_trick.push_back(played);
+	m_hands[player.id()].erase(played);
 	--hands_size[player.id()];
 
 	for (auto&& pid: view::iota(0, 4))
-		m_players[pid].on_turn_played(hands[pid], hands_size, trick);
+		m_players[pid].on_turn_played(m_hands[pid], hands_size, m_trick);
 
 	return played;
 }

@@ -21,6 +21,8 @@ public:
      */
 	inline void setup_round();
 
+	inline void setup_trick();
+
 	inline void close_trick();
 
 };
@@ -51,11 +53,11 @@ public:
 
 	/** Plays a full round (all cards)
 	 */
-	std::array<CardList, 2> play_round();
+	void play_round();
 
 	/** Plays a trick (one card for each player)
 	 */
-	inline TrickInfo play_trick();
+	void play_trick();
 
 	/** Plays a trick (one card for one player)
 	 * \param trump the current trump suit
