@@ -28,10 +28,6 @@ int count_points(CardList trick, Suit trump);
 class GameRound
 {
 protected:
-	int m_max_score;
-
-	int m_max_rounds;
-
 	std::array<int, 2> m_game_score = {0, 0};
 
 //    CardList m_deck;

@@ -48,9 +48,6 @@ inline void GameEngine::close_round()
 template <typename P>
 std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 {
-	m_max_score = max_score;
-	m_max_rounds = max_rounds;
-
 	setup_game();
 
 	for (auto&& p: m_players)

@@ -33,13 +33,11 @@ public:
 
 	const P& player(PlayerId id) const { return m_players[id.id()]; }
 
+	/** Run a full game, until either max_score is reached or max_rounds are played
+	 */
 	std::array<int, 2> play_game(int max_score = 1500, int max_rounds = -1);
 
 	/** Run a round of auctions to select the contract
-	 * \param starter the player starting the first hand of the round
-	 * \param hands the hands of each of the 4 players
-	 * \param game_score the score of each of the 2 teams
-	 * \returns the selected contract
 	 */
 	void run_auctions();
 
