@@ -9,15 +9,11 @@
 
 using namespace std;
 
-inline void GameEngine::setup_game(int max_score, int max_rounds)
+inline void GameEngine::setup_game()
 {
-	m_max_score = max_score;
-	m_max_rounds = max_rounds;
-
 	m_game_score = {0, 0};
 	m_rounds_played = 0;
 	m_round_starter = SOUTH;
-
 }
 
 inline void GameEngine::setup_round()
@@ -41,10 +37,21 @@ inline void GameEngine::setup_round()
 	}
 }
 
+inline void GameEngine::close_round()
+{
+	// next round starter
+	++m_round_starter;
+
+	++m_rounds_played;
+}
+
 template <typename P>
 std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 {
-	setup_game(max_score, max_rounds);
+	m_max_score = max_score;
+	m_max_rounds = max_rounds;
+
+	setup_game();
 
 	for (auto&& p: m_players)
 		p.on_game_started();
@@ -58,13 +65,10 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 		run_auctions();
 
 		if (m_contract.value > 0) {
-			m_tricks = play_round(m_contract, m_round_starter, m_hands, m_game_score);
+			play_round(m_contract, m_round_starter, m_hands, m_game_score);
 		}
-		
-		// next round starter
-		++m_round_starter;
 
-		++m_rounds_played;
+		close_round();
 
 	} // end round
 
@@ -88,6 +92,7 @@ void Game<P>::run_auctions()
 			p.on_bid_started(m_contract, player);
 
 		Bid bid = m_players[player.id()].do_bid(m_contract);
+
 		if (bid.value > m_contract.value) {
 			static_cast<Bid&>(m_contract) = bid;
 			m_contract.taker = player;
@@ -103,44 +108,43 @@ void Game<P>::run_auctions()
 
 
 template <typename P>
-array<CardList, 2> Game<P>::play_round(Contract auction, PlayerId starter, array<CardSet, 4> hands,
-		array<int, 2>& game_score)
+array<CardList, 2> Game<P>::play_round(Contract, PlayerId, array<CardSet, 4>, array<int, 2>&)
 {
 	// play all tricks
-	array<CardList, 2> tricks;
-	array<int, 2> round_score = {0, 0};
-	PlayerId trick_starter = starter;
+	m_tricks = {CardList(), CardList()};
+	m_round_points = {0, 0};
+	PlayerId trick_starter = m_round_starter;
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning
 
-		TrickInfo trick = play_trick(auction, hands, trick_starter, round_score);
+		TrickInfo trick = play_trick(m_contract, m_hands, trick_starter, m_round_points);
 
 		// the next trick starter is the one that won this one
 		trick_starter = trick.winner;
 
-		tricks[trick.winner.team().id()].push_back(trick.cards.begin(), trick.cards.end());
+		m_tricks[trick.winner.team().id()].push_back(trick.cards.begin(), trick.cards.end());
 
 	} // end trick
 
-	Team winner = auction.taker.team() + 1;
-	if (round_score[auction.taker.team().id()] >= Bid::VALUES[auction.value]) {
-		winner = auction.taker.team();
+	Team winner = m_contract.taker.team() + 1;
+	if (m_round_points[m_contract.taker.team().id()] >= Bid::VALUES[m_contract.value]) {
+		winner = m_contract.taker.team();
 	}
 
 	// increase the score of the team that won its bid
-	game_score[winner.id()] += Bid::VALUES[auction.value];
+	m_game_score[winner.id()] += Bid::VALUES[m_contract.value];
 
 	for (auto&& p: m_players)
-		p.on_round_played(tricks, round_score, winner, game_score);
+		p.on_round_played(m_tricks, m_round_points, winner, m_game_score);
 
-	return tricks;
+	return m_tricks;
 }
 
 template <typename P>
-TrickInfo Game<P>::play_trick(Contract auction, array<CardSet, 4>& hands, PlayerId starter, array<int, 2>& round_score)
+TrickInfo Game<P>::play_trick(Contract auction, array<CardSet, 4>& hands, PlayerId starter, array<int, 2>&)
 {
 	for (auto&& p: m_players)
-		p.on_trick_started(round_score, starter);
+		p.on_trick_started(m_round_points, starter);
 
 	CardLess card_cmp(auction.trump);
 
@@ -160,8 +164,8 @@ TrickInfo Game<P>::play_trick(Contract auction, array<CardSet, 4>& hands, Player
 	} // turn end
 
 	// collect the trick
-	round_score[winner.team().id()] =
-			accumulate(trick.begin(), trick.end(), round_score[winner.team().id()], [auction](int s, Card c) {
+	m_round_points[winner.team().id()] =
+			accumulate(trick.begin(), trick.end(), m_round_points[winner.team().id()], [auction](int s, Card c) {
 				if (c.suit() == auction.trump)
 					return s + c.value().trump_points();
 				else
@@ -170,10 +174,10 @@ TrickInfo Game<P>::play_trick(Contract auction, array<CardSet, 4>& hands, Player
 
 	// 10 de der
 	if (hands[0].empty())
-		round_score[winner.team().id()] += 10;
+		m_round_points[winner.team().id()] += 10;
 
 	for (auto&& p: m_players)
-		p.on_trick_played(trick, winner, round_score);
+		p.on_trick_played(trick, winner, m_round_points);
 
 	return {trick, winner};
 }

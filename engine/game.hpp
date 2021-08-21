@@ -15,11 +15,11 @@ protected:
 public:
 	GameEngine(): m_rand(std::mt19937(std::random_device()())) {}
 
-	void setup_game(int max_score, int max_rounds);
+	inline void setup_game();
 
 	inline void setup_round();
 
-	inline void deal();
+	inline void close_round();
 
 };
 
