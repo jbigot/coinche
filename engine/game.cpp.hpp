@@ -109,7 +109,7 @@ std::array<CardList, 2> Game<P>::play_round()
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning
 
-		TrickInfo trick = play_trick(m_contract, m_hands, m_trick_starter, m_round_points);
+		TrickInfo trick = play_trick();
 
 		// the next trick starter is the one that won this one
 		m_trick_starter = trick.winner;
@@ -133,7 +133,7 @@ std::array<CardList, 2> Game<P>::play_round()
 }
 
 template <typename P>
-TrickInfo Game<P>::play_trick(Contract, array<CardSet, 4>&, PlayerId, array<int, 2>&)
+TrickInfo Game<P>::play_trick()
 {
 	for (auto&& p: m_players)
 		p.on_trick_started(m_round_points, m_trick_starter);

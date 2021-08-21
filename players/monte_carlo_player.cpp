@@ -6,7 +6,7 @@
 
 using namespace std;
 using namespace std::chrono;
-
+/* TODO
 Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, CardSet playable)
 {
 	const std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
@@ -24,6 +24,7 @@ Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, Ca
 		for (auto _: view::iota(0, runs_batch_size)) {
 			auto play_id = 0;
 			for (auto played: playable) {
+                static_cast<GameRound&>(m_test_game) = m_state;
 				auto hands = m_state.hands();
 				auto trick = real_trick;
 				auto player = m_id;
@@ -94,3 +95,4 @@ Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, Ca
 	}
 	return *selected;
 }
+*/

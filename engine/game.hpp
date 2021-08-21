@@ -28,7 +28,7 @@ public:
 };
 
 template <typename P = DynamicPlayer>
-class Game: GameEngine
+class Game: public GameEngine
 {
 	std::array<P, 4> m_players = {SOUTH, EAST, NORTH, WEST};
 
@@ -56,14 +56,8 @@ public:
 	std::array<CardList, 2> play_round();
 
 	/** Plays a trick (one card for each player)
-	 * \param auction the auction selected during the bidding phase
-	 * \param hands the hands of each of the 4 players
-	 * \param starter the player whose turn it is to play
-	 * \param round_score the score of each of the 2 teams up to now in the round
-	 * \returns the played cards and trick winner
 	 */
-	inline TrickInfo play_trick(Contract auction, std::array<CardSet, 4>& hands, PlayerId starter,
-			std::array<int, 2>& round_score);
+	inline TrickInfo play_trick();
 
 	/** Plays a trick (one card for one player)
 	 * \param trump the current trump suit
