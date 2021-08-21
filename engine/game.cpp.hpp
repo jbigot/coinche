@@ -19,20 +19,19 @@ inline void GameEngine::setup_game()
 inline void GameEngine::setup_round()
 {
 	m_contract = Contract{{0, Card::HEARTS}, m_round_starter - 1};
+	m_tricks = {CardList(), CardList()};
+	m_round_points = {0, 0};
+	m_trick_starter = m_round_starter;
 
-	// shuffle a deck
+	// deal the cards
 	CardSet cards(true);
 	CardList deck(cards.begin(), cards.end());
 	shuffle(deck.begin(), deck.end(), m_rand);
-
-	// deal the cards
-	array<CardSet, 4> hands;
-	for (auto&& n_card: {3, 2, 3}) {
-		for (auto&& player: view::iota(0, 4)) {
-			for (int card_id = 0; card_id < n_card; ++card_id) {
-				hands[(m_round_starter + player).id()].insert(deck.back());
-				deck.pop_back();
-			}
+	for (auto&& player: view::iota(0, 4)) {
+		m_hands[player].clear();
+		for (int card_id = 0; card_id < 8; ++card_id) {
+			m_hands[player].insert(deck.back());
+			deck.pop_back();
 		}
 	}
 }
@@ -62,7 +61,7 @@ std::array<int, 2> Game<P>::play_game(int max_score, int max_rounds)
 		run_auctions();
 
 		if (m_contract.value > 0) {
-			play_round(m_contract, m_round_starter, m_hands, m_game_score);
+			play_round();
 		}
 
 		close_round();
@@ -103,21 +102,17 @@ void Game<P>::run_auctions()
 		p.on_auctions_done(m_contract);
 }
 
-
-template <typename P>
-array<CardList, 2> Game<P>::play_round(Contract, PlayerId, array<CardSet, 4>, array<int, 2>&)
+template <class P>
+std::array<CardList, 2> Game<P>::play_round()
 {
 	// play all tricks
-	m_tricks = {CardList(), CardList()};
-	m_round_points = {0, 0};
-	PlayerId trick_starter = m_round_starter;
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning
 
-		TrickInfo trick = play_trick(m_contract, m_hands, trick_starter, m_round_points);
+		TrickInfo trick = play_trick(m_contract, m_hands, m_trick_starter, m_round_points);
 
 		// the next trick starter is the one that won this one
-		trick_starter = trick.winner;
+		m_trick_starter = trick.winner;
 
 		m_tricks[trick.winner.team().id()].push_back(trick.cards.begin(), trick.cards.end());
 
@@ -138,23 +133,23 @@ array<CardList, 2> Game<P>::play_round(Contract, PlayerId, array<CardSet, 4>, ar
 }
 
 template <typename P>
-TrickInfo Game<P>::play_trick(Contract auction, array<CardSet, 4>& hands, PlayerId starter, array<int, 2>&)
+TrickInfo Game<P>::play_trick(Contract, array<CardSet, 4>&, PlayerId, array<int, 2>&)
 {
 	for (auto&& p: m_players)
-		p.on_trick_started(m_round_points, starter);
+		p.on_trick_started(m_round_points, m_trick_starter);
 
-	CardLess card_cmp(auction.trump);
+	CardLess card_cmp(m_contract.trump);
 
 	// play all turns
-	PlayerId winner = starter;
+	PlayerId winner = m_trick_starter;
 	CardList trick;
 	for (int turn_id: view::iota(0, 4)) {
-		PlayerId player = starter + turn_id;
+		PlayerId player = m_trick_starter + turn_id;
 
-		play_turn(auction.trump, hands, trick, player);
+		play_turn(m_contract.trump, m_hands, trick, player);
 
 		// detect the card winning the trick
-		if (card_cmp(trick[(winner.id() - starter.id() + 4) % 4], trick[turn_id])) {
+		if (card_cmp(trick[(winner.id() - m_trick_starter.id() + 4) % 4], trick[turn_id])) {
 			winner = player;
 		}
 
@@ -162,15 +157,15 @@ TrickInfo Game<P>::play_trick(Contract auction, array<CardSet, 4>& hands, Player
 
 	// collect the trick
 	m_round_points[winner.team().id()] =
-			accumulate(trick.begin(), trick.end(), m_round_points[winner.team().id()], [auction](int s, Card c) {
-				if (c.suit() == auction.trump)
+			accumulate(trick.begin(), trick.end(), m_round_points[winner.team().id()], [this](int s, Card c) {
+				if (c.suit() == m_contract.trump)
 					return s + c.value().trump_points();
 				else
 					return s + c.value().points();
 			});
 
 	// 10 de der
-	if (hands[0].empty())
+	if (m_hands[0].empty())
 		m_round_points[winner.team().id()] += 10;
 
 	for (auto&& p: m_players)

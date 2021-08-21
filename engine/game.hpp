@@ -17,8 +17,12 @@ public:
 
 	inline void setup_game();
 
+    /** Sets a round up, mostly deals the cards
+     */
 	inline void setup_round();
 
+    /** Closes a round
+     */
 	inline void close_round();
 
 };
@@ -48,14 +52,8 @@ public:
 	Bid run_bid(PlayerId);
 
 	/** Plays a full round (all cards)
-	 * \param auction the auction selected during the bidding phase
-	 * \param starter the player starting the first hand of the round
-	 * \param hands the hands of each of the 4 players
-	 * \param game_score the score of each of the 2 teams
-	 * \returns the cards collected by each of the 2 teams
 	 */
-	std::array<CardList, 2> play_round(Contract auction, PlayerId starter, std::array<CardSet, 4> hands,
-			std::array<int, 2>& game_score);
+	std::array<CardList, 2> play_round();
 
 	/** Plays a trick (one card for each player)
 	 * \param auction the auction selected during the bidding phase
