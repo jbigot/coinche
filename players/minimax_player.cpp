@@ -21,7 +21,7 @@ MinimaxPlayer::PlayResult MinimaxPlayer::evaluate(const GameRound& game, int dep
 	if ( depth == 0 ) {
 		return best_result;
 	}
-	auto team_id = (game.hand_starter() + game.trick().size()).team().id();
+	auto team_id = (game.trick_starter() + game.trick().size()).team().id();
 	if (range[team_id] + game.points()[(team_id+1)%2] >= 162) {
 		return best_result;
 	}

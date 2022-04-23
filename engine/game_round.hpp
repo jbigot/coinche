@@ -64,7 +64,7 @@ public:
 
 	const CardList& trick() const { return m_trick; }
 
-	PlayerId hand_starter() const { return m_trick_starter; }
+	PlayerId trick_starter() const { return m_trick_starter; }
 
 	CardSet playable() const { return m_playable; }
 

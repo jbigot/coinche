@@ -17,21 +17,19 @@ public:
 
 	inline void setup_game();
 
-    /** Sets a round up, mostly deals the cards
-     */
+	/** Sets a round up, mostly deals the cards
+	 */
 	inline void setup_round();
 
 	inline void do_bid(Bid);
-    
+
 	inline void setup_trick();
 
 	inline void close_turn();
 
-	inline void do_play(Card played );
-    
+	inline void do_play(Card played);
+
 	inline void close_trick();
-
-
 };
 
 template <typename P = DynamicPlayer>
@@ -60,7 +58,7 @@ public:
 	 */
 	inline void play_trick();
 
-	/** Plays a trick (one card for one player)
+	/** Plays a turn (one card for one player)
 	 */
 	inline void play_turn();
 };

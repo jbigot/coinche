@@ -6,7 +6,7 @@
 
 using namespace std;
 using namespace std::chrono;
-/* TODO
+
 Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, CardSet playable)
 {
 	const std::chrono::steady_clock::time_point start_time = std::chrono::steady_clock::now();
@@ -19,12 +19,12 @@ Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, Ca
 		if (nb_runs > 0) {
 			const auto current_duration = duration_cast<duration<double>>(steady_clock::now() - start_time).count();
 			const auto run_per_sec = nb_runs / current_duration;
-			runs_batch_size = ((max_duration-current_duration)*run_per_sec)*.95+1;
+			runs_batch_size = ((max_duration - current_duration) * run_per_sec) * .95 + 1;
 		}
 		for (auto _: view::iota(0, runs_batch_size)) {
 			auto play_id = 0;
 			for (auto played: playable) {
-                static_cast<GameRound&>(m_test_game) = m_state;
+				static_cast<GameRound&>(m_test_game) = m_state;
 				auto hands = m_state.hands();
 				auto trick = real_trick;
 				auto player = m_id;
@@ -37,7 +37,7 @@ Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, Ca
 
 				// finish the current trick
 				while (trick.size() < 4) {
-					m_test_game.play_turn(m_auction.trump, hands, trick, ++player);
+					m_test_game.play_turn();
 				}
 
 				// detect the card winning the trick (the next trick starter)
@@ -68,8 +68,9 @@ Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, Ca
 
 				// play all remaining tricks
 				while (hands[0].size()) {
+					m_test_game.play_trick();
 					// the next trick starter is the one that won this one
-					trick_starter = m_test_game.play_trick(m_auction, hands, trick_starter, round_score).winner;
+					trick_starter = m_test_game.trick_starter();
 				}
 
 				Team winning_team = m_auction.taker.team() + 1;
@@ -95,4 +96,4 @@ Card MonteCarloPlayer::play_turn(CardSet, array<int, 4>, CardList real_trick, Ca
 	}
 	return *selected;
 }
-*/
+

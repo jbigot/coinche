@@ -8,7 +8,7 @@ add_library(players STATIC
 		printing.cpp
 		random_player.cpp
 )
-target_compile_features(players PRIVATE cxx_std_17)
+target_compile_features(players PUBLIC cxx_std_20)
 set_target_properties(players PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(players PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/>)
 target_link_libraries(players coinche::engine)
