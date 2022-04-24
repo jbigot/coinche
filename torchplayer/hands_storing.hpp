@@ -2,28 +2,31 @@
 
 #include <torch/torch.h>
 
-#include "hand_sharing.hpp"
+#include "game_info.hpp"
+#include "random_player.hpp"
 
-class HandsStoring: public HandSharing
+class HandsStoring
+		: public RandomPlayer
+		, public OpenPlayerBase
 {
+	static constexpr int NB_ROUNDS = 32;
+    
+	static constexpr int NB_PLAYER_HANDS = PlayerId::ALL.size();
+    
+	static constexpr int MAX_CARDS_PLAYED = PlayerId::ALL.size() - 1;
+    
+	static constexpr int NB_CARDSETS = PlayerId::ALL.size() + MAX_CARDS_PLAYED + Team::ALL.size();
 
-	torch::Tensor& m_hand_batch;
+	/// a Tensor[NB_ROUNDS][NB_CARDS × NB_CARDSETS]
+	torch::Tensor m_hand_batch;
+
+	int m_turn_id;
 
 public:
-	HandsStoring(PlayerId);
+	HandsStoring(PlayerId id): RandomPlayer(id), OpenPlayerBase(id) {}
 
-	void on_auctions_started(std::array<int, 2>, CardSet, PlayerId);
+	void on_auctions_done(Contract);
 
-	void on_auctions_done(Auction);
-
-	void on_trick_started(std::array<int, 2>, PlayerId);
-	
-	void on_turn_started(CardSet, std::array<int, 4>, CardList, PlayerId);
-
-	void on_trick_played(CardList, PlayerId, std::array<int, 2>);
-
-	void on_round_played(std::array<CardList, 2>, std::array<int, 2>, Team, std::array<int, 2>);
-
-	void on_game_played(std::array<int, 2>);
+	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable);
+    
 };
-

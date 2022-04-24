@@ -5,6 +5,8 @@
 #include <game_round.hpp>
 #endif
 
+class GameRound;
+
 class Player
 {
 public:
@@ -93,6 +95,8 @@ public:
 class ClosedPlayerBase
 {
 public:
+	ClosedPlayerBase(PlayerId id) {}
+
 #ifdef DOC_ONLY
 	/** Make a bid
 	 * \param auction the current highest auction
@@ -114,21 +118,22 @@ public:
 class OpenPlayerBase
 {
 public:
+	OpenPlayerBase(PlayerId id) {}
+
 #ifdef DOC_ONLY
 	/** Make a bid
 	 * \param auction the current highest auction
 	 * \return the bid to make
 	 */
-	Bid do_bid(GameRound& const state);
+	Bid do_bid(GameRound const& state);
 
 	/** Play ones turn
-	 * \param my_hand the cards of the player
+	 * \param state
 	 * \param hands_size the number of card in the hands of each player
-	 * \param trick the cards on the table, starting with that of the trick starter
 	 * \param playable the cards that can actually be played according to the rules
 	 * \return the card to play
 	 */
-	Card play_turn(GameRound& const state, CardSet playable);
+	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable);
 #endif // DOC_ONLY
 };
 

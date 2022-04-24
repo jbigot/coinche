@@ -1,11 +1,11 @@
 #pragma once
 
 #include "game_info.hpp"
-#include "hand_sharing.hpp"
+#include "player.hpp"
 
 class GameRound;
 
-class MinimaxPlayer: public HandSharing
+class MinimaxPlayer: public OpenPlayerBase
 {
 public:
 	class PlayResult
@@ -26,13 +26,13 @@ private:
 	Contract m_contract;
 
 public:
-	MinimaxPlayer(PlayerId id, GameRound& shared_state): HandSharing(id, shared_state) {}
+	MinimaxPlayer(PlayerId id): OpenPlayerBase(id) {}
 
 	Bid do_bid(Contract auction);
 
 	void on_auctions_done(Contract contract) { m_contract = contract; }
 
-	Card play_turn(CardSet, std::array<int, 4>, CardList, CardSet playable);
+	Card play_turn(GameRound const& state, CardSet playable);
 
 	/** Evaluates the points each player should make in a perfect play
 	 * \param range a.k.a alpha_beta, the minimum score we're interested in

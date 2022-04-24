@@ -39,9 +39,10 @@ if(EXISTS "${WITH_GODOT}")
 	add_subdirectory(godot)
 endif()
 
-
-if(EXISTS "${WITH_PYTORCH}")
-	list(APPEND CMAKE_PREFIX_PATH "${WITH_PYTORCH}")
+if("${WITH_PYTORCH}" OR EXISTS "${WITH_PYTORCH}")
+	if(EXISTS "${WITH_PYTORCH}")
+		list(INSERT CMAKE_PREFIX_PATH 0 "${WITH_PYTORCH}")
+	endif()
 	add_subdirectory(torchplayer)
 endif()
 
@@ -49,11 +50,11 @@ endif()
 add_executable(random_console_game
 		random_console_game.cpp
 )
-target_compile_features(random_console_game PRIVATE cxx_std_17)
+target_compile_features(random_console_game PRIVATE cxx_std_23)
 target_link_libraries(random_console_game PRIVATE coinche::players)
 
 add_executable(combinatory_eval
 		combinatory_eval.cpp
 )
-target_compile_features(combinatory_eval PRIVATE cxx_std_17)
+target_compile_features(combinatory_eval PRIVATE cxx_std_23)
 target_link_libraries(combinatory_eval PRIVATE coinche::players)

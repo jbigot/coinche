@@ -1,5 +1,23 @@
 #pragma once
 
+#ifdef __cpp_lib_ranges_iota
+
+#include <numerics>
+
+namespace view {
+
+using iota = std::views::iota;
+
+}
+
+namespace views {
+
+using iota = std::views::iota;
+
+}
+
+#else // __cpp_lib_ranges_iota
+
 template <class T = int>
 class Range
 {
@@ -35,7 +53,7 @@ public:
 	constexpr Iterator end() const { return m_end; }
 };
 
-namespace view {
+namespace views {
 
 template <class T = int>
 inline constexpr Range<T> iota(T begin, T end)
@@ -43,4 +61,12 @@ inline constexpr Range<T> iota(T begin, T end)
 	return Range(begin, end);
 }
 
-} // namespace view
+} // namespace views
+
+namespace view {
+
+using namespace ::views;
+
+} // namespace views
+
+#endif

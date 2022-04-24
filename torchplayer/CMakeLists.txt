@@ -21,6 +21,13 @@ add_executable(playnn_test
 		playnn.cpp
 		playnn_test.cpp
 )
-target_compile_features(playnn_test PRIVATE cxx_std_17)
+target_compile_features(playnn_test PRIVATE cxx_std_23)
 target_link_libraries(playnn_test PUBLIC coinche::engine torch)
 target_compile_definitions(playnn_test PUBLIC PLAYNN_TEST)
+
+add_executable(recorder
+		hands_storing.cpp
+		recorder.cpp
+)
+target_compile_features(recorder PRIVATE cxx_std_23)
+target_link_libraries(recorder PUBLIC coinche::players torch)

@@ -3,12 +3,16 @@
 #include <memory>
 
 #include "game_info.hpp"
+#include "game_round.hpp"
+#include "player.hpp"
 
-class DynamicPlayer
+class DynamicPlayer: public Player, public OpenPlayerBase
 {
 private:
-	struct VirtualPlayer
+	struct VirtualPlayer: OpenPlayerBase
 	{
+		VirtualPlayer(PlayerId id): OpenPlayerBase(id) {}
+
 		virtual ~VirtualPlayer();
 
 		virtual void on_game_started() {}
@@ -29,7 +33,7 @@ private:
 
 		virtual void on_your_turn_started(CardSet, std::array<int, 4>, CardList, CardSet) {}
 
-		virtual Card play_turn(CardSet, std::array<int, 4>, CardList, CardSet) = 0;
+		virtual Card play_turn(GameRound const&, std::array<int, 4>, CardSet) = 0;
 
 		virtual void on_turn_played(CardSet, std::array<int, 4>, CardList) {}
 
@@ -46,7 +50,8 @@ private:
 		P m_p;
 
 		template <typename... Args>
-		PlayerWrapper(PlayerId id, Args&&... args): m_p(id, std::forward<Args>(args)...)
+		PlayerWrapper(PlayerId id, Args&&... args): VirtualPlayer(id)
+												  , m_p(id, std::forward<Args>(args)...)
 		{}
 
 		PlayerWrapper(PlayerId, P&& args): m_p(args) {}
@@ -75,16 +80,20 @@ private:
 		{
 			m_p.on_turn_started(my_hand, hands_size, trick, player);
 		}
-		
-		void on_your_turn_started(
-				CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable) override
+
+		void on_your_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick,
+				CardSet playable) override
 		{
 			m_p.on_your_turn_started(my_hand, hands_size, trick, playable);
 		}
 
-		Card play_turn(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable) override
+		Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable) override
 		{
-			return m_p.play_turn(my_hand, hands_size, trick, playable);
+			if constexpr (OpenPlayer<P>) {
+				return m_p.play_turn(state, hands_size, playable);
+			} else {
+				return m_p.play_turn(state.hands()[state.player().id()], hands_size, state.trick(), playable);
+			}
 		}
 
 		void on_turn_played(CardSet my_hand, std::array<int, 4> hands_size, CardList trick) override
@@ -111,7 +120,7 @@ private:
 	PlayerId m_id;
 
 public:
-	DynamicPlayer(PlayerId i): m_id(i) {}
+	DynamicPlayer(PlayerId id): Player(id), OpenPlayerBase(id), m_id(id) {}
 
 	template <typename P, typename... Args>
 	P& init(Args&&... args)
@@ -151,9 +160,9 @@ public:
 		m_p->on_your_turn_started(my_hand, hands_size, trick, playable);
 	}
 
-	Card play_turn(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable)
+	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable)
 	{
-		return m_p->play_turn(my_hand, hands_size, trick, playable);
+		return m_p->play_turn(state, hands_size, playable);
 	}
 
 	void on_turn_played(CardSet my_hand, std::array<int, 4> hands_size, CardList trick)
@@ -166,8 +175,8 @@ public:
 		m_p->on_trick_played(trick, winner, score);
 	}
 
-	void on_round_played(
-			std::array<CardList, 2> tricks, std::array<int, 2> round_score, Team winner, std::array<int, 2> game_score)
+	void on_round_played(std::array<CardList, 2> tricks, std::array<int, 2> round_score, Team winner,
+			std::array<int, 2> game_score)
 	{
 		m_p->on_round_played(tricks, round_score, winner, game_score);
 	}

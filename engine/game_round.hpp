@@ -68,6 +68,8 @@ public:
 
 	CardSet playable() const { return m_playable; }
 
+	PlayerId player() const { return m_player; }
+
 	const std::array<int, 2>& points() const { return m_round_points; }
 
 	bool finished() const { return playable().empty(); }

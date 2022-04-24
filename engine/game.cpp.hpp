@@ -5,6 +5,7 @@
 #include "game.hpp"
 
 #include "card.hpp"
+#include "player.hpp"
 #include "range.hpp"
 
 using namespace std;
@@ -199,7 +200,13 @@ inline void Game<P>::play_turn()
 
 	m_players[m_player.id()].on_your_turn_started(m_hands[m_player.id()], hands_size, m_trick, playable);
 
-	Card played = m_players[m_player.id()].play_turn(m_hands[m_player.id()], hands_size, m_trick, playable);
+	Card played = [&]() {
+		if constexpr (OpenPlayer<P>) {
+			return m_players[m_player.id()].play_turn(*this, hands_size, playable);
+		} else {
+			return m_players[m_player.id()].play_turn(m_hands[m_player.id()], hands_size, m_trick, playable);
+		}
+	}();
 	do_play(played);
 
 	close_turn();
