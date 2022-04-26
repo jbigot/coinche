@@ -195,6 +195,8 @@ public:
 	}
 };
 
+int constexpr NB_CARDS = 32;
+
 class CardSet
 {
 public:
@@ -248,10 +250,22 @@ public:
 
 	void erase(Suit s) { m_cards &= ~(0xFF << s.id()); }
 
+	CardSet& operator*=(CardSet oo)
+	{
+		m_cards &= oo.m_cards;
+		return *this;
+	}
+
 	inline Iterator begin() const;
 
 	inline Iterator end() const;
 };
+
+inline CardSet operator*(CardSet o1, CardSet o2)
+{
+	o1 *= o2;
+	return o1;
+}
 
 class CardSet::Iterator
 {

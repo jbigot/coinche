@@ -23,10 +23,10 @@ class TraitsPlayer<FirstTrait, Traits...>
 public:
 	TraitsPlayer(PlayerId id): FirstTrait(id), TraitsPlayer<Traits...>(id) {}
 
-	template<class FirstArg, class... Args>
-	TraitsPlayer(PlayerId id, FirstArg arg, Args... args): 
-			FirstTrait(std::make_from_tuple<FirstTrait>(std::tuple_cat(std::make_tuple(id), arg))),
-			TraitsPlayer<Traits...>(id, args...)
+	template <class FirstArg, class... Args>
+	TraitsPlayer(PlayerId id, FirstArg arg, Args... args)
+			: FirstTrait(std::make_from_tuple<FirstTrait>(std::tuple_cat(std::make_tuple(id), arg)))
+			, TraitsPlayer<Traits...>(id, args...)
 	{}
 
 	void on_game_started()
@@ -88,8 +88,8 @@ public:
 		TraitsPlayer<Traits...>::on_trick_played(trick, winner, score);
 	}
 
-	void on_round_played(
-			std::array<CardList, 2> tricks, std::array<int, 2> round_score, Team winner, std::array<int, 2> game_score)
+	void on_round_played(std::array<CardList, 2> tricks, std::array<int, 2> round_score, Team winner,
+			std::array<int, 2> game_score)
 
 	{
 		FirstTrait::on_round_played(tricks, round_score, winner, game_score);

@@ -8,8 +8,6 @@
 #include "player.hpp"
 #include "range.hpp"
 
-using namespace std;
-
 inline void GameEngine::setup_game()
 {
 	m_game_score = {0, 0};
@@ -22,11 +20,13 @@ inline void GameEngine::setup_round()
 	// deal the cards
 	CardSet cards(true);
 	CardList deck(cards.begin(), cards.end());
+
 	shuffle(deck.begin(), deck.end(), m_rand);
-	for (auto&& player: view::iota(0, 4)) {
-		m_hands[player].clear();
+
+	for (auto&& player: PlayerId::ALL) {
+		m_hands[player.id()].clear();
 		for (int card_id = 0; card_id < 8; ++card_id) {
-			m_hands[player].insert(deck.back());
+			m_hands[player.id()].insert(deck.back());
 			deck.pop_back();
 		}
 	}
@@ -36,7 +36,6 @@ inline void GameEngine::setup_round()
 	m_trick_starter = m_round_starter;
 
 	++m_round_starter;
-	++m_rounds_played;
 }
 
 inline void GameEngine::do_bid(Bid bid)
@@ -79,10 +78,8 @@ inline void GameEngine::close_trick()
 	m_trick_starter = m_trick_starter + winning_card;
 
 	// collect the trick
-	m_round_points[m_trick_starter.team().id()] += accumulate(m_trick.begin(),
-			m_trick.end(),
-			m_round_points[m_trick_starter.team().id()],
-			[this](int s, Card c) {
+	m_round_points[m_trick_starter.team().id()] +=
+			std::accumulate(m_trick.begin(), m_trick.end(), 0, [this](int s, Card c) {
 				if (c.suit() == m_contract.trump)
 					return s + c.value().trump_points();
 				else
@@ -150,6 +147,7 @@ inline void Game<P>::run_auctions()
 template <class P>
 inline void Game<P>::play_round()
 {
+
 	// play all tricks
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning
@@ -164,6 +162,8 @@ inline void Game<P>::play_round()
 
 	// increase the score of the team that won its bid
 	m_game_score[winner.id()] += Bid::VALUES[m_contract.value];
+
+	++m_rounds_played;
 
 	for (auto&& p: m_players)
 		p.on_round_played(m_tricks, m_round_points, winner, m_game_score);
@@ -192,7 +192,7 @@ inline void Game<P>::play_trick()
 template <typename P>
 inline void Game<P>::play_turn()
 {
-	array<int, 4> hands_size{m_hands[0].size(), m_hands[1].size(), m_hands[2].size(), m_hands[3].size()};
+	std::array<int, 4> hands_size{m_hands[0].size(), m_hands[1].size(), m_hands[2].size(), m_hands[3].size()};
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_started(m_hands[pid], hands_size, m_trick, m_player);
 

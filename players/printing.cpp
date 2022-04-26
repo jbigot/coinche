@@ -57,8 +57,7 @@ void Printing::on_trick_played(CardList trick, PlayerId winner, array<int, 2>)
 	cout << endl;
 }
 
-void Printing::on_round_played(
-		array<CardList, 2>, array<int, 2> score, Team winner, array<int, 2> game_score)
+void Printing::on_round_played(array<CardList, 2>, array<int, 2> score, Team winner, array<int, 2> game_score)
 {
 	if (m_round_played % PRINT_PERIOD)
 		return;

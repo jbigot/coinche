@@ -61,7 +61,7 @@ int winning_card(CardList trick, Suit trump)
 {
 	CardLess card_cmp(trump);
 	int winning_rank = 0;
-	for (int card_rank: view::iota<int>(1, trick.size())) {
+	for (int card_rank: view::iota(0u, trick.size())) {
 		// detect the card winning the trick
 		if (card_cmp(trick[winning_rank], trick[card_rank])) {
 			winning_rank = card_rank;
@@ -80,8 +80,8 @@ int count_points(CardList trick, Suit trump)
 	});
 }
 
-GameRound::GameRound(
-		Contract contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick, array<int, 2> points)
+GameRound::GameRound(Contract contract, PlayerId trick_starter, std::array<CardSet, 4> hands, CardList trick,
+		array<int, 2> points)
 		: m_hands{hands}
 		, m_contract{contract}
 		, m_round_points{points}

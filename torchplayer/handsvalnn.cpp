@@ -12,7 +12,11 @@ using namespace torch::nn;
 
 namespace {
 
-static constexpr int LAYERS_SIZE[] = {HandsvalNNImpl::NB_INPUT_FEATURE, 64, 512, 512, HandsvalNNImpl::NB_OUTPUT_FEATURES};
+static constexpr int LAYERS_SIZE[] = {HandsvalNNImpl::NB_INPUT_FEATURE,
+		64,
+		512,
+		512,
+		HandsvalNNImpl::NB_OUTPUT_FEATURES};
 
 static inline uint8_t card_id(Card card, Suit trump, int arrangement)
 {
@@ -86,4 +90,3 @@ double HandsvalNNImpl::eval(Suit trump, array<CardSet, 4> hands, CardList trick,
 {
 	return forward(tensorize(trump, hands, trick, trick_starter)).item<double>() * 162;
 }
-

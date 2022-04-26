@@ -18,7 +18,7 @@ protected:
 
 	PlayerId m_id;
 
-	array<int, 2> m_round_score;
+	std::array<int, 2> m_round_score;
 
 	Game<RandomPlayer> m_test_game;
 

@@ -1,20 +1,12 @@
 #pragma once
 
-#ifdef __cpp_lib_ranges_iota
+#if __cpp_lib_ranges >= 202106L
 
-#include <numerics>
+#include <concepts>
+#include <ranges>
 
-namespace view {
-
-using iota = std::views::iota;
-
-}
-
-namespace views {
-
-using iota = std::views::iota;
-
-}
+namespace views = std::views;
+namespace view = std::views;
 
 #else // __cpp_lib_ranges_iota
 
@@ -55,10 +47,16 @@ public:
 
 namespace views {
 
-template <class T = int>
-inline constexpr Range<T> iota(T begin, T end)
+template <class T2, std::convertible_to<std::remove_cvref_t<T2>> T1>
+inline constexpr Range<T2> iota(T1&& begin, T2&& end)
 {
-	return Range(begin, end);
+	return Range<T2>(begin, std::forward<T2>(end));
+}
+
+template <class T>
+inline constexpr Range<T> iota(T&& begin, T&& end)
+{
+	return Range<T>(std::forward<T>(begin), std::forward<T>(end));
 }
 
 } // namespace views
@@ -67,6 +65,6 @@ namespace view {
 
 using namespace ::views;
 
-} // namespace views
+} // namespace view
 
 #endif

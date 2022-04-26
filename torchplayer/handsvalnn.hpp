@@ -49,8 +49,6 @@ public:
 	double eval(Suit trump, std::array<CardSet, 4> hands, CardList trick, PlayerId trick_starter);
 
 	static torch::Tensor tensorize(Suit trump, std::array<CardSet, 4> hands, CardList trick, PlayerId trick_starter);
-
 };
 
 TORCH_MODULE(HandsvalNN);
-

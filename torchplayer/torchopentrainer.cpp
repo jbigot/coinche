@@ -51,7 +51,8 @@ Bid TorchOpenTrainer::do_bid(Contract prev)
 		for (uint8_t value: view::iota<uint8_t>(prev.value + 1, Bid::VALUES.size())) {
 			Contract proposed{{value, trump}, m_id};
 			bids.push_back(proposed);
-			expectations.push_back(pow(m_info.net->eval(proposed.trump, m_info.hand, CardList(), m_info.starter), BET_SELECTIVITY));
+			expectations.push_back(
+					pow(m_info.net->eval(proposed.trump, m_info.hand, CardList(), m_info.starter), BET_SELECTIVITY));
 		}
 	}
 	discrete_distribution<size_t> bidder{expectations.begin(), expectations.end()};
@@ -100,7 +101,8 @@ Card TorchOpenTrainer::play_turn(CardSet my_hand, std::array<int, 4> hands_size,
 	for (auto sz: hands_size) {
 		turn_id -= sz;
 	}
-	m_info.hands_batch.index_put_({turn_id, Slice(), Slice()}, PlayNNImpl::tensorize(m_info.contract.trump, m_info.hand, trick, m_id)[0]);
+	m_info.hands_batch.index_put_({turn_id, Slice(), Slice()},
+			PlayNNImpl::tensorize(m_info.contract.trump, m_info.hand, trick, m_id)[0]);
 
 	vector<Card> choices;
 	vector<double> expectations;

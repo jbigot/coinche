@@ -50,11 +50,11 @@ endif()
 add_executable(random_console_game
 		random_console_game.cpp
 )
-target_compile_features(random_console_game PRIVATE cxx_std_23)
+target_compile_features(random_console_game PRIVATE cxx_std_20)
 target_link_libraries(random_console_game PRIVATE coinche::players)
 
 add_executable(combinatory_eval
 		combinatory_eval.cpp
 )
-target_compile_features(combinatory_eval PRIVATE cxx_std_23)
+target_compile_features(combinatory_eval PRIVATE cxx_std_20)
 target_link_libraries(combinatory_eval PRIVATE coinche::players)

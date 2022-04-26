@@ -23,7 +23,7 @@ static constexpr auto VARIABILITY_HALFLIFE = NB_SUBEPOCH;
 static constexpr double variability(double epoch)
 {
 	return VARIABILITY_MIN
-		   + (VARIABILITY_MAX - VARIABILITY_MIN) * VARIABILITY_HALFLIFE / (epoch + VARIABILITY_HALFLIFE);
+	       + (VARIABILITY_MAX - VARIABILITY_MIN) * VARIABILITY_HALFLIFE / (epoch + VARIABILITY_HALFLIFE);
 }
 
 

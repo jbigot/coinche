@@ -85,7 +85,7 @@ Card MonteCarloPlayer::play_turn(GameRound const& state, std::array<int, 4>, Car
 		}
 		nb_runs += runs_batch_size;
 	}
-	for (auto play_id: view::iota<int>(0, playable.size())) {
+	for (auto play_id: view::iota(0u, playable.size())) {
 		if (won[play_id] > won[best_play]) {
 			best_play = play_id;
 		}
@@ -96,4 +96,3 @@ Card MonteCarloPlayer::play_turn(GameRound const& state, std::array<int, 4>, Car
 	}
 	return *selected;
 }
-

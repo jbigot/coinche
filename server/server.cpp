@@ -16,8 +16,7 @@ Server::Server(io_context& io_context, unsigned short port)
 		: m_acceptor(io_context, tcp::endpoint(tcp::v4(), port))
 		, m_context(context::sslv23)
 {
-	m_context.set_options(context::default_workarounds | context::no_sslv2
-						  | context::single_dh_use);
+	m_context.set_options(context::default_workarounds | context::no_sslv2 | context::single_dh_use);
 	m_context.use_certificate_chain_file("server.pem");
 	m_context.use_private_key_file("server.pem", context::pem);
 
@@ -26,14 +25,13 @@ Server::Server(io_context& io_context, unsigned short port)
 
 void Server::do_accept()
 {
-	m_acceptor.async_accept(
-			[this](const error_code& error, tcp::socket socket) {
-				if (!error) {
-					make_shared<Session>(move(socket), m_context)->start();
-				}
+	m_acceptor.async_accept([this](const error_code& error, tcp::socket socket) {
+		if (!error) {
+			make_shared<Session>(move(socket), m_context)->start();
+		}
 
-				do_accept();
-			});
+		do_accept();
+	});
 }
 
 int main(int argc, char* argv[])

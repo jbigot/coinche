@@ -27,6 +27,9 @@ int count_points(CardList trick, Suit trump);
 
 class GameRound
 {
+public:
+	static constexpr int NB_TRICKS = NB_CARDS / PlayerId::ALL.size();
+
 protected:
 	std::array<int, 2> m_game_score = {0, 0};
 
@@ -63,6 +66,8 @@ public:
 	const Contract& contract() const { return m_contract; }
 
 	const CardList& trick() const { return m_trick; }
+
+	std::array<CardList, 2> const& tricks() const { return m_tricks; }
 
 	PlayerId trick_starter() const { return m_trick_starter; }
 

@@ -6,7 +6,9 @@
 #include "game_round.hpp"
 #include "player.hpp"
 
-class DynamicPlayer: public Player, public OpenPlayerBase
+class DynamicPlayer
+		: public Player
+		, public OpenPlayerBase
 {
 private:
 	struct VirtualPlayer: OpenPlayerBase
