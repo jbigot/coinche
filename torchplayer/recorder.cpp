@@ -49,12 +49,10 @@ int main(int argc, char* argv[])
 		}
 		g.play_game(std::numeric_limits<int>::max(), MINIBATCH_SIZE);
 	});
-	save(hand_batches.index({ti::Slice(0, NB_TRAINING_ROUNDS)}), "training-data.pt");
-	save(expectations.index({ti::Slice(0, NB_TRAINING_ROUNDS)}), "training-targets.pt");
-	save(hand_batches.index({ti::Slice(NB_TRAINING_ROUNDS, NB_TRAINING_ROUNDS + NB_TESTING_ROUNDS)}),
-			"testing-data.pt");
-	save(expectations.index({ti::Slice(NB_TRAINING_ROUNDS, NB_TRAINING_ROUNDS + NB_TESTING_ROUNDS)}),
-			"testing-targets.pt");
+	save(hand_batches.index({ti::Slice(0, NB_TRAINING_ROUNDS)}).clone().detach(), "training-data.pt");
+	save(expectations.index({ti::Slice(0, NB_TRAINING_ROUNDS)}).clone().detach(), "training-targets.pt");
+	save(hand_batches.index({ti::Slice(NB_TRAINING_ROUNDS)}).clone().detach(), "testing-data.pt");
+	save(expectations.index({ti::Slice(NB_TRAINING_ROUNDS)}).clone().detach(), "testing-targets.pt");
 
 	double duration = ch::duration_cast<ch::duration<double>>(ch::steady_clock::now() - start_time).count();
 	std::cerr << (NB_ROUNDS / duration) << " rounds/s : " << hand_batches.size(0) << " => " << duration << "s"

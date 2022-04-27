@@ -7,6 +7,7 @@ from pathlib import Path
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
+
 class CustomDataset(Dataset):
     def __init__(self, training_data, training_targets):
         self.training_data = training_data
@@ -38,12 +39,12 @@ class NeuralNetwork(nn.Module):
         super(NeuralNetwork, self).__init__()
         self.flatten = nn.Flatten()
         self.linear_relu_stack = nn.Sequential(
-            #nn.Dropout(p=.1, inplace=True),
+            # nn.Dropout(p=.1, inplace=True),
             nn.Linear(9*32, 2048),
-            #nn.Dropout(p=.2, inplace=True),
+            # nn.Dropout(p=.2, inplace=True),
             nn.ReLU(),
             nn.Linear(2048, 2048),
-            #nn.Dropout(p=.3, inplace=True),
+            # nn.Dropout(p=.3, inplace=True),
             nn.ReLU(),
             nn.Linear(2048, 2)
         )
