@@ -26,9 +26,11 @@ int main(int argc, char* argv[])
 	Tensor expectations = torch::empty({NB_ROUNDS, NB_CARDS, Team::ALL.size()});
 
 	std::cout << "computation start" << std::endl;
+	int rnb = 0;
 #pragma omp parallel for
 	for (auto mnb = 0; mnb < NB_MINIBATCH; ++mnb) {
-		std::cout << "minibatch #" << mnb << "/" << NB_MINIBATCH << std::endl;
+#pragma omp critical
+		std::cout << "minibatch #" << rnb++ << "/" << NB_MINIBATCH << std::endl;
 		Game<HandsStoring> g;
 		auto const mnb_st = mnb * MINIBATCH_SIZE;
 		auto const mnb_end = std::min((mnb + 1) * MINIBATCH_SIZE, NB_ROUNDS);

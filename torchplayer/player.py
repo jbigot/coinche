@@ -60,7 +60,7 @@ def train(dataloader, model, loss_fn, optimizer):
     start = datetime.now()
     size = len(dataloader.dataset)
     model.train()
-    out_freq = 100000 // len(next(iter(dataloader))[0])
+    out_freq = 500000 // len(next(iter(dataloader))[0])
     for batch, (X, y) in enumerate(dataloader):
         X, y = X.to(device), y.to(device)
 
