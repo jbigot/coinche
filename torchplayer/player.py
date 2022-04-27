@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import sys
 import torch
 import torch.jit
 from datetime import datetime
@@ -59,6 +60,7 @@ def train(dataloader, model, loss_fn, optimizer):
     start = datetime.now()
     size = len(dataloader.dataset)
     model.train()
+    out_freq = 100000 // len(next(iter(dataloader))[0])
     for batch, (X, y) in enumerate(dataloader):
         X, y = X.to(device), y.to(device)
 
@@ -71,7 +73,7 @@ def train(dataloader, model, loss_fn, optimizer):
         loss.backward()
         optimizer.step()
 
-        if batch % 1000 == 999 or batch == len(dataloader)-1:
+        if (1+batch) % out_freq == 0 or batch == len(dataloader)-1:
             now = datetime.now()
             dur = (now - start).total_seconds()
             loss, current = loss.item(), (1+batch) * len(X)
@@ -120,7 +122,10 @@ training_data = CustomDataset(
 test_data = CustomDataset(
     torch.jit.load("testing-data.pt")._parameters['0'],
     torch.jit.load("testing-targets.pt")._parameters['0'])
-batch_size = 8192
+batch_size = 512
+if len(sys.argv) > 1:
+    batch_size = int(sys.argv[1])
+print(f"Using batch size = {batch_size}")
 test_dataloader = DataLoader(test_data, batch_size=batch_size)
 train_dataloader = DataLoader(training_data, batch_size=batch_size)
 
