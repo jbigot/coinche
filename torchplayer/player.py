@@ -68,27 +68,23 @@ class DroppingNN(nn.Module):
         l3 = nn.Linear(2048, 2)
         f2 = nn.Flatten()
         if onn is not None:
-            print('onn.linear_relu_stack[0]', onn.linear_relu_stack[0])
-            f1 = onn.flatten
-            l1 = onn.linear_relu_stack[0]
-            r1 = onn.linear_relu_stack[1]
-            l2 = onn.linear_relu_stack[2]
-            r2 = onn.linear_relu_stack[3]
-            l3 = onn.linear_relu_stack[4]
-            f2 = onn.flatten
-
-        self.stack = nn.Sequential(
-            f1,
-            d1,
-            l1,
-            r1,
-            d2,
-            l2,
-            r2,
-            d3,
-            l3,
-            f2,
-        )
+            self.stack = onn.linear_relu_stack
+            self.stack.insert(4, d3)
+            self.stack.insert(2, d2)
+            self.stack.insert(0, d1)
+        else:
+            self.stack = nn.Sequential(
+                f1,
+                d1,
+                l1,
+                r1,
+                d2,
+                l2,
+                r2,
+                d3,
+                l3,
+                f2,
+            )
 
     def forward(self, x):
         return self.stack(x)
