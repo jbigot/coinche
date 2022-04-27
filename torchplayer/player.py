@@ -2,10 +2,10 @@
 
 import torch
 import torch.jit
+from datetime import datetime
+from pathlib import Path
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
-from pathlib import Path
-
 
 class CustomDataset(Dataset):
     def __init__(self, training_data, training_targets):
@@ -55,6 +55,7 @@ class NeuralNetwork(nn.Module):
 
 
 def train(dataloader, model, loss_fn, optimizer):
+    start = datetime.now()
     size = len(dataloader.dataset)
     model.train()
     for batch, (X, y) in enumerate(dataloader):
@@ -70,8 +71,11 @@ def train(dataloader, model, loss_fn, optimizer):
         optimizer.step()
 
         if batch % 1000 == 0:
+            now = datetime.now()
+            dur = (now - start).total_seconds()
             loss, current = loss.item(), batch * len(X)
-            print(f"loss: {loss:>6.3f} [{current:>7d}/{size:>7d}]")
+            print(f"{now.time():%H:%M:%S} loss: {loss:>6.3f} [{current:>7d}/{size:>7d}]"
+                  f" {size/dur:.0f}e/s => {dur}s")
 
 
 def test(dataloader, model, loss_fn):
