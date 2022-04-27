@@ -18,7 +18,7 @@ long constexpr NB_ROUNDS = NB_TRAINING_ROUNDS + NB_TESTING_ROUNDS;
 long constexpr MINIBATCH_SIZE = 10000;
 long constexpr NB_MINIBATCH = (NB_ROUNDS + MINIBATCH_SIZE - 1) / MINIBATCH_SIZE;
 
-int main(int argc, char* argv[])
+int main()
 {
 	auto const start_time = ch::steady_clock::now();
 

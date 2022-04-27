@@ -40,12 +40,9 @@ class NeuralNetwork(nn.Module):
         super(NeuralNetwork, self).__init__()
         self.flatten = nn.Flatten()
         self.linear_relu_stack = nn.Sequential(
-            # nn.Dropout(p=.1, inplace=True),
             nn.Linear(9*32, 2048),
-            # nn.Dropout(p=.2, inplace=True),
             nn.ReLU(),
             nn.Linear(2048, 2048),
-            # nn.Dropout(p=.3, inplace=True),
             nn.ReLU(),
             nn.Linear(2048, 2)
         )
@@ -54,6 +51,47 @@ class NeuralNetwork(nn.Module):
         x = self.flatten(x)
         logits = self.linear_relu_stack(x)
         return self.flatten(logits)
+
+
+class DroppingNN(nn.Module):
+
+    def __init__(self, onn=None):
+        super(DroppingNN, self).__init__()
+        f1 = nn.Flatten()
+        d1 = nn.Dropout(p=.1, inplace=True)
+        l1 = nn.Linear(9*32, 2048)
+        r1 = nn.ReLU()
+        d2 = nn.Dropout(p=.2, inplace=True)
+        l2 = nn.Linear(2048, 2048)
+        r2 = nn.ReLU()
+        d3 = nn.Dropout(p=.3, inplace=True)
+        l3 = nn.Linear(2048, 2)
+        f2 = nn.Flatten()
+        if onn is not None:
+            print('onn.linear_relu_stack[0]', onn.linear_relu_stack[0])
+            f1 = onn.flatten
+            l1 = onn.linear_relu_stack[0]
+            r1 = onn.linear_relu_stack[1]
+            l2 = onn.linear_relu_stack[2]
+            r2 = onn.linear_relu_stack[3]
+            l3 = onn.linear_relu_stack[4]
+            f2 = onn.flatten
+
+        self.stack = nn.Sequential(
+            f1,
+            d1,
+            l1,
+            r1,
+            d2,
+            l2,
+            r2,
+            d3,
+            l3,
+            f2,
+        )
+
+    def forward(self, x):
+        return self.stack(x)
 
 
 def train(dataloader, model, loss_fn, optimizer):
@@ -100,15 +138,36 @@ def test(dataloader, model, loss_fn):
     return test_loss
 
 
+def load_dsets(batch_size):
+    training_data = CustomDataset(
+        torch.jit.load("training-data.pt")._parameters['0'],
+        torch.jit.load("training-targets.pt")._parameters['0'])
+    test_data = CustomDataset(
+        torch.jit.load("testing-data.pt")._parameters['0'],
+        torch.jit.load("testing-targets.pt")._parameters['0'])
+    print(f"Using batch size = {batch_size}")
+    test_dataloader = DataLoader(test_data, batch_size=batch_size)
+    train_dataloader = DataLoader(training_data, batch_size=batch_size)
+    return test_dataloader, train_dataloader
+
+
 # Get cpu or gpu device for training.
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"Using {device} device")
 
 
-model = NeuralNetwork()
+model = DroppingNN()
 if Path("model.pth").is_file():
     print("Loading from disk")
-    model.load_state_dict(torch.load("model.pth"))
+    try:
+        model.load_state_dict(torch.load(
+            "model.pth", map_location=torch.device(device)))
+    except RuntimeError:
+        model = NeuralNetwork()
+        model.load_state_dict(torch.load(
+            "model.pth", map_location=torch.device(device)))
+        model = DroppingNN(model)
+
 model = model.to(device)
 print(model)
 # pmodel = torch.nn.DataParallel(model) if device == "cuda" else model
@@ -116,18 +175,11 @@ pmodel = model
 
 
 # Create data loaders.
-training_data = CustomDataset(
-    torch.jit.load("training-data.pt")._parameters['0'],
-    torch.jit.load("training-targets.pt")._parameters['0'])
-test_data = CustomDataset(
-    torch.jit.load("testing-data.pt")._parameters['0'],
-    torch.jit.load("testing-targets.pt")._parameters['0'])
 batch_size = 512
 if len(sys.argv) > 1:
     batch_size = int(sys.argv[1])
 print(f"Using batch size = {batch_size}")
-test_dataloader = DataLoader(test_data, batch_size=batch_size)
-train_dataloader = DataLoader(training_data, batch_size=batch_size)
+test_dataloader, train_dataloader = load_dsets(batch_size)
 
 
 loss_fn = nn.L1Loss()
@@ -136,13 +188,13 @@ optimizer = torch.optim.SGD(pmodel.parameters(), lr=1e-3)
 
 max_epochs = 256
 loss_e = torch.empty(max_epochs+10)
-loss_e[0] = 99999999
 for t in range(max_epochs):
     print(f"Epoch {t+1}\n-------------------------------")
     train(train_dataloader, pmodel, loss_fn, optimizer)
-    lss = test(test_dataloader, pmodel, loss_fn)
+    loss_e[t] = test(test_dataloader, pmodel, loss_fn)
+    if t > 0 and loss_e[t] > loss_e[t-1]:
+        if t > 1 and loss_e[t] > loss_e[t-2]:
+            break
+        test_dataloader, train_dataloader = load_dsets(batch_size)
     torch.save(model.state_dict(), "model.pth")
-    loss_e[t+1] = lss
-    if loss_e[t+1] > loss_e[t]:
-        break
 print("Done!")
