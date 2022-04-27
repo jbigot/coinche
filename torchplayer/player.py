@@ -177,16 +177,17 @@ optimizer = torch.optim.SGD(pmodel.parameters(), lr=1e-3)
 
 
 max_epochs = 256
+t_start = 0
 loss_e = torch.empty(max_epochs+10)
 for t in range(max_epochs):
     print(f"Epoch {t+1}\n-------------------------------", flush=True)
     train(train_dataloader, pmodel, loss_fn, optimizer)
     loss_e[t] = test(test_dataloader, pmodel, loss_fn)
-    if t > 0 and loss_e[t] > loss_e[t-1]:
-        if (t > 3 and loss_e[t] > loss_e[t-1] and loss_e[t-1] > loss_e[t-2] and
-                loss_e[t-2] > loss_e[t-3]):
+    if t - t_start > 0 and loss_e[t] > loss_e[t-1]:
+        if t - t_start > 1 and loss_e[t] > loss_e[t-2]:
             break
         print("Reloading data!", flush=True)
         test_dataloader, train_dataloader = load_dsets(batch_size)
+        t_start = t+1
     torch.save(model.state_dict(), "model.pth")
 print("Done!")
