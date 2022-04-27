@@ -3,6 +3,7 @@
 import sys
 import torch
 import torch.jit
+from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
 from torch import nn
@@ -55,39 +56,38 @@ class NeuralNetwork(nn.Module):
 
 class DroppingNN(nn.Module):
 
-    def __init__(self, onn=None):
+    def __init__(self):
         super(DroppingNN, self).__init__()
-        f1 = nn.Flatten()
-        d1 = nn.Dropout(p=.1, inplace=True)
-        l1 = nn.Linear(9*32, 2048)
-        r1 = nn.ReLU()
-        d2 = nn.Dropout(p=.2, inplace=True)
-        l2 = nn.Linear(2048, 2048)
-        r2 = nn.ReLU()
-        d3 = nn.Dropout(p=.3, inplace=True)
-        l3 = nn.Linear(2048, 2)
-        f2 = nn.Flatten()
-        if onn is not None:
-            self.stack = onn.linear_relu_stack
-            self.stack.insert(4, d3)
-            self.stack.insert(2, d2)
-            self.stack.insert(0, d1)
-        else:
-            self.stack = nn.Sequential(
-                f1,
-                d1,
-                l1,
-                r1,
-                d2,
-                l2,
-                r2,
-                d3,
-                l3,
-                f2,
-            )
+        self.stack = nn.Sequential(
+            nn.Flatten(),
+            nn.Dropout(p=.1),
+            nn.Linear(9*32, 2048),
+            nn.ReLU(),
+            nn.Dropout(p=.2),
+            nn.Linear(2048, 2048),
+            nn.ReLU(),
+            nn.Dropout(p=.3),
+            nn.Linear(2048, 2),
+            nn.Flatten(),
+        )
+
+    def load_state_dict(self, state_dict):
+        if 'linear_relu_stack.0.weight' in state_dict:
+            state_dict = OrderedDict([
+                ('stack.2.weight', state_dict['linear_relu_stack.0.weight']),
+                ('stack.2.bias', state_dict['linear_relu_stack.0.bias']),
+                ('stack.5.weight', state_dict['linear_relu_stack.2.weight']),
+                ('stack.5.bias', state_dict['linear_relu_stack.2.bias']),
+                ('stack.8.weight', state_dict['linear_relu_stack.4.weight']),
+                ('stack.8.bias', state_dict['linear_relu_stack.4.bias']),
+            ])
+        super(DroppingNN, self).load_state_dict(state_dict)
 
     def forward(self, x):
         return self.stack(x)
+
+
+torch.autograd.set_detect_anomaly(True)
 
 
 def train(dataloader, model, loss_fn, optimizer):
@@ -155,14 +155,8 @@ print(f"Using {device} device")
 model = DroppingNN()
 if Path("model.pth").is_file():
     print("Loading from disk")
-    try:
-        model.load_state_dict(torch.load(
-            "model.pth", map_location=torch.device(device)))
-    except RuntimeError:
-        model = NeuralNetwork()
-        model.load_state_dict(torch.load(
-            "model.pth", map_location=torch.device(device)))
-        model = DroppingNN(model)
+    model.load_state_dict(torch.load(
+        "model.pth", map_location=torch.device(device)))
 
 model = model.to(device)
 print(model)
