@@ -183,7 +183,8 @@ for t in range(max_epochs):
     train(train_dataloader, pmodel, loss_fn, optimizer)
     loss_e[t] = test(test_dataloader, pmodel, loss_fn)
     if t > 0 and loss_e[t] > loss_e[t-1]:
-        if t > 1 and loss_e[t] > loss_e[t-2]:
+        if (t > 3 and loss_e[t] > loss_e[t-1] and loss_e[t-1] > loss_e[t-2] and
+                loss_e[t-2] > loss_e[t-3]):
             break
         print("Reloading data!")
         test_dataloader, train_dataloader = load_dsets(batch_size)
