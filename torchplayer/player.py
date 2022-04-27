@@ -71,12 +71,12 @@ def train(dataloader, model, loss_fn, optimizer):
         loss.backward()
         optimizer.step()
 
-        if batch % 1000 == 0:
+        if batch % 1000 == 999 or batch == len(dataloader)-1:
             now = datetime.now()
             dur = (now - start).total_seconds()
-            loss, current = loss.item(), batch * len(X)
+            loss, current = loss.item(), (1+batch) * len(X)
             print(f"{now.time():%H:%M:%S} loss: {loss:>6.3f} [{current:>7d}/{size:>7d}]"
-                  f" {size/dur:.0f}e/s => {dur}s")
+                  f" {current/dur:.0f}e/s => {dur}s")
 
 
 def test(dataloader, model, loss_fn):
@@ -109,6 +109,8 @@ if Path("model.pth").is_file():
     model.load_state_dict(torch.load("model.pth"))
 model = model.to(device)
 print(model)
+# pmodel = torch.nn.DataParallel(model) if device == "cuda" else model
+pmodel = model
 
 
 # Create data loaders.
@@ -118,13 +120,13 @@ training_data = CustomDataset(
 test_data = CustomDataset(
     torch.jit.load("testing-data.pt")._parameters['0'],
     torch.jit.load("testing-targets.pt")._parameters['0'])
-batch_size = 64
+batch_size = 8192
 test_dataloader = DataLoader(test_data, batch_size=batch_size)
 train_dataloader = DataLoader(training_data, batch_size=batch_size)
 
 
 loss_fn = nn.L1Loss()
-optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+optimizer = torch.optim.SGD(pmodel.parameters(), lr=1e-3)
 
 
 max_epochs = 256
@@ -132,8 +134,8 @@ loss_e = torch.empty(max_epochs+10)
 loss_e[0] = 99999999
 for t in range(max_epochs):
     print(f"Epoch {t+1}\n-------------------------------")
-    train(train_dataloader, model, loss_fn, optimizer)
-    lss = test(test_dataloader, model, loss_fn)
+    train(train_dataloader, pmodel, loss_fn, optimizer)
+    lss = test(test_dataloader, pmodel, loss_fn)
     torch.save(model.state_dict(), "model.pth")
     loss_e[t+1] = lss
     if loss_e[t+1] > loss_e[t]:
