@@ -36,6 +36,8 @@ public:
 
 	HandsStoring(PlayerId id): RandomPlayer(id), OpenPlayerBase(id), m_id(id) {}
 
+	void on_game_started() { m_round_id = 0; }
+
 	void on_auctions_done(Contract);
 
 	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable);

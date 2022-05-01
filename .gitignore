@@ -1,1 +1,5 @@
 build/
+wk/
+dist/
+*.egg-info
+*.pt
