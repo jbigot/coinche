@@ -172,7 +172,7 @@ print(f"Using batch size = {batch_size}")
 test_dataloader, train_dataloader = load_dsets(batch_size)
 
 
-loss_fn = nn.L1Loss()
+loss_fn = nn.MSELoss()
 optimizer = torch.optim.SGD(pmodel.parameters(), lr=1e-3)
 
 
