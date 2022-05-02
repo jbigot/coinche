@@ -18,23 +18,7 @@ void HandsStoring::on_auctions_done(Contract)
 
 Card HandsStoring::play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable)
 {
-	for (auto pp: views::iota(0u, PlayerId::ALL.size())) {
-		auto player = m_id + pp;
-		add_to_tensor(m_round_hands.index({m_trick_id, static_cast<int>(pp)}),
-				state.contract().trump,
-				state.hands()[player.id()]);
-	}
-	int constexpr trick_start = PlayerId::ALL.size();
-	for (auto tt: views::iota(0, static_cast<int>(state.trick().size()))) {
-		add_to_tensor(m_round_hands.index({m_trick_id, trick_start + tt}), state.contract().trump, state.trick()[tt]);
-	}
-	int constexpr gains_start = trick_start + MAX_CARDS_PLAYED;
-	for (auto tt: views::iota(0, static_cast<int>(Team::ALL.size()))) {
-		auto const team = state.trick_starter().team() + tt;
-		add_to_tensor(m_round_hands.index({m_trick_id, gains_start + tt}),
-				state.contract().trump,
-				state.tricks()[team.id()]);
-	}
+	add_to_tensor(m_round_hands[m_trick_id], state);
 	++m_trick_id;
 	return RandomPlayer::play_turn(state.hands()[state.player().id()], hands_size, state.trick(), playable);
 }

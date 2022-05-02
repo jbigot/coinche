@@ -13,6 +13,8 @@ set(WITH_GODOT OFF
 
 include_directories(vendor/asio/asio/include/)
 
+add_subdirectory(vendor/fmt EXCLUDE_FROM_ALL)
+
 add_subdirectory(engine)
 
 add_subdirectory(players)

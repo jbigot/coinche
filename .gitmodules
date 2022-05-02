@@ -7,3 +7,6 @@
 [submodule "vendor/asio"]
 	path = vendor/asio
 	url = git@github.com:chriskohlhoff/asio.git
+[submodule "vendor/fmt"]
+	path = vendor/fmt
+	url = git@github.com:fmtlib/fmt.git

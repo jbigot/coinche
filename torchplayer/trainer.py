@@ -135,58 +135,71 @@ def test(dataloader, model, loss_fn):
 
 
 def load_dsets(batch_size):
+    training = torch.jit.load("training-couples.pt")
+    print(repr(training))
+    print(training)
     training_data = CustomDataset(
-        torch.jit.load("training-data.pt")._parameters['0'],
-        torch.jit.load("training-targets.pt")._parameters['0'])
+        training._parameters['0'],
+        training._parameters['1'])
+    del training
+    testing = torch.jit.load("testing-couples.pt")
     test_data = CustomDataset(
-        torch.jit.load("testing-data.pt")._parameters['0'],
-        torch.jit.load("testing-targets.pt")._parameters['0'])
+        testing._parameters['0'],
+        testing._parameters['1'])
     print(f"Using batch size = {batch_size}")
     test_dataloader = DataLoader(test_data, batch_size=batch_size)
     train_dataloader = DataLoader(training_data, batch_size=batch_size)
     return test_dataloader, train_dataloader
 
 
-# Get cpu or gpu device for training.
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"Using {device} device")
+def load_model():
+    model = DroppingNN()
+    if Path("model.pth").is_file():
+        print("Loading model from disk")
+        model.load_state_dict(torch.load(
+            "model.pth", map_location=torch.device(device)))
+    model = model.to(device)
+    print(model)
+    return model
 
 
-model = DroppingNN()
-if Path("model.pth").is_file():
-    print("Loading from disk")
-    model.load_state_dict(torch.load(
-        "model.pth", map_location=torch.device(device)))
-
-model = model.to(device)
-print(model)
-# pmodel = torch.nn.DataParallel(model) if device == "cuda" else model
-pmodel = model
-
-
-# Create data loaders.
+# get batch_size from command line
 batch_size = 512
 if len(sys.argv) > 1:
     batch_size = int(sys.argv[1])
 print(f"Using batch size = {batch_size}")
+
+# Get cpu or gpu device for training.
+device = "cuda" if torch.cuda.is_available() else "cpu"
+print(f"Using {device} device")
+
+# Load model
+model = load_model()
+
+# Load data
 test_dataloader, train_dataloader = load_dsets(batch_size)
 
-
+# Create optimizer
 loss_fn = nn.MSELoss()
-optimizer = torch.optim.SGD(pmodel.parameters(), lr=1e-3)
+optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
-
+# Optimization loop
 max_epochs = 256
+t_start = 0
 loss_e = torch.empty(max_epochs+10)
 for t in range(max_epochs):
     print(f"Epoch {t+1}\n-------------------------------", flush=True)
-    train(train_dataloader, pmodel, loss_fn, optimizer)
-    loss_e[t] = test(test_dataloader, pmodel, loss_fn)
-    if t > 0 and loss_e[t] > loss_e[t-1]:
-        if (t > 3 and loss_e[t] > loss_e[t-1] and loss_e[t-1] > loss_e[t-2] and
-                loss_e[t-2] > loss_e[t-3]):
+    train(train_dataloader, model, loss_fn, optimizer)
+    loss_e[t] = test(test_dataloader, model, loss_fn)
+    if t - t_start > 0 and loss_e[t] > loss_e[t-1]:
+        if t == t_start + 1 and t_start > 0:
             break
-        print("Reloading data!", flush=True)
+        print("Reloading model & data!")
+        model = load_model()
         test_dataloader, train_dataloader = load_dsets(batch_size)
-    torch.save(model.state_dict(), "model.pth")
+        t_start = t+1
+        print(flush=True)
+    else:
+        torch.save(model.state_dict(), "model.pth")
+
 print("Done!")

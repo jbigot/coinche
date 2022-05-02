@@ -35,43 +35,52 @@ git submodule init
 git submodule update --init --checkout --recursive --jobs 3
 git submodule sync --recursive
 git submodule update --init --checkout --recursive --jobs 3
+git submodule foreach --recursive 'git clean -fdx'
 git submodule foreach --recursive 'git reset --hard'
 
 
 if [ xOFF != "x${WITH_PYTORCH}" ]
 then
 	cd "${BASE_DIR}"
-	if [ ! -d build/pytorch-build ]
+	if [ ! -f "${WITH_PYTORCH}/bin/activate" ]
 	then
-		rm -rf build/pytorch-build
-		mkdir -p build/pytorch-build
-		cd build/pytorch-build
-		cmake -Wno-dev \
-			-DATEN_NO_TEST=ON \
-			-DBUILD_CUSTOM_PROTOBUF=OFF \
-			-DBUILD_PYTHON=OFF \
-			-DBUILD_TORCH=ON \
-			-DCAFFE2_LINK_LOCAL_PROTOBUF=OFF \
-			-DCMAKE_BUILD_TYPE=Release \
-			-DCMAKE_INCLUDE_PATH=/usr/include/mkl/ \
-			-DCMAKE_INSTALL_PREFIX="${WITH_PYTORCH}" \
-			-DPYTHON_EXECUTABLE=/usr/bin/python3 \
-			-DUSE_CUDA=OFF \
-			-DUSE_DISTRIBUTED=OFF \
-			-DUSE_MAGMA=OFF \
-			-DUSE_METAL=OFF \
-			-DUSE_NCCL=OFF \
-			-DUSE_NNPACK=OFF \
-			-DUSE_NUMA=OFF \
-			-DUSE_NUMPY=OFF \
-			-DUSE_QNNPACK=OFF \
-			-DUSE_ROCM=ON \
-			"${BASE_DIR}/vendor/pytorch"
+		mkdir -p "${BASE_DIR}/build/pytorch-build"
+		rm -rf "${WITH_PYTORCH}"
+		python3 -m venv "${WITH_PYTORCH}"
+		source "${WITH_PYTORCH}/bin/activate"
+		pip install pyyaml typing_extensions
+		rm -rf "${BASE_DIR}/vendor/pytorch/build"
+		cd "${BASE_DIR}/vendor/pytorch"
+		ln -s "${BASE_DIR}/build/pytorch-build" build 
+		export ATEN_NO_TEST=ON
+		export BUILD_CUSTOM_PROTOBUF=OFF
+		export BUILD_TEST=OFF
+		export BUILD_TORCH=ON
+		export CAFFE2_LINK_LOCAL_PROTOBUF=OFF
+		export CMAKE_INCLUDE_PATH=/usr/include/mkl/
+		export USE_CUDA=OFF
+		export USE_DISTRIBUTED=OFF
+		export USE_FAKELOWP=OFF
+		export USE_FBGEMM=OFF
+		export USE_MAGMA=OFF
+		export USE_METAL=OFF
+		export USE_NCCL=OFF
+		export USE_NNPACK=OFF
+		export USE_NUMA=OFF
+		export USE_NUMPY=OFF
+		export USE_ONNPACK=OFF
+		export USE_PYTORCH_QNNPACK=OFF
+		export USE_QNNPACK=OFF
+		unset  USE_SYSTEM_LIBS
+		export USE_XNNPACK=OFF
+		python "${BASE_DIR}/vendor/pytorch/setup.py" build -j 9
+		python "${BASE_DIR}/vendor/pytorch/setup.py" install
+		cd "${BASE_DIR}/build/pytorch-build"
+		cmake -DCMAKE_INSTALL_PREFIX="${WITH_PYTORCH}" .
+		cmake --install .
 	else
-		cd build/pytorch-build
+		source "${WITH_PYTORCH}/bin/activate"
 	fi
-	make -j 9
-	make install
 fi
 
 cd "${BASE_DIR}"
@@ -80,15 +89,13 @@ then
 	rm -rf build/engine
 	mkdir -p build/engine
 	cd build/engine
+# 		-DWITH_GODOT="${BASE_DIR}/vendor/godot-cpp" \
 	cmake -Wno-dev \
 		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-		-DCMAKE_INSTALL_PREFIX="${BASE_DIR}/build/install" \
 		-DCMAKE_BUILD_TYPE=Release \
-		-DWITH_GODOT="${BASE_DIR}/vendor/godot-cpp" \
 		-DWITH_PYTORCH="${WITH_PYTORCH}" \
 		"${BASE_DIR}"
 else
 	cd build/engine
 fi
 make -j 5
-make install
