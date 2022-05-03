@@ -184,17 +184,10 @@ def main():
     try:
         print(f"Running on {DEVICE}")
 
-        # model
-        model = load_model("model.pth")
-
         # data
         print("Loading test data...")
         datagen = Producer()
         test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
-
-        # optimizer
-        loss_fn = nn.MSELoss()
-        optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
         # Optimization loop
         best_loss = math.inf
@@ -212,7 +205,7 @@ def main():
                     f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
                 model = optim(DroppingNN(l1s, l2s), datagen,
                               batch_size, train_batches)
-                loss.append(test(loss_fn, model, test_loader))
+                loss.append(test(nn.MSELoss(), model, test_loader))
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
                       f" => {loss}")
             loss = min(loss)
