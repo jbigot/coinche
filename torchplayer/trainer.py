@@ -164,6 +164,7 @@ def load_model(path):
 
 
 def optim(model, datagen, test_loader, batch_size, train_batches):
+    model = model.to(DEVICE)
 
     # optimizer
     loss_fn = nn.MSELoss()
