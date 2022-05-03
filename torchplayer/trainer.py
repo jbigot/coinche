@@ -125,8 +125,9 @@ class Producer:
 
     def stop(self, wait=True):
         self._stop = True
-        if self._producer is not None and wait and self._producer.is_alive():
-            self._producer.join()
+        if self._producer is not None and wait:
+            while self._producer.is_alive():
+                self._producer.join(timeout=1)
 
     def __del__(self):
         self.stop()
@@ -202,57 +203,59 @@ def optim(model, datagen, test_loader, batch_size, train_batches):
 
 
 def main():
-    print(f"Running on {DEVICE}")
+    try:
+        print(f"Running on {DEVICE}")
 
-    # model
-    model = load_model("model.pth")
+        # model
+        model = load_model("model.pth")
 
-    # data
-    datagen = Producer()
-    print("Loading test data...")
-    test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
+        # data
+        datagen = Producer()
+        print("Loading test data...")
+        test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
 
-    # optimizer
-    loss_fn = nn.MSELoss()
-    optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+        # optimizer
+        loss_fn = nn.MSELoss()
+        optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
-    # Optimization loop
-    best_loss = math.inf
-    best_params = math.inf
-    all_losses = torch.full((len(LAYER_SIZES), len(LAYER_SIZES), len(
-        BATCH_SIZES), len(TRAIN_BATCHES)), math.inf)
-    all_params = {}
-    for l1s_id, l1s in enumerate(LAYER_SIZES):
-        for l2s_id, l2s in enumerate(LAYER_SIZES):
-            for batch_size_id, batch_size in enumerate(BATCH_SIZES):
-                for train_batches_id, train_batches in enumerate(TRAIN_BATCHES):
-                    best_p_loss = math.inf
-                    best_p_params = None
-                    for retry in range(BEST_OF):
-                        params, loss = optim(DroppingNN(
-                            l1s, l2s), datagen, test_loader, batch_size, train_batches)
-                        if loss < best_p_loss:
-                            best_p_loss = loss
-                            best_p_params = params
-                    all_losses[l1s_id, l2s_id, batch_size_id,
-                               train_batches_id] = best_p_loss
-                    all_params[(l1s_id, l2s_id, batch_size_id,
-                               train_batches_id)] = best_p_params
-                    print(
-                        f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
-                    if best_p_loss < best_loss:
-                        best_loss = best_p_loss
-                        best_params = (l1s, l2s, batch_size, train_batches)
-                        print(f"New best! {best_params}: {best_loss}")
-                    else:
-                        print(f"Current best {best_params}: {best_loss}")
+        # Optimization loop
+        best_loss = math.inf
+        best_params = math.inf
+        all_losses = torch.full((len(LAYER_SIZES), len(LAYER_SIZES), len(
+            BATCH_SIZES), len(TRAIN_BATCHES)), math.inf)
+        all_params = {}
+        for l1s_id, l1s in enumerate(LAYER_SIZES):
+            for l2s_id, l2s in enumerate(LAYER_SIZES):
+                for batch_size_id, batch_size in enumerate(BATCH_SIZES):
+                    for train_batches_id, train_batches in enumerate(TRAIN_BATCHES):
+                        best_p_loss = math.inf
+                        best_p_params = None
+                        for retry in range(BEST_OF):
+                            params, loss = optim(DroppingNN(
+                                l1s, l2s), datagen, test_loader, batch_size, train_batches)
+                            if loss < best_p_loss:
+                                best_p_loss = loss
+                                best_p_params = params
+                        all_losses[l1s_id, l2s_id, batch_size_id,
+                                train_batches_id] = best_p_loss
+                        all_params[(l1s_id, l2s_id, batch_size_id,
+                                train_batches_id)] = best_p_params
+                        print(
+                            f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
+                        if best_p_loss < best_loss:
+                            best_loss = best_p_loss
+                            best_params = (l1s, l2s, batch_size, train_batches)
+                            print(f"New best! {best_params}: {best_loss}")
+                        else:
+                            print(f"Current best {best_params}: {best_loss}")
 
-    print(f"Finished, best params: {best_params}: {best_loss}")
-    datagen.stop(wait=False)
-    torch.save(all_losses, 'losses.pt')
-    torch.save(all_losses, 'params.pt')
-    datagen.stop()
-
+        print(f"Finished, best params: {best_params}: {best_loss}")
+        datagen.stop(wait=False)
+        torch.save(all_losses, 'losses.pt')
+        torch.save(all_losses, 'params.pt')
+        datagen.stop()
+    except BaseException:
+        datagen.stop()
 
 if __name__ == '__main__':
     main()
