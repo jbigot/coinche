@@ -154,7 +154,7 @@ def load_model(path):
 
 
 def main():
-    print("Running on {DEVICE}")
+    print(f"Running on {DEVICE}")
 
     # model
     model = load_model("model.pth")
