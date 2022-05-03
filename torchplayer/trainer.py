@@ -9,11 +9,12 @@ from copy import deepcopy
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
+from pycoinche import gengames
 from queue import Queue, Full
+from random import shuffle
 from threading import Thread
 from torch import nn
 from torch.utils.data import ChainDataset, DataLoader, Dataset, TensorDataset
-from pycoinche import gengames
 
 
 # Get cpu or gpu device for training.
@@ -25,7 +26,7 @@ TEST_BATCHES = 4096
 TEST_BATCH_SIZE = 512
 MAX_EPOCHS = 1000
 MAX_INC = 7
-LAYER_SIZES = [128, 512, 2048, 8192]
+LAYER_SIZES = [128, 8192, 512, 2048]
 BATCH_SIZES = [256, 64]
 BATCH_MULT = 8192
 BEST_OF = 3
@@ -207,21 +208,26 @@ def main():
 
         # Optimization loop
         best_loss = math.inf
-        best_params = math.inf
-        all_losses = torch.full((len(BATCH_SIZES), len(LAYER_SIZES), len(LAYER_SIZES)), math.inf)
+        best_params = ""
+        all_losses = torch.full((len(BATCH_SIZES), len(
+            LAYER_SIZES), len(LAYER_SIZES)), math.inf)
         for batch_size_id, batch_size in enumerate(BATCH_SIZES):
-            for l1s_id, l1s in enumerate(LAYER_SIZES):
-                for l2s_id, l2s in enumerate(LAYER_SIZES):
+            layparams = itertools.product(enumerate(LAYER_SIZES), enumerate(LAYER_SIZES))
+            shuffle(layparams)
+            for (l1s_id, l1s), (l2s_id, l2s) in layparams:
                     train_batches = int(BATCH_MULT * math.sqrt(batch_size))
                     loss = []
                     for retry in range(BEST_OF):
-                        print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
-                        model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
+                        print(
+                            f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
+                        model = optim(DroppingNN(l1s, l2s),
+                                      datagen, batch_size, train_batches)
                         loss.append(test(loss_fn, model, test_loader))
                         print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
                               f" => {loss}")
                     all_losses[batch_size_id, l1s_id, l2s_id] = best_p_loss
-                    print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {best_p_loss}")
+                    print(
+                        f"DroppingNN({l1s}, {l2s}), {batch_size} => {best_p_loss}")
                     if min(loss) < best_loss:
                         best_loss = min(loss)
                         best_params = f"DroppingNN({l1s}, {l2s}), {batch_size}"
