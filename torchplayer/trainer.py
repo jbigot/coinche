@@ -26,8 +26,8 @@ TEST_BATCHES = 4096
 TEST_BATCH_SIZE = 512
 MAX_EPOCHS = 1000
 MAX_INC = 7
-LAYER_SIZES = [128, 8192, 512, 2048]
-BATCH_SIZES = [256, 64]
+LAYER_SIZES = [32, 128, 8192, 32768]
+BATCH_SIZES = [1024, 64]
 BATCH_MULT = 8192
 BEST_OF = 3
 
@@ -84,15 +84,15 @@ class Producer:
             gengames(states, expectations)
 
             states = states.view(
-                states.shape[0]*states.shape[1], states.shape[2], states.shape[3])
+                states.shape[0]*states.shape[1], states.shape[2], states.shape[3]).to(DEVICE)
             expectations = expectations.view(
-                expectations.shape[0]*expectations.shape[1], expectations.shape[2])
+                expectations.shape[0]*expectations.shape[1], expectations.shape[2]).to(DEVICE)
 
-            needput = True
-            while needput:
+            data = (states, expectations)
+            while data is not None:
                 try:
-                    self.queue.put((states.to(DEVICE), expectations.to(DEVICE)), timeout=1)
-                    needput = False
+                    self.queue.put(data, timeout=1)
+                    data = None
                 except Full:
                     pass
 
@@ -149,15 +149,6 @@ def test(loss_fn, model, dataloader):
     return test_loss / num_batches
 
 
-def load_model(path):
-    path = Path(path)
-    model = DroppingNN()
-    if path.is_file():
-        model.load_state_dict(torch.load(path, map_location=DEVICE))
-    model = model.to(DEVICE)
-    return model
-
-
 def optim(model, datagen, batch_size, train_batches):
     model = model.to(DEVICE)
 
@@ -208,28 +199,31 @@ def main():
         # Optimization loop
         best_loss = math.inf
         best_params = ""
-        all_losses = torch.full((len(BATCH_SIZES), len(LAYER_SIZES), len(LAYER_SIZES)), math.inf)
-        for batch_size_id, batch_size in enumerate(BATCH_SIZES):
-            layparams = list(itertools.product(enumerate(LAYER_SIZES), enumerate(LAYER_SIZES)))
-            shuffle(layparams)
-            for (l1s_id, l1s), (l2s_id, l2s) in layparams:
-                train_batches = int(BATCH_MULT * math.sqrt(batch_size))
-                loss = []
-                for retry in range(BEST_OF):
-                    print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
-                    model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
-                    loss.append(test(loss_fn, model, test_loader))
-                    print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
-                          f" => {loss}")
-                loss = min(loss)
-                all_losses[batch_size_id, l1s_id, l2s_id] = loss
-                print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {loss}")
-                if loss < best_loss:
-                    best_loss = loss
-                    best_params = f"DroppingNN({l1s}, {l2s}), {batch_size}"
-                    print(f"New best! {best_params}: {best_loss}")
-                else:
-                    print(f"Current best {best_params}: {best_loss}")
+        all_losses = torch.full((len(BATCH_SIZES), len(
+            LAYER_SIZES), len(LAYER_SIZES)), math.inf)
+        hyper_params = list(itertools.product(
+            enumerate(LAYER_SIZES), enumerate(LAYER_SIZES), enumerate(BATCH_SIZES)))
+        shuffle(hyper_params)
+        for (l1s_id, l1s), (l2s_id, l2s), (batch_size_id, batch_size) in hyper_params:
+            train_batches = int(BATCH_MULT * math.sqrt(batch_size))
+            loss = []
+            for retry in range(BEST_OF):
+                print(
+                    f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
+                model = optim(DroppingNN(l1s, l2s), datagen,
+                              batch_size, train_batches)
+                loss.append(test(loss_fn, model, test_loader))
+                print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
+                      f" => {loss}")
+            loss = min(loss)
+            all_losses[batch_size_id, l1s_id, l2s_id] = loss
+            print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {loss}")
+            if loss < best_loss:
+                best_loss = loss
+                best_params = f"DroppingNN({l1s}, {l2s}), {batch_size}"
+                print(f"New best! {best_params}: {best_loss}")
+            else:
+                print(f"Current best {best_params}: {best_loss}")
 
         print(f"Finished, {best_params}: {best_loss}")
         datagen.stop(wait=False)

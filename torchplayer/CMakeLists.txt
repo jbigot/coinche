@@ -8,6 +8,7 @@ find_package(pybind11 2.3.0 REQUIRED)
 include_directories(../players/)
 
 add_executable(recorder
+		evalplayer.cpp
 		gengames.cpp
 		hands_storing.cpp
 		recorder.cpp
