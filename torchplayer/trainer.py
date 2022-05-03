@@ -27,7 +27,7 @@ MAX_EPOCHS = 1000
 MAX_INC = 10
 LAYER_SIZES = [128, 256, 512, 1024, 2048, 4096]
 BATCH_SIZES = [64, 128, 256, 512, 1024, 2048, 4096]
-TRAIN_BATCHES = [1024, 2048, 4096, 8192, 16384]
+TRAIN_BATCHES = [65536]
 
 NB_CARDS = 32
 NB_CARDSETS = 9
@@ -212,7 +212,8 @@ def main():
     # Optimization loop
     best_loss = math.inf
     best_params = math.inf
-    all_losses = torch.full((len(LAYER_SIZES), len(LAYER_SIZES), len(BATCH_SIZES), len(TRAIN_BATCHES)), math.inf)
+    all_losses = torch.full((len(LAYER_SIZES), len(LAYER_SIZES), len(
+        BATCH_SIZES), len(TRAIN_BATCHES)), math.inf)
     for l1s_id, l1s in enumerate(LAYER_SIZES):
         for l2s_id, l2s in enumerate(LAYER_SIZES):
             for batch_size_id, batch_size in enumerate(BATCH_SIZES):
@@ -223,7 +224,8 @@ def main():
                             l1s, l2s), datagen, test_loader, batch_size, train_batches)
                         if loss < best_p_loss:
                             best_p_loss = loss
-                    all_losses[l1s_id, l2s_id, batch_size_id, train_batches_id] = best_p_loss
+                    all_losses[l1s_id, l2s_id, batch_size_id,
+                               train_batches_id] = best_p_loss
                     print(
                         f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
                     if best_p_loss < best_loss:
