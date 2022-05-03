@@ -237,11 +237,12 @@ def main():
                                 best_p_loss = loss
                                 best_p_params = params
                         all_losses[l1s_id, l2s_id, batch_size_id,
-                                train_batches_id] = best_p_loss
+                                   train_batches_id] = best_p_loss
                         all_params[(l1s_id, l2s_id, batch_size_id,
-                                train_batches_id)] = best_p_params
+                                    train_batches_id)] = best_p_params
                         print(
-                            f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
+                            f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches}"
+                            " => {best_p_loss}")
                         if best_p_loss < best_loss:
                             best_loss = best_p_loss
                             best_params = (l1s, l2s, batch_size, train_batches)
@@ -256,6 +257,7 @@ def main():
         datagen.stop()
     except BaseException:
         datagen.stop()
+
 
 if __name__ == '__main__':
     main()
