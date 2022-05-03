@@ -239,19 +239,14 @@ def main():
                     best_p_loss = math.inf
                     best_p_params = None
                     for retry in range(BEST_OF):
-                        model = optim(DroppingNN(l1s, l2s),
-                                      datagen, batch_size, train_batches)
+                        model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
                         loss = test(loss_fn, model, test_loader)
                         if loss < best_p_loss:
                             best_p_loss = loss
                             best_p_params = model.state_dict()
-                    all_losses[l1s_id, l2s_id, batch_size_id,
-                               train_batches_id] = best_p_loss
-                    all_params[(l1s_id, l2s_id, batch_size_id,
-                                train_batches_id)] = best_p_params
-                    print(
-                        f"DroppingNN({l1s}, {l2s}), {batch_size}"
-                        f" => {best_p_loss}")
+                    all_losses[batch_size_id, l1s_id, l2s_id] = best_p_loss
+                    all_params[(batch_size_id, l1s_id, l2s_id)] = best_p_params
+                    print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {best_p_loss}")
                     if best_p_loss < best_loss:
                         best_loss = best_p_loss
                         best_params = (l1s, l2s, batch_size, train_batches)
