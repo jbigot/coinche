@@ -179,7 +179,6 @@ def optim(model, datagen, test_loader, batch_size, train_batches):
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
-    best_state_dict = None
     best_loss = test(loss_fn, model, test_loader)
     num_inc = 0
     for t in range(MAX_EPOCHS):
@@ -187,19 +186,18 @@ def optim(model, datagen, test_loader, batch_size, train_batches):
         train(loss_fn, optimizer, model, DataLoader(
             datagen(train_batches), batch_size))
         loss = test(loss_fn, model, test_loader)
-        print(f"\n      => loss: {loss:<5.4g} ", end='')
+        print(f"      => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
             print(":)")
-            best_state_dict = deepcopy(model.state_dict())
             best_loss = loss
             num_inc = 0
         else:
             num_inc = num_inc + 1
             if num_inc > MAX_INC:
-                print(":(")
+                print(":| ok, done!")
                 break
-            print(f":/ ({num_inc})")
-    return best_state_dict, best_loss
+            print(f":| ({num_inc})")
+    return model
 
 
 def main():
@@ -213,6 +211,7 @@ def main():
         datagen = Producer()
         print("Loading test data...")
         test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
+        retest_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
 
         # optimizer
         loss_fn = nn.MSELoss()
@@ -231,11 +230,12 @@ def main():
                         best_p_loss = math.inf
                         best_p_params = None
                         for retry in range(BEST_OF):
-                            params, loss = optim(DroppingNN(
-                                l1s, l2s), datagen, test_loader, batch_size, train_batches)
+                            model = optim(DroppingNN(l1s, l2s), datagen,
+                                          test_loader, batch_size, train_batches)
+                            loss = test(loss_fn, model, retest_loader)
                             if loss < best_p_loss:
                                 best_p_loss = loss
-                                best_p_params = params
+                                best_p_params = model.state_dict()
                         all_losses[l1s_id, l2s_id, batch_size_id,
                                    train_batches_id] = best_p_loss
                         all_params[(l1s_id, l2s_id, batch_size_id,
