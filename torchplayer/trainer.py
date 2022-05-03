@@ -36,19 +36,6 @@ NB_TEAMS = 2
 NB_PROD_ROUNDS = 65536
 
 
-class TupleDataset(Dataset):
-
-    def __init__(self, *dsets):
-        assert(all([len(e) == len(dsets[0]) for e in dsets]))
-        self.dsets = dsets
-
-    def __len__(self):
-        return len(self.dsets[0])
-
-    def __getitem__(self, key):
-        return tuple(e[key] for e in self.dsets)
-
-
 class DroppingNN(nn.Module):
 
     def __init__(self, l1s=2048, l2s=2048):
@@ -239,6 +226,7 @@ def main():
                     best_p_loss = math.inf
                     best_p_params = None
                     for retry in range(BEST_OF):
+                        print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
                         model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
                         loss = test(loss_fn, model, test_loader)
                         if loss < best_p_loss:
