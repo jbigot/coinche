@@ -21,7 +21,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 
 # parameters
-TEST_BATCHES = 1000
+TEST_BATCHES = 4096
 TEST_BATCH_SIZE = 512
 MAX_EPOCHS = 1000
 MAX_INC = 10
@@ -33,7 +33,7 @@ BEST_OF = 4
 NB_CARDS = 32
 NB_CARDSETS = 9
 NB_TEAMS = 2
-NB_PROD_ROUNDS = 8388608
+NB_PROD_ROUNDS = 65536
 
 
 class TupleDataset(Dataset):
