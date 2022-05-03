@@ -184,7 +184,7 @@ def main():
             best_loss = loss
             num_inc = 0
         else:
-            ++num_inc
+            num_inc = num_inc + 1
             if num_inc > MAX_INC:
                 print(":(")
                 break
