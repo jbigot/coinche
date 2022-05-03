@@ -224,7 +224,7 @@ def main():
                 loss = min(loss)
                 all_losses[batch_size_id, l1s_id, l2s_id] = loss
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {loss}")
-                if min(loss) < best_loss:
+                if loss < best_loss:
                     best_loss = loss
                     best_params = f"DroppingNN({l1s}, {l2s}), {batch_size}"
                     print(f"New best! {best_params}: {best_loss}")
