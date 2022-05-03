@@ -22,6 +22,7 @@ DEVICE = torch.device(DEVICE)
 
 # parameters
 TEST_BATCHES = 1000
+TEST_BATCHE_SIZE = 512
 MAX_EPOCHS = 1000
 MAX_INC = 10
 LAYER_SIZES = [128, 256, 512, 1024, 2048, 4096]
@@ -201,7 +202,7 @@ def main():
     # data
     datagen = Producer()
     print("Loading test data...")
-    test_loader = DataLoader(datagen(TEST_BATCHES), BATCH_SIZE)
+    test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCHE_SIZE)
 
     # optimizer
     loss_fn = nn.MSELoss()
