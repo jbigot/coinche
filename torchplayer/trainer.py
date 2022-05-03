@@ -28,7 +28,7 @@ MAX_INC = 10
 LAYER_SIZES = [128, 512, 2048, 8192]
 BATCH_SIZES = [64, 256, 1024, 4096]
 TRAIN_BATCHES = [65536]
-BEST_OF = 4
+BEST_OF = 3
 
 NB_CARDS = 32
 NB_CARDSETS = 9
@@ -171,7 +171,7 @@ def load_model(path):
     return model
 
 
-def optim(model, datagen, test_loader, batch_size, train_batches):
+def optim(model, datagen, batch_size, train_batches):
     model = model.to(DEVICE)
 
     # optimizer
@@ -179,13 +179,22 @@ def optim(model, datagen, test_loader, batch_size, train_batches):
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
+    test_loader = DataLoader(datagen(train_batches//16), batch_size)
     best_loss = test(loss_fn, model, test_loader)
     num_inc = 0
     for t in range(MAX_EPOCHS):
         print(f"Epoch {t+1:<4} ", end='')
-        train(loss_fn, optimizer, model, DataLoader(
-            datagen(train_batches), batch_size))
-        loss = test(loss_fn, model, test_loader)
+        loss = math.inf
+        while True:
+            ckpt = deepcopy(model.state_dict())
+            train(loss_fn, optimizer, model, DataLoader(
+                datagen(train_batches), batch_size))
+            new_loss = test(loss_fn, model, test_loader)
+            if new_loss < loss:
+                loss = new_loss
+            else:
+                model.load_state_dict(ckpt)
+                break
         print(f"      => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
             print(":)")
@@ -208,10 +217,9 @@ def main():
         model = load_model("model.pth")
 
         # data
-        datagen = Producer()
         print("Loading test data...")
+        datagen = Producer()
         test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
-        retest_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
 
         # optimizer
         loss_fn = nn.MSELoss()
@@ -231,8 +239,8 @@ def main():
                         best_p_params = None
                         for retry in range(BEST_OF):
                             model = optim(DroppingNN(l1s, l2s), datagen,
-                                          test_loader, batch_size, train_batches)
-                            loss = test(loss_fn, model, retest_loader)
+                                          batch_size, train_batches)
+                            loss = test(loss_fn, model, test_loader)
                             if loss < best_p_loss:
                                 best_p_loss = loss
                                 best_p_params = model.state_dict()
@@ -242,7 +250,7 @@ def main():
                                     train_batches_id)] = best_p_params
                         print(
                             f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches}"
-                            " => {best_p_loss}")
+                            f" => {best_p_loss}")
                         if best_p_loss < best_loss:
                             best_loss = best_p_loss
                             best_params = (l1s, l2s, batch_size, train_batches)
