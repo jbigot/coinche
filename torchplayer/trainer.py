@@ -24,7 +24,7 @@ DEVICE = torch.device(DEVICE)
 TEST_BATCHES = 4096
 TEST_BATCH_SIZE = 512
 MAX_EPOCHS = 1000
-MAX_INC = 5
+MAX_INC = 7
 LAYER_SIZES = [128, 512, 2048, 8192]
 BATCH_SIZES = [256, 64]
 BATCH_MULT = 8192
@@ -172,17 +172,8 @@ def optim(model, datagen, batch_size, train_batches):
     for t in range(MAX_EPOCHS):
         print(f"Epoch {t+1:<4} ", end='')
         loss = math.inf
-        while True:
-            ckpt = deepcopy(model.state_dict())
-            train(loss_fn, optimizer, model, DataLoader(
-                datagen(train_batches), batch_size))
-            new_loss = test(loss_fn, model, test_loader)
-            if new_loss < loss:
-                loss = new_loss
-                print('\n           ', end='')
-            else:
-                model.load_state_dict(ckpt)
-                break
+        train(loss_fn, optimizer, model, DataLoader(datagen(train_batches), batch_size))
+        loss = test(loss_fn, model, test_loader)
         print(f"      => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
             print(":)")
