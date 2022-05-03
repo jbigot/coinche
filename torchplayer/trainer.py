@@ -26,8 +26,8 @@ TEST_BATCH_SIZE = 512
 MAX_EPOCHS = 1000
 MAX_INC = 10
 LAYER_SIZES = [128, 256, 512, 1024, 2048, 4096]
-BATCH_SIZES = [128, 256, 512, 1024, 2048, 4096]
-TRAIN_BATCHES = [128, 256, 512, 1024, 2048, 4096]
+BATCH_SIZES = [64, 128, 256, 512, 1024, 2048, 4096]
+TRAIN_BATCHES = [1024, 2048, 4096, 8192, 16384]
 
 NB_CARDS = 32
 NB_CARDSETS = 9
@@ -231,7 +231,7 @@ def main():
                         best_params = (l1s, l2s, batch_size, train_batches)
                         print(f"New best! {best_params}: {best_loss}")
                     else:
-                        print(f"Current best! {best_params}: {best_loss}")
+                        print(f"Current best {best_params}: {best_loss}")
 
     print(f"Finished, best params: {best_params}: {best_loss}")
     datagen.stop(wait=False)
