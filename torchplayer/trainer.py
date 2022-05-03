@@ -22,7 +22,7 @@ DEVICE = torch.device(DEVICE)
 
 # parameters
 TEST_BATCHES = 1000
-TEST_BATCHE_SIZE = 512
+TEST_BATCH_SIZE = 512
 MAX_EPOCHS = 1000
 MAX_INC = 10
 LAYER_SIZES = [128, 256, 512, 1024, 2048, 4096]
@@ -116,9 +116,9 @@ class Producer:
             self.expectations = self.expectations[consumable:]
             return TensorDataset(torch.cat(states), torch.cat(expectations))
 
-    def stop(self):
+    def stop(self, wait=True):
         self._stop = True
-        if self.producer is not None:
+        if self.producer is not None and wait:
             self.producer.join()
 
     def __del__(self):
@@ -203,7 +203,7 @@ def main():
     # data
     datagen = Producer()
     print("Loading test data...")
-    test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCHE_SIZE)
+    test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
 
     # optimizer
     loss_fn = nn.MSELoss()
@@ -212,16 +212,18 @@ def main():
     # Optimization loop
     best_loss = math.inf
     best_params = math.inf
-    for l1s in LAYER_SIZES:
-        for l2s in LAYER_SIZES:
-            for batch_size in BATCH_SIZES:
-                for train_batches in TRAIN_BATCHES:
+    all_losses = torch.full((len(LAYER_SIZES), len(LAYER_SIZES), len(BATCH_SIZES), len(TRAIN_BATCHES)), math.inf)
+    for l1s_id, l1s in enumerate(LAYER_SIZES):
+        for l2s_id, l2s in enumerate(LAYER_SIZES):
+            for batch_size_id, batch_size in enumerate(BATCH_SIZES):
+                for train_batches_id, train_batches in enumerate(TRAIN_BATCHES):
                     best_p_loss = math.inf
                     for retry in range(10):
                         _, loss = optim(DroppingNN(
                             l1s, l2s), datagen, test_loader, batch_size, train_batches)
                         if loss < best_p_loss:
                             best_p_loss = loss
+                    all_losses[l1s_id, l2s_id, batch_size_id, train_batches_id] = best_p_loss
                     print(
                         f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
                     if best_p_loss < best_loss:
@@ -232,6 +234,8 @@ def main():
                         print(f"Current best! {best_params}: {best_loss}")
 
     print(f"Finished, best params: {best_params}: {best_loss}")
+    datagen.stop(wait=False)
+    torch.save(all_losses)
     datagen.stop()
 
 
