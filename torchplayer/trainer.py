@@ -210,7 +210,7 @@ def main():
         best_params = ""
         all_losses = torch.full((len(BATCH_SIZES), len(LAYER_SIZES), len(LAYER_SIZES)), math.inf)
         for batch_size_id, batch_size in enumerate(BATCH_SIZES):
-            layparams = itertools.product(enumerate(LAYER_SIZES), enumerate(LAYER_SIZES))
+            layparams = list(itertools.product(enumerate(LAYER_SIZES), enumerate(LAYER_SIZES)))
             shuffle(layparams)
             for (l1s_id, l1s), (l2s_id, l2s) in layparams:
                 train_batches = int(BATCH_MULT * math.sqrt(batch_size))
@@ -236,9 +236,9 @@ def main():
         torch.save(all_losses, 'losses.pt')
     except BaseException as e:
         print(e)
-        pass
-    #else:
-        #datagen.stop()
+        raise e
+    else:
+        datagen.stop()
 
 
 if __name__ == '__main__':
