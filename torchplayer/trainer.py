@@ -24,7 +24,8 @@ DEVICE = torch.device(DEVICE)
 BATCH_SIZE = 64
 TRAIN_BATCHES = 100000
 TEST_BATCHES = 1000
-MAX_EPOCHS = 100
+MAX_EPOCHS = 1000
+MAX_INC = 10
 
 
 class TupleDataset(Dataset):
@@ -153,6 +154,8 @@ def load_model(path):
 
 
 def main():
+    print("Running on {DEVICE}")
+
     # model
     model = load_model("model.pth")
 
@@ -182,10 +185,10 @@ def main():
             num_inc = 0
         else:
             ++num_inc
-            if num_inc > 4:
+            if num_inc > MAX_INC:
                 print(":(")
                 break
-            print(":/")
+            print(f":/ ({num_inc})")
     print("Finished, saving model")
     # torch.save(best_state_dict, "model.pth")
 
