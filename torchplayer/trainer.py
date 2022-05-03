@@ -21,11 +21,17 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 
 # parameters
-BATCH_SIZE = 64
-TRAIN_BATCHES = 100000
 TEST_BATCHES = 1000
 MAX_EPOCHS = 1000
 MAX_INC = 10
+LAYER_SIZES = [128, 256, 512, 1024, 2048, 4096]
+BATCH_SIZES = [128, 256, 512, 1024, 2048, 4096]
+TRAIN_BATCHES = [128, 256, 512, 1024, 2048, 4096]
+
+NB_CARDS = 32
+NB_CARDSETS = 9
+NB_TEAMS = 2
+NB_PROD_ROUNDS = 100000
 
 
 class TupleDataset(Dataset):
@@ -43,18 +49,18 @@ class TupleDataset(Dataset):
 
 class DroppingNN(nn.Module):
 
-    def __init__(self):
+    def __init__(self, l1s=2048, l2s=2048):
         super(DroppingNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
             nn.Dropout(p=.1),
-            nn.Linear(9*32, 2048),
+            nn.Linear(9*32, l1s),
             nn.ReLU(),
             nn.Dropout(p=.2),
-            nn.Linear(2048, 2048),
+            nn.Linear(l1s, l2s),
             nn.ReLU(),
             nn.Dropout(p=.3),
-            nn.Linear(2048, 2),
+            nn.Linear(l2s, 2),
             nn.Flatten(),
         )
 
@@ -63,23 +69,37 @@ class DroppingNN(nn.Module):
 
 
 class Producer:
-    NB_CARDS = 32
-    NB_CARDSETS = 9
-    NB_TEAMS = 2
-    NB_PROD_ROUNDS = 100000
 
     def __init__(self, window=2):
+        self.producer = None
         self.queue = Queue(window-1)
 
         self.pin_memory = True if torch.cuda.is_available() else False
 
         self.states = torch.zeros(
-            (0, self.NB_CARDSETS, self.NB_CARDS), pin_memory=self.pin_memory)
+            (0, NB_CARDSETS, NB_CARDS), pin_memory=self.pin_memory)
         self.expectations = torch.empty(
-            (0, self.NB_TEAMS), pin_memory=self.pin_memory)
+            (0, NB_TEAMS), pin_memory=self.pin_memory)
 
-        self.producer = Thread(target=self.produce)
+        self.producer = Thread(target=self._produce)
+        self._stop = False
         self.producer.start()
+
+    def _produce(self):
+        while(not self._stop):
+            states = torch.zeros(
+                (NB_PROD_ROUNDS, NB_CARDS, NB_CARDSETS, NB_CARDS), pin_memory=self.pin_memory)
+            expectations = torch.empty(
+                (NB_PROD_ROUNDS, NB_CARDS, NB_TEAMS), pin_memory=self.pin_memory)
+
+            gengames(states, expectations)
+
+            states = states.view(
+                states.shape[0]*states.shape[1], states.shape[2], states.shape[3])
+            expectations = expectations.view(
+                expectations.shape[0]*expectations.shape[1], expectations.shape[2])
+
+            self.queue.put((states.to(DEVICE), expectations.to(DEVICE)))
 
     def __call__(self, size):
         consumed = 0
@@ -95,24 +115,13 @@ class Producer:
             self.expectations = self.expectations[consumable:]
             return TensorDataset(torch.cat(states), torch.cat(expectations))
 
-    def produce(self):
-        while(True):
-            states = torch.zeros(
-                (self.NB_PROD_ROUNDS, self.NB_CARDS,
-                 self.NB_CARDSETS, self.NB_CARDS),
-                pin_memory=self.pin_memory)
-            expectations = torch.empty(
-                (self.NB_PROD_ROUNDS, self.NB_CARDS, self.NB_TEAMS),
-                pin_memory=self.pin_memory)
+    def stop(self):
+        self._stop = True
+        if self.producer is not None:
+            self.producer.join()
 
-            gengames(states, expectations)
-
-            states = states.view(
-                states.shape[0]*states.shape[1], states.shape[2], states.shape[3])
-            expectations = expectations.view(
-                expectations.shape[0]*expectations.shape[1], expectations.shape[2])
-
-            self.queue.put((states.to(DEVICE), expectations.to(DEVICE)))
+    def __del__(self):
+        self.stop()
 
 
 def train(loss_fn, optimizer, model, dataloader):
@@ -153,6 +162,36 @@ def load_model(path):
     return model
 
 
+def optim(model, datagen, test_loader, batch_size, train_batches):
+
+    # optimizer
+    loss_fn = nn.MSELoss()
+    optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+
+    # Optimization loop
+    best_state_dict = None
+    best_loss = test(loss_fn, model, test_loader)
+    num_inc = 0
+    for t in range(MAX_EPOCHS):
+        print(f"Epoch {t+1:<4} ", end='')
+        train(loss_fn, optimizer, model, DataLoader(
+            datagen(train_batches), batch_size))
+        loss = test(loss_fn, model, test_loader)
+        print(f"\n      => loss: {loss:<5.4g} ", end='')
+        if loss < best_loss:
+            print(":)")
+            best_state_dict = deepcopy(model.state_dict())
+            best_loss = loss
+            num_inc = 0
+        else:
+            num_inc = num_inc + 1
+            if num_inc > MAX_INC:
+                print(":(")
+                break
+            print(f":/ ({num_inc})")
+    return best_state_dict, best_loss
+
+
 def main():
     print(f"Running on {DEVICE}")
 
@@ -169,28 +208,27 @@ def main():
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
-    best_state_dict = None
-    best_loss = test(loss_fn, model, test_loader)
-    num_inc = 0
-    for t in range(MAX_EPOCHS):
-        print(f"Epoch {t+1:<4} ", end='')
-        train(loss_fn, optimizer, model, DataLoader(
-            datagen(TRAIN_BATCHES), BATCH_SIZE))
-        loss = test(loss_fn, model, test_loader)
-        print(f"\n      => loss: {loss:<5.4g} ", end='')
-        if loss < best_loss:
-            print(":)")
-            best_state_dict = deepcopy(model.state_dict())
-            best_loss = loss
-            num_inc = 0
-        else:
-            num_inc = num_inc + 1
-            if num_inc > MAX_INC:
-                print(":(")
-                break
-            print(f":/ ({num_inc})")
-    print("Finished, saving model")
-    # torch.save(best_state_dict, "model.pth")
+    best_loss = math.inf
+    best_params = math.inf
+    for l1s in LAYER_SIZES:
+        for l2s in LAYER_SIZES:
+            for batch_size in BATCH_SIZES:
+                for train_batches in TRAIN_BATCHES:
+                    best_p_loss = math.inf
+                    for retry in range(10):
+                        _, loss = optim(DroppingNN(
+                            l1s, l2s), datagen, test_loader, batch_size, train_batches)
+                        if loss < best_p_loss:
+                            best_p_loss = loss
+                    print(
+                        f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
+                    if best_p_loss < best_loss:
+                        print("Current best!")
+                        best_loss = best_p_loss
+                        best_params = (l1s, l2s, batch_size, train_batches)
+
+    print(f"Finished, best params: {best_params}: {best_loss}")
+    datagen.stop()
 
 
 if __name__ == '__main__':
