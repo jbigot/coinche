@@ -28,6 +28,7 @@ MAX_INC = 10
 LAYER_SIZES = [128, 512, 2048, 8192]
 BATCH_SIZES = [64, 256, 1024, 4096]
 TRAIN_BATCHES = [65536]
+BEST_OF = 4
 
 NB_CARDS = 32
 NB_CARDSETS = 9
@@ -72,19 +73,18 @@ class DroppingNN(nn.Module):
 class Producer:
 
     def __init__(self, window=2):
-        self.producer = None
+        self._stop = False
         self.queue = Queue(window-1)
 
         self.pin_memory = True if torch.cuda.is_available() else False
 
-        self.states = torch.zeros(
+        self._states = torch.zeros(
             (0, NB_CARDSETS, NB_CARDS), pin_memory=self.pin_memory)
-        self.expectations = torch.empty(
+        self._expectations = torch.empty(
             (0, NB_TEAMS), pin_memory=self.pin_memory)
 
-        self.producer = Thread(target=self._produce)
-        self._stop = False
-        self.producer.start()
+        self._producer = Thread(target=self._produce)
+        self._producer.start()
 
     def _produce(self):
         while(not self._stop):
@@ -103,7 +103,8 @@ class Producer:
             needput = True
             while needput:
                 try:
-                    self.queue.put((states.to(DEVICE), expectations.to(DEVICE)), timeout=1)
+                    self.queue.put(
+                        (states.to(DEVICE), expectations.to(DEVICE)), timeout=1)
                     needput = False
                 except Full:
                     pass
@@ -113,19 +114,19 @@ class Producer:
         states = []
         expectations = []
         while consumed < size:
-            if self.states.shape[0] == 0:
-                self.states,  self.expectations = self.queue.get()
-            consumable = min(self.states.shape[0], size-consumed)
-            states.append(self.states[:consumable])
-            self.states = self.states[consumable:]
-            expectations.append(self.expectations[:consumable])
-            self.expectations = self.expectations[consumable:]
+            if self._states.shape[0] == 0:
+                self._states,  self._expectations = self.queue.get()
+            consumable = min(self._states.shape[0], size-consumed)
+            states.append(self._states[:consumable])
+            self._states = self._states[consumable:]
+            expectations.append(self._expectations[:consumable])
+            self._expectations = self._expectations[consumable:]
             return TensorDataset(torch.cat(states), torch.cat(expectations))
 
     def stop(self, wait=True):
         self._stop = True
-        if self.producer is not None and wait:
-            self.producer.join()
+        if self._producer is not None and wait and self._producer.is_alive():
+            self._producer.join()
 
     def __del__(self):
         self.stop()
@@ -220,18 +221,23 @@ def main():
     best_params = math.inf
     all_losses = torch.full((len(LAYER_SIZES), len(LAYER_SIZES), len(
         BATCH_SIZES), len(TRAIN_BATCHES)), math.inf)
+    all_params = {}
     for l1s_id, l1s in enumerate(LAYER_SIZES):
         for l2s_id, l2s in enumerate(LAYER_SIZES):
             for batch_size_id, batch_size in enumerate(BATCH_SIZES):
                 for train_batches_id, train_batches in enumerate(TRAIN_BATCHES):
                     best_p_loss = math.inf
-                    for retry in range(10):
-                        _, loss = optim(DroppingNN(
+                    best_p_params = None
+                    for retry in range(BEST_OF):
+                        params, loss = optim(DroppingNN(
                             l1s, l2s), datagen, test_loader, batch_size, train_batches)
                         if loss < best_p_loss:
                             best_p_loss = loss
+                            best_p_params = params
                     all_losses[l1s_id, l2s_id, batch_size_id,
                                train_batches_id] = best_p_loss
+                    all_params[(l1s_id, l2s_id, batch_size_id,
+                               train_batches_id)] = best_p_params
                     print(
                         f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
                     if best_p_loss < best_loss:
@@ -243,7 +249,8 @@ def main():
 
     print(f"Finished, best params: {best_params}: {best_loss}")
     datagen.stop(wait=False)
-    torch.save(all_losses)
+    torch.save(all_losses, 'losses.pt')
+    torch.save(all_losses, 'params.pt')
     datagen.stop()
 
 
