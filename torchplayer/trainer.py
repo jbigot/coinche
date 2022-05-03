@@ -9,7 +9,7 @@ from copy import deepcopy
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
-from queue import Queue
+from queue import Queue, Full
 from threading import Thread
 from torch import nn
 from torch.utils.data import ChainDataset, DataLoader, Dataset, TensorDataset
@@ -100,7 +100,13 @@ class Producer:
             expectations = expectations.view(
                 expectations.shape[0]*expectations.shape[1], expectations.shape[2])
 
-            self.queue.put((states.to(DEVICE), expectations.to(DEVICE)))
+            needput = True
+            while needput:
+                try:
+                    self.queue.put((states.to(DEVICE), expectations.to(DEVICE)), timeout=1)
+                    needput = False
+                except Full:
+                    pass
 
     def __call__(self, size):
         consumed = 0
