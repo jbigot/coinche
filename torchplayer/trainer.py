@@ -192,7 +192,7 @@ def optim(model, datagen, batch_size, train_batches):
             new_loss = test(loss_fn, model, test_loader)
             if new_loss < loss:
                 loss = new_loss
-                print()
+                print('           ')
             else:
                 model.load_state_dict(ckpt)
                 break
