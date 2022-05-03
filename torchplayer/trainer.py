@@ -225,9 +225,11 @@ def main():
                     print(
                         f"DroppingNN({l1s}, {l2s}), {batch_size}, {train_batches} => {best_p_loss}")
                     if best_p_loss < best_loss:
-                        print("Current best!")
                         best_loss = best_p_loss
                         best_params = (l1s, l2s, batch_size, train_batches)
+                        print(f"New best! {best_params}: {best_loss}")
+                    else:
+                        print(f"Current best! {best_params}: {best_loss}")
 
     print(f"Finished, best params: {best_params}: {best_loss}")
     datagen.stop()
