@@ -1,57 +1,43 @@
 #!/usr/bin/env python3
 
+import itertools
+import math
 import sys
 import torch
 import torch.jit
+from copy import deepcopy
 from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
+from queue import Queue
+from threading import Thread
 from torch import nn
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import ChainDataset, DataLoader, Dataset, TensorDataset
+from pycoinche import gengames
 
 
-class CustomDataset(Dataset):
-    def __init__(self, training_data, training_targets):
-        self.training_data = training_data
-        self.training_targets = training_targets
-        print(f"Loaded training_data [N, T, F, C]: {self.training_data.shape}")
-        print(
-            f"Loaded training_targets [N, T, T]: {self.training_targets.shape}")
-        self.training_targets = self.training_targets.view(
-            self.training_targets.shape[0]*self.training_targets.shape[1],
-            self.training_targets.shape[2])
-        self.training_data = self.training_data.view(
-            self.training_data.shape[0]*self.training_data.shape[1],
-            self.training_data.shape[2],
-            self.training_data.shape[3])
-        print(f"Reshaped  training_data [N, F, C]: {self.training_data.shape}")
-        print(
-            f"Reshaped  training_targets [N, T]: {self.training_targets.shape}")
+# Get cpu or gpu device for training.
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+DEVICE = torch.device(DEVICE)
+
+# parameters
+BATCH_SIZE = 64
+TRAIN_BATCHES = 100000
+TEST_BATCHES = 1000
+MAX_EPOCHS = 100
+
+
+class TupleDataset(Dataset):
+
+    def __init__(self, *dsets):
+        assert(all([len(e) == len(dsets[0]) for e in dsets]))
+        self.dsets = dsets
 
     def __len__(self):
-        return self.training_data.shape[0]
+        return len(self.dsets[0])
 
-    def __getitem__(self, idx):
-        return self.training_data[idx], self.training_targets[idx]
-
-
-class NeuralNetwork(nn.Module):
-
-    def __init__(self):
-        super(NeuralNetwork, self).__init__()
-        self.flatten = nn.Flatten()
-        self.linear_relu_stack = nn.Sequential(
-            nn.Linear(9*32, 2048),
-            nn.ReLU(),
-            nn.Linear(2048, 2048),
-            nn.ReLU(),
-            nn.Linear(2048, 2)
-        )
-
-    def forward(self, x):
-        x = self.flatten(x)
-        logits = self.linear_relu_stack(x)
-        return self.flatten(logits)
+    def __getitem__(self, key):
+        return tuple(e[key] for e in self.dsets)
 
 
 class DroppingNN(nn.Module):
@@ -71,135 +57,138 @@ class DroppingNN(nn.Module):
             nn.Flatten(),
         )
 
-    def load_state_dict(self, state_dict):
-        if 'linear_relu_stack.0.weight' in state_dict:
-            state_dict = OrderedDict([
-                ('stack.2.weight', state_dict['linear_relu_stack.0.weight']),
-                ('stack.2.bias', state_dict['linear_relu_stack.0.bias']),
-                ('stack.5.weight', state_dict['linear_relu_stack.2.weight']),
-                ('stack.5.bias', state_dict['linear_relu_stack.2.bias']),
-                ('stack.8.weight', state_dict['linear_relu_stack.4.weight']),
-                ('stack.8.bias', state_dict['linear_relu_stack.4.bias']),
-            ])
-        super(DroppingNN, self).load_state_dict(state_dict)
-
     def forward(self, x):
         return self.stack(x)
 
 
-torch.autograd.set_detect_anomaly(True)
+class Producer:
+    NB_CARDS = 32
+    NB_CARDSETS = 9
+    NB_TEAMS = 2
+    NB_PROD_ROUNDS = 100000
+
+    def __init__(self, window=2):
+        self.queue = Queue(window-1)
+
+        self.pin_memory = True if torch.cuda.is_available() else False
+
+        self.states = torch.zeros(
+            (0, self.NB_CARDSETS, self.NB_CARDS), pin_memory=self.pin_memory)
+        self.expectations = torch.empty(
+            (0, self.NB_TEAMS), pin_memory=self.pin_memory)
+
+        self.producer = Thread(target=self.produce)
+        self.producer.start()
+
+    def __call__(self, size):
+        consumed = 0
+        states = []
+        expectations = []
+        while consumed < size:
+            if self.states.shape[0] == 0:
+                self.states,  self.expectations = self.queue.get()
+            consumable = min(self.states.shape[0], size-consumed)
+            states.append(self.states[:consumable])
+            self.states = self.states[consumable:]
+            expectations.append(self.expectations[:consumable])
+            self.expectations = self.expectations[consumable:]
+            return TensorDataset(torch.cat(states), torch.cat(expectations))
+
+    def produce(self):
+        while(True):
+            states = torch.zeros(
+                (self.NB_PROD_ROUNDS, self.NB_CARDS,
+                 self.NB_CARDSETS, self.NB_CARDS),
+                pin_memory=self.pin_memory)
+            expectations = torch.empty(
+                (self.NB_PROD_ROUNDS, self.NB_CARDS, self.NB_TEAMS),
+                pin_memory=self.pin_memory)
+
+            gengames(states, expectations)
+
+            states = states.view(
+                states.shape[0]*states.shape[1], states.shape[2], states.shape[3])
+            expectations = expectations.view(
+                expectations.shape[0]*expectations.shape[1], expectations.shape[2])
+
+            self.queue.put((states.to(DEVICE), expectations.to(DEVICE)))
 
 
-def train(dataloader, model, loss_fn, optimizer):
-    start = datetime.now()
-    size = len(dataloader.dataset)
+def train(loss_fn, optimizer, model, dataloader):
     model.train()
-    out_freq = 500000 // len(next(iter(dataloader))[0])
-    for batch, (X, y) in enumerate(dataloader):
-        X, y = X.to(device), y.to(device)
+    print_period = len(dataloader) // 100
+    for batch_id, (X, y) in enumerate(dataloader):
+        X, y = X.to(DEVICE), y.to(DEVICE)
 
-        # Compute prediction error
         pred = model(X)
         loss = loss_fn(pred, y)
 
-        # Backpropagation
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
-        if (1+batch) % out_freq == 0 or batch == len(dataloader)-1:
-            now = datetime.now()
-            dur = (now - start).total_seconds()
-            loss, current = loss.item(), (1+batch) * len(X)
-            print(f"{now.time():%H:%M:%S} loss: {loss:>6.3f} [{current:>7d}/{size:>7d}]"
-                  f" {current/dur:.0f}e/s => {dur}s", flush=True)
+        if batch_id % print_period == print_period-1:
+            print(".", end='', flush=True)
 
 
-def test(dataloader, model, loss_fn):
-    size = len(dataloader.dataset)
+def test(loss_fn, model, dataloader):
     num_batches = len(dataloader)
     model.eval()
-    test_loss, correct = 0, 0
+    test_loss = 0
     with torch.no_grad():
         for X, y in dataloader:
-            X, y = X.to(device), y.to(device)
+            X, y = X.to(DEVICE), y.to(DEVICE)
             pred = model(X)
             test_loss += loss_fn(pred, y).item()
-            correct += (10 > abs(pred[:, 0] - y[:, 0])
-                        ).type(torch.float).sum().item()
-    test_loss /= num_batches
-    correct /= size
-    print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n",
-          flush=True)
-    return test_loss
+    return test_loss / num_batches
 
 
-def load_dsets(batch_size):
-    training = torch.jit.load("training-couples.pt")
-    print(repr(training))
-    print(training)
-    training_data = CustomDataset(
-        training._parameters['0'],
-        training._parameters['1'])
-    del training
-    testing = torch.jit.load("testing-couples.pt")
-    test_data = CustomDataset(
-        testing._parameters['0'],
-        testing._parameters['1'])
-    print(f"Using batch size = {batch_size}")
-    test_dataloader = DataLoader(test_data, batch_size=batch_size)
-    train_dataloader = DataLoader(training_data, batch_size=batch_size)
-    return test_dataloader, train_dataloader
-
-
-def load_model():
+def load_model(path):
+    path = Path(path)
     model = DroppingNN()
-    if Path("model.pth").is_file():
-        print("Loading model from disk")
-        model.load_state_dict(torch.load(
-            "model.pth", map_location=torch.device(device)))
-    model = model.to(device)
-    print(model)
+    if path.is_file():
+        model.load_state_dict(torch.load(path, map_location=DEVICE))
+    model = model.to(DEVICE)
     return model
 
 
-# get batch_size from command line
-batch_size = 512
-if len(sys.argv) > 1:
-    batch_size = int(sys.argv[1])
-print(f"Using batch size = {batch_size}")
+def main():
+    # model
+    model = load_model("model.pth")
 
-# Get cpu or gpu device for training.
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"Using {device} device")
+    # data
+    datagen = Producer()
+    print("Loading test data...")
+    test_loader = DataLoader(datagen(TEST_BATCHES), BATCH_SIZE)
 
-# Load model
-model = load_model()
+    # optimizer
+    loss_fn = nn.MSELoss()
+    optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
-# Load data
-test_dataloader, train_dataloader = load_dsets(batch_size)
+    # Optimization loop
+    best_state_dict = None
+    best_loss = test(loss_fn, model, test_loader)
+    num_inc = 0
+    for t in range(MAX_EPOCHS):
+        print(f"Epoch {t+1:<4} ", end='')
+        train(loss_fn, optimizer, model, DataLoader(
+            datagen(TRAIN_BATCHES), BATCH_SIZE))
+        loss = test(loss_fn, model, test_loader)
+        print(f"\n      => loss: {loss:<5.4g} ", end='')
+        if loss < best_loss:
+            print(":)")
+            best_state_dict = deepcopy(model.state_dict())
+            best_loss = loss
+            num_inc = 0
+        else:
+            ++num_inc
+            if num_inc > 4:
+                print(":(")
+                break
+            print(":/")
+    print("Finished, saving model")
+    # torch.save(best_state_dict, "model.pth")
 
-# Create optimizer
-loss_fn = nn.MSELoss()
-optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
-# Optimization loop
-max_epochs = 256
-t_start = 0
-loss_e = torch.empty(max_epochs+10)
-for t in range(max_epochs):
-    print(f"Epoch {t+1}\n-------------------------------", flush=True)
-    train(train_dataloader, model, loss_fn, optimizer)
-    loss_e[t] = test(test_dataloader, model, loss_fn)
-    if t - t_start > 0 and loss_e[t] > loss_e[t-1]:
-        if t == t_start + 1 and t_start > 0:
-            break
-        print("Reloading model & data!")
-        model = load_model()
-        test_dataloader, train_dataloader = load_dsets(batch_size)
-        t_start = t+1
-        print(flush=True)
-    else:
-        torch.save(model.state_dict(), "model.pth")
-
-print("Done!")
+if __name__ == '__main__':
+    main()

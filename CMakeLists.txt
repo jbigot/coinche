@@ -13,6 +13,7 @@ set(WITH_GODOT OFF
 
 include_directories(vendor/asio/asio/include/)
 
+add_definitions(-D_GLIBCXX_USE_CXX11_ABI=0)
 add_subdirectory(vendor/fmt EXCLUDE_FROM_ALL)
 
 add_subdirectory(engine)

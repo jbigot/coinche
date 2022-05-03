@@ -1,5 +1,8 @@
 build/
 wk/
 dist/
+.venv/
 *.egg-info
+*.pth
 *.pt
+*.so
