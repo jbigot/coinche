@@ -127,7 +127,7 @@ class Producer:
 
 def train(loss_fn, optimizer, model, dataloader):
     model.train()
-    print_period = len(dataloader) // 100
+    print_period = (len(dataloader) // 100)+1
     for batch_id, (X, y) in enumerate(dataloader):
         X, y = X.to(DEVICE), y.to(DEVICE)
 
