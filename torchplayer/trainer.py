@@ -208,7 +208,7 @@ def main():
         print(f"L1_SIZES = {L1_SIZES}")
         print(f"L2_SIZES = {L2_SIZES}")
         print(f"BATCH_SIZES = {BATCH_SIZES}")
-        print(f"NUM_BATCHES = {NUM_BATCHES}")
+        print(f"BATCH_MULT = {BATCH_MULT}")
         print(f"BEST_OF = {BEST_OF}")
         print(f"NB_PROD_ROUNDS = {NB_PROD_ROUNDS}")
         print(f"WINDOW_SIZE = {WINDOW_SIZE}")
