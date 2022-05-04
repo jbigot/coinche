@@ -168,7 +168,7 @@ def test(loss_fn, model, dataloader):
     return test_loss / num_batches
 
 
-def optim(model, mb_size, datagen, data_size):
+def optim(datagen, model, mb_size, data_size):
     model = model.to(DEVICE)
 
     # optimizer
@@ -235,7 +235,7 @@ def main():
         for retry in range(BEST_OF):
             print(f"DroppingNN({l1s}, {l2s}), {mb_size}: try {retry+1}/{BEST_OF}",
                   flush=True)
-            model = optim(DroppingNN(l1s, l2s), datagen, mb_size, data_size)
+            model = optim(datagen, DroppingNN(l1s, l2s), mb_size, data_size)
             loss.append(test(nn.MSELoss(), model, test_loader))
             print(f"DroppingNN({l1s}, {l2s}), {mb_size}: try {retry+1}/{BEST_OF}"
                   f" => {loss}", flush=True)
