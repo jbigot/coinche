@@ -221,18 +221,17 @@ def main():
         # Optimization loop
         best_loss = math.inf
         best_params = ""
-        all_losses = torch.full((len(L1_SIZES), len(L2_SIZES), len(LAYER_SIZES)), math.inf)
+        all_losses = torch.full(
+            (len(BATCH_SIZES), len(L1_SIZES), len(L2_SIZES)), math.inf)
         hyper_params = list(itertools.product(
-            enumerate(L1_SIZES), enumerate(L2_SIZES), enumerate(BATCH_SIZES)))
+            enumerate(BATCH_SIZES), enumerate(L1_SIZES), enumerate(L2_SIZES)))
         shuffle(hyper_params)
         for (l1s_id, l1s), (l2s_id, l2s), (batch_size_id, batch_size) in hyper_params:
             train_batches = int(BATCH_MULT * math.sqrt(batch_size))
             loss = []
             for retry in range(BEST_OF):
-                print(
-                    f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
-                model = optim(DroppingNN(l1s, l2s), datagen,
-                              batch_size, train_batches)
+                print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
+                model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
                 loss.append(test(nn.MSELoss(), model, test_loader))
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
                       f" => {loss}")
@@ -258,4 +257,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
