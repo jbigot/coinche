@@ -23,14 +23,14 @@ DEVICE = torch.device(DEVICE)
 
 # parameters
 NB_PROD_ROUNDS = 131072
-TEST_BATCHES = 16384
-TEST_BATCH_SIZE = 4096
+TEST_SIZE = 65536
+TEST_MB_SIZE = 4096
 MAX_EPOCHS = 100
 MAX_INC = 25
-L1_SIZES = [64, 128, 256]
+L1_SIZES = [128, 256]
 L2_SIZES = [2048, 4092, 8192]
-BATCH_SIZES = [1024, 64]
-BATCH_MULT = 8192
+MB_SIZES = [1024]
+TRAINING_SIZE_MULT = 8192
 BEST_OF = 3
 WINDOW_SIZE = 8
 
@@ -155,19 +155,19 @@ def train(loss_fn, optimizer, model, dataloader):
             print(".", end='', flush=True)
 
 
+@torch.no_grad()
 def test(loss_fn, model, dataloader):
     num_batches = len(dataloader)
     model.eval()
     test_loss = 0
-    with torch.no_grad():
-        for X, y in dataloader:
-            X, y = X.to(DEVICE), y.to(DEVICE)
-            pred = model(X)
-            test_loss += loss_fn(pred, y).item()
+    for X, y in dataloader:
+        X, y = X.to(DEVICE), y.to(DEVICE)
+        pred = model(X)
+        test_loss += loss_fn(pred, y).item()
     return test_loss / num_batches
 
 
-def optim(model, datagen, batch_size, train_batches):
+def optim(model, mb_size, datagen, data_size):
     model = model.to(DEVICE)
 
     # optimizer
@@ -175,14 +175,15 @@ def optim(model, datagen, batch_size, train_batches):
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
-    test_loader = DataLoader(datagen(train_batches//16), batch_size, drop_last=True)
+    test_loader = DataLoader(datagen(TEST_SIZE),
+                             TEST_MB_SIZE, drop_last=True)
     best_loss = test(loss_fn, model, test_loader)
     num_inc = 0
     for t in range(MAX_EPOCHS):
         print(f"Epoch {t+1:<4} ", end='')
         loss = math.inf
         train(loss_fn, optimizer, model,
-              DataLoader(datagen(train_batches), batch_size, drop_last=True))
+              DataLoader(datagen(data_size), mb_size, drop_last=True))
         loss = test(loss_fn, model, test_loader)
         print(f"      => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
@@ -199,61 +200,58 @@ def optim(model, datagen, batch_size, train_batches):
 
 
 def main():
-    try:
-        print(f"Running on {DEVICE}")
-        print(f"TEST_BATCHES = {TEST_BATCHES}")
-        print(f"TEST_BATCH_SIZE = {TEST_BATCH_SIZE}")
-        print(f"MAX_EPOCHS = {MAX_EPOCHS}")
-        print(f"MAX_INC = {MAX_INC}")
-        print(f"L1_SIZES = {L1_SIZES}")
-        print(f"L2_SIZES = {L2_SIZES}")
-        print(f"BATCH_SIZES = {BATCH_SIZES}")
-        print(f"BATCH_MULT = {BATCH_MULT}")
-        print(f"BEST_OF = {BEST_OF}")
-        print(f"NB_PROD_ROUNDS = {NB_PROD_ROUNDS}")
-        print(f"WINDOW_SIZE = {WINDOW_SIZE}")
-        print(flush=True)
+    print(f"Running on {DEVICE}")
+    print(f"TEST_BATCHES = {TEST_BATCHES}")
+    print(f"TEST_BATCH_SIZE = {TEST_BATCH_SIZE}")
+    print(f"MAX_EPOCHS = {MAX_EPOCHS}")
+    print(f"MAX_INC = {MAX_INC}")
+    print(f"L1_SIZES = {L1_SIZES}")
+    print(f"L2_SIZES = {L2_SIZES}")
+    print(f"BATCH_SIZES = {BATCH_SIZES}")
+    print(f"BATCH_MULT = {BATCH_MULT}")
+    print(f"BEST_OF = {BEST_OF}")
+    print(f"NB_PROD_ROUNDS = {NB_PROD_ROUNDS}")
+    print(f"WINDOW_SIZE = {WINDOW_SIZE}")
+    print(flush=True)
 
-        # data
-        print("Loading test data...", flush=True)
-        datagen = Producer(WINDOW_SIZE)
-        test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE, drop_last=True)
+    # data
+    print("Loading test data...", flush=True)
+    datagen = Producer(WINDOW_SIZE)
+    test_loader = DataLoader(datagen(TEST_SIZE),
+                             TEST_MB_SIZE, drop_last=True)
 
-        # Optimization loop
-        best_loss = math.inf
-        best_params = ""
-        all_losses = torch.full(
-            (len(BATCH_SIZES), len(L1_SIZES), len(L2_SIZES)), math.inf)
-        hyper_params = list(itertools.product(
-            enumerate(BATCH_SIZES), enumerate(L1_SIZES), enumerate(L2_SIZES)))
-        shuffle(hyper_params)
-        for (batch_size_id, batch_size), (l1s_id, l1s), (l2s_id, l2s) in hyper_params:
-            train_batches = int(BATCH_MULT * math.sqrt(batch_size))
-            loss = []
-            for retry in range(BEST_OF):
-                print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}", flush=True)
-                model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
-                loss.append(test(nn.MSELoss(), model, test_loader))
-                print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
-                      f" => {loss}", flush=True)
-            loss = min(loss)
-            all_losses[batch_size_id, l1s_id, l2s_id] = loss
-            print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {loss}", flush=True)
-            if loss < best_loss:
-                best_loss = loss
-                best_params = f"DroppingNN({l1s}, {l2s}), {batch_size}"
-                print(f"New best! {best_params}: {best_loss}")
-            else:
-                print(f"Current best {best_params}: {best_loss}")
+    # Optimization loop
+    best_loss = math.inf
+    best_params = ""
+    all_losses = torch.full((len(MB_SIZES), len(L1_SIZES), len(L2_SIZES)),
+                            math.inf)
+    hyper_params = list(itertools.product(enumerate(MB_SIZES),
+                                          enumerate(L1_SIZES),
+                                          enumerate(L2_SIZES)))
+    shuffle(hyper_params)
+    for (mb_size_id, mb_size), (l1s_id, l1s), (l2s_id, l2s) in hyper_params:
+        data_size = int(TRAINING_SIZE_MULT * math.sqrt(mb_size))
+        loss = []
+        for retry in range(BEST_OF):
+            print(f"DroppingNN({l1s}, {l2s}), {mb_size}: try {retry+1}/{BEST_OF}",
+                  flush=True)
+            model = optim(DroppingNN(l1s, l2s), datagen, mb_size, data_size)
+            loss.append(test(nn.MSELoss(), model, test_loader))
+            print(f"DroppingNN({l1s}, {l2s}), {mb_size}: try {retry+1}/{BEST_OF}"
+                  f" => {loss}", flush=True)
+        loss = min(loss)
+        print(f"DroppingNN({l1s}, {l2s}), {mb_size} => {loss}", flush=True)
+        if loss < best_loss:
+            best_loss = loss
+            best_params = f"DroppingNN({l1s}, {l2s}), {mb_size}"
+            print(f"New best! {best_params}: {best_loss}")
+        else:
+            print(f"Current best {best_params}: {best_loss}")
+        all_losses[mb_size_id, l1s_id, l2s_id] = loss
+        torch.save(all_losses, 'losses.pt')
 
         print(f"Finished, {best_params}: {best_loss}", flush=True)
         datagen.stop(wait=False)
-        torch.save(all_losses, 'losses.pt')
-    except BaseException as e:
-        print(e)
-        raise e
-    else:
-        datagen.stop()
 
 
 if __name__ == '__main__':
