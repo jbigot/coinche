@@ -215,7 +215,7 @@ def main():
         print(flush=True)
 
         # data
-        print("Loading test data...")
+        print("Loading test data...", flush=True)
         datagen = Producer(WINDOW_SIZE)
         test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE, drop_last=True)
 
@@ -230,14 +230,14 @@ def main():
         for (batch_size_id, batch_size), (l1s_id, l1s), (l2s_id, l2s) in hyper_params:
             loss = []
             for retry in range(BEST_OF):
-                print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
+                print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}", flush=True)
                 model = optim(DroppingNN(l1s, l2s), datagen, batch_size, NUM_BATCHES)
                 loss.append(test(nn.MSELoss(), model, test_loader))
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
-                      f" => {loss}")
+                      f" => {loss}", flush=True)
             loss = min(loss)
             all_losses[batch_size_id, l1s_id, l2s_id] = loss
-            print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {loss}")
+            print(f"DroppingNN({l1s}, {l2s}), {batch_size} => {loss}", flush=True)
             if loss < best_loss:
                 best_loss = loss
                 best_params = f"DroppingNN({l1s}, {l2s}), {batch_size}"
@@ -245,7 +245,7 @@ def main():
             else:
                 print(f"Current best {best_params}: {best_loss}")
 
-        print(f"Finished, {best_params}: {best_loss}")
+        print(f"Finished, {best_params}: {best_loss}", flush=True)
         datagen.stop(wait=False)
         torch.save(all_losses, 'losses.pt')
     except BaseException as e:
