@@ -226,7 +226,7 @@ def main():
         hyper_params = list(itertools.product(
             enumerate(BATCH_SIZES), enumerate(L1_SIZES), enumerate(L2_SIZES)))
         shuffle(hyper_params)
-        for (l1s_id, l1s), (l2s_id, l2s), (batch_size_id, batch_size) in hyper_params:
+        for (batch_size_id, batch_size), (l1s_id, l1s), (l2s_id, l2s) in hyper_params:
             train_batches = int(BATCH_MULT * math.sqrt(batch_size))
             loss = []
             for retry in range(BEST_OF):
