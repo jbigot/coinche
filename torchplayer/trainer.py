@@ -200,6 +200,16 @@ def optim(model, datagen, batch_size, train_batches):
 def main():
     try:
         print(f"Running on {DEVICE}")
+        print(f"TEST_BATCHES = {TEST_BATCHES}")
+        print(f"TEST_BATCH_SIZE = {TEST_BATCH_SIZE}")
+        print(f"MAX_EPOCHS = {MAX_EPOCHS}")
+        print(f"MAX_INC = {MAX_INC}")
+        print(f"LAYER_SIZES = {LAYER_SIZES}")
+        print(f"BATCH_SIZES = {BATCH_SIZES}")
+        print(f"BATCH_MULT = {BATCH_MULT}")
+        print(f"BEST_OF = {BEST_OF}")
+        print(f"NB_PROD_ROUNDS = {NB_PROD_ROUNDS}")
+        print(f"WINDOW_SIZE = {WINDOW_SIZE}")
 
         # data
         print("Loading test data...")
@@ -247,3 +257,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
