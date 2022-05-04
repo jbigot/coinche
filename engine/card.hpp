@@ -155,7 +155,10 @@ public:
 
 	constexpr operator bool() const { return !(m_id & (1 << 5)); }
 
-	std::string to_string() const { return std::string("(") + value().to_string() + "," + suit().to_string() + ")"; }
+	std::string to_string() const
+	{
+		return std::string("(") + value().to_string() + "," + suit().to_string() + ")";
+	}
 
 	constexpr bool operator!=(Card c) const { return m_id != c.m_id; }
 
@@ -226,7 +229,10 @@ public:
 
 	[[nodiscard]] constexpr bool contains(Card c) const { return m_cards[c.id()]; }
 
-	[[nodiscard]] bool contains(Suit s) const { return (m_cards & (std::bitset<32>(0xFF) << s.id())).any(); }
+	[[nodiscard]] bool contains(Suit s) const
+	{
+		return (m_cards & (std::bitset<32>(0xFF) << s.id())).any();
+	}
 
 	[[nodiscard]] size_type size() const noexcept { return std::bitset(m_cards).count(); }
 
@@ -259,6 +265,10 @@ public:
 	inline Iterator begin() const;
 
 	inline Iterator end() const;
+
+	inline Card front() const;
+
+	inline Card back() const;
 };
 
 inline CardSet operator*(CardSet o1, CardSet o2)
@@ -305,6 +315,14 @@ public:
 		} while (m_current.id() < 32 && !m_cards.contains(m_current));
 		return *this;
 	}
+
+	Iterator& operator--()
+	{
+		do {
+			m_current = Card(m_current.id() - 1);
+		} while (m_current.id() > 0 && !m_cards.contains(m_current));
+		return *this;
+	}
 };
 
 inline CardSet::Iterator CardSet::begin() const
@@ -316,6 +334,16 @@ inline CardSet::Iterator CardSet::begin() const
 inline CardSet::Iterator CardSet::end() const
 {
 	return Iterator{*this, Card(32)};
+}
+
+inline Card CardSet::front() const
+{
+	return *begin();
+}
+
+inline Card CardSet::back() const
+{
+	return *(--end());
 }
 
 class CardList

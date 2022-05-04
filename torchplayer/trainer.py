@@ -250,6 +250,7 @@ def main():
         torch.save(all_losses, 'losses.pt')
 
     print(f"Finished, {best_params}: {best_loss:.5g}", flush=True)
+    datagen.stop()
 
 
 if __name__ == '__main__':

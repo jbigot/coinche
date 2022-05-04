@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 
+#include "evalplayer.hpp"
 #include "game.hpp"
 #include "hands_storing.hpp"
 #include "tensorize.hpp"
@@ -14,6 +15,7 @@ namespace ch = std::chrono;
 
 using torch::save;
 using torch::Tensor;
+using torch::jit::Module;
 
 long constexpr MINIBATCH_SIZE = 128;
 
@@ -25,6 +27,37 @@ void gengames(Tensor hand_batches, Tensor expectations)
 #pragma omp parallel
 	{
 		Game<HandsStoring> gg;
+#pragma omp for
+		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
+			auto const mnb_beg = mnb * MINIBATCH_SIZE;
+			auto const mnb_end = std::min((mnb + 1) * MINIBATCH_SIZE, nb_rounds);
+			auto const mnb_slice = ti::Slice(mnb_beg, mnb_end);
+			for (auto const pp: PlayerId::ALL) {
+				auto const pp_beg = pp.id() * GameRound::NB_TRICKS;
+				auto const pp_end = pp_beg + GameRound::NB_TRICKS;
+				auto const pp_slice = ti::Slice(pp_beg, pp_end);
+				gg.player(pp).m_hand_batches = hand_batches.index({mnb_slice, pp_slice});
+				gg.player(pp).m_expectation_batches = expectations.index({mnb_slice, pp_slice});
+			}
+			gg.play_game(std::numeric_limits<int>::max(), mnb_end - mnb_beg);
+		}
+	}
+
+	hand_batches.detach_();
+	expectations.detach_();
+}
+
+void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn)
+{
+	auto const nb_rounds = hand_batches.size(0);
+	auto const nb_minibatches = (nb_rounds + MINIBATCH_SIZE - 1) / MINIBATCH_SIZE;
+
+#pragma omp parallel
+	{
+		Game<EvalPlayer> gg;
+		for (auto const pp: PlayerId::ALL) {
+			gg.player(pp).m_evaluator = nn;
+		}
 #pragma omp for
 		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
 			auto const mnb_beg = mnb * MINIBATCH_SIZE;
