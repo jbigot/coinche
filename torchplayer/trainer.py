@@ -22,17 +22,17 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 
 # parameters
-TEST_BATCHES = 8192
-TEST_BATCH_SIZE = 4096
-MAX_EPOCHS = 60
-MAX_INC = 20
-L1_SIZES = [32, 64, 128]
-L2_SIZES = [4092, 8192]
-BATCH_SIZES = [1024]
-NUM_BATCHES = 131072
-BEST_OF = 3
 NB_PROD_ROUNDS = 16384
-WINDOW_SIZE = 3
+TEST_BATCHES = 16384
+TEST_BATCH_SIZE = 4096
+MAX_EPOCHS = 100
+MAX_INC = 25
+L1_SIZES = [64, 128, 256]
+L2_SIZES = [2048, 4092, 8192]
+BATCH_SIZES = [1024, 64]
+BATCH_MULT = 8192
+BEST_OF = 3
+WINDOW_SIZE = 5
 
 # constants
 NB_CARDS = 32
@@ -228,10 +228,11 @@ def main():
             enumerate(BATCH_SIZES), enumerate(L1_SIZES), enumerate(L2_SIZES)))
         shuffle(hyper_params)
         for (batch_size_id, batch_size), (l1s_id, l1s), (l2s_id, l2s) in hyper_params:
+            train_batches = int(BATCH_MULT * math.sqrt(batch_size))
             loss = []
             for retry in range(BEST_OF):
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}", flush=True)
-                model = optim(DroppingNN(l1s, l2s), datagen, batch_size, NUM_BATCHES)
+                model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
                 loss.append(test(nn.MSELoss(), model, test_loader))
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
                       f" => {loss}", flush=True)
