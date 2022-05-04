@@ -221,8 +221,7 @@ def main():
         # Optimization loop
         best_loss = math.inf
         best_params = ""
-        all_losses = torch.full((len(BATCH_SIZES), len(
-            LAYER_SIZES), len(LAYER_SIZES)), math.inf)
+        all_losses = torch.full((len(L1_SIZES), len(L2_SIZES), len(LAYER_SIZES)), math.inf)
         hyper_params = list(itertools.product(
             enumerate(L1_SIZES), enumerate(L2_SIZES), enumerate(BATCH_SIZES)))
         shuffle(hyper_params)
