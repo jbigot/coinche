@@ -31,8 +31,10 @@ module load gcc/11.2.0/gcc-4.8.5 python/3.9.10/gcc-11.2.0
 source "${BASE_DIR}/.venv/bin/activate"
 
 echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
-git -C "${BASE_DIR}" log -n 1
-git -C "${BASE_DIR}" status
+( cd  "${BASE_DIR}"
+git log -n 1
+git status
+)
 echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
 date
 echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
