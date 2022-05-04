@@ -1,9 +1,10 @@
 #!/bin/bash
-#SBATCH --exclusive=user
 #SBATCH --time=23:59:00
-#SBATCH --gres=gpu:1
+#SBATCH --exclusive=user
 #SBATCH --nodes=1
-#SBATCH --cpus=8
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=8
+#SBATCH --gres=gpu:1
 #SBATCH --mem=200G
 #SBATCH --partition=gpua100
 #SBATCH --output="/gpfs/users/%u/coinche/wk/trainer-%J.slurm.out"
