@@ -90,6 +90,8 @@ class Producer:
 
             data = (states, expectations)
             while data is not None:
+                if not self._stop:
+                    break
                 try:
                     self.queue.put(data, timeout=1)
                     data = None
@@ -113,6 +115,8 @@ class Producer:
     def stop(self, wait=True):
         self._stop = True
         if self._producer is not None and wait:
+            while not self.queue.empty():
+                self.queue.get_nowait()
             while self._producer.is_alive():
                 self._producer.join(timeout=1)
 
