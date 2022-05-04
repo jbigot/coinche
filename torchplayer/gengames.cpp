@@ -15,7 +15,7 @@ namespace ch = std::chrono;
 using torch::save;
 using torch::Tensor;
 
-long constexpr MINIBATCH_SIZE = 4000;
+long constexpr MINIBATCH_SIZE = 128;
 
 void gengames(Tensor hand_batches, Tensor expectations)
 {
