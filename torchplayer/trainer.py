@@ -22,7 +22,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 
 # parameters
-NB_PROD_ROUNDS = 16384
+NB_PROD_ROUNDS = 262144
 TEST_BATCHES = 16384
 TEST_BATCH_SIZE = 4096
 MAX_EPOCHS = 100
@@ -32,7 +32,7 @@ L2_SIZES = [2048, 4092, 8192]
 BATCH_SIZES = [1024, 64]
 BATCH_MULT = 8192
 BEST_OF = 3
-WINDOW_SIZE = 5
+WINDOW_SIZE = 16
 
 # constants
 NB_CARDS = 32
