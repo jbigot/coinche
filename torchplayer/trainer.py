@@ -201,19 +201,18 @@ def optim(model, mb_size, datagen, data_size):
 
 
 def main():
-    print(f"Running on {DEVICE}")
-    print(f"TEST_BATCHES = {TEST_BATCHES}")
-    print(f"TEST_BATCH_SIZE = {TEST_BATCH_SIZE}")
-    print(f"MAX_EPOCHS = {MAX_EPOCHS}")
-    print(f"MAX_INC = {MAX_INC}")
-    print(f"L1_SIZES = {L1_SIZES}")
-    print(f"L2_SIZES = {L2_SIZES}")
-    print(f"BATCH_SIZES = {BATCH_SIZES}")
-    print(f"BATCH_MULT = {BATCH_MULT}")
-    print(f"BEST_OF = {BEST_OF}")
+    print(f"DEVICE = {DEVICE}")
     print(f"NB_PROD_ROUNDS = {NB_PROD_ROUNDS}")
     print(f"WINDOW_SIZE = {WINDOW_SIZE}")
-    print(flush=True)
+    print(f"TEST_SIZE = {TEST_SIZE}")
+    print(f"TEST_MB_SIZE = {TEST_MB_SIZE}")
+    print(f"TRAINING_SIZE_MULT = {TRAINING_SIZE_MULT}")
+    print(f"MAX_EPOCHS = {MAX_EPOCHS}")
+    print(f"MAX_INC = {MAX_INC}")
+    print(f"BEST_OF = {BEST_OF}")
+    print(f"L1_SIZES = {L1_SIZES}")
+    print(f"L2_SIZES = {L2_SIZES}")
+    print(f"MB_SIZES = {MB_SIZES}")
 
     # data
     print("Loading test data...", flush=True)
