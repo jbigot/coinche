@@ -26,11 +26,12 @@ TEST_BATCHES = 8192
 TEST_BATCH_SIZE = 4096
 MAX_EPOCHS = 60
 MAX_INC = 20
-LAYER_SIZES = [64, 8192, 32768]
+L1_SIZES = [32, 64, 128]
+L2_SIZES = [8192, 16384]
 BATCH_SIZES = [1024, 64]
 BATCH_MULT = 8192
 BEST_OF = 3
-NB_PROD_ROUNDS = 8192
+NB_PROD_ROUNDS = 16384
 WINDOW_SIZE = 2
 
 # constants
@@ -204,7 +205,8 @@ def main():
         print(f"TEST_BATCH_SIZE = {TEST_BATCH_SIZE}")
         print(f"MAX_EPOCHS = {MAX_EPOCHS}")
         print(f"MAX_INC = {MAX_INC}")
-        print(f"LAYER_SIZES = {LAYER_SIZES}")
+        print(f"L1_SIZES = {L1_SIZES}")
+        print(f"L2_SIZES = {L2_SIZES}")
         print(f"BATCH_SIZES = {BATCH_SIZES}")
         print(f"BATCH_MULT = {BATCH_MULT}")
         print(f"BEST_OF = {BEST_OF}")
@@ -222,7 +224,7 @@ def main():
         all_losses = torch.full((len(BATCH_SIZES), len(
             LAYER_SIZES), len(LAYER_SIZES)), math.inf)
         hyper_params = list(itertools.product(
-            enumerate(LAYER_SIZES), enumerate(LAYER_SIZES), enumerate(BATCH_SIZES)))
+            enumerate(L1_SIZES), enumerate(L2_SIZES), enumerate(BATCH_SIZES)))
         shuffle(hyper_params)
         for (l1s_id, l1s), (l2s_id, l2s), (batch_size_id, batch_size) in hyper_params:
             train_batches = int(BATCH_MULT * math.sqrt(batch_size))
