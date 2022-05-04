@@ -31,7 +31,7 @@ L2_SIZES = [4092, 8192]
 BATCH_SIZES = [1024, 64]
 BATCH_MULT = 8192
 BEST_OF = 3
-NB_PROD_ROUNDS = 8192
+NB_PROD_ROUNDS = 32768
 WINDOW_SIZE = 2
 
 # constants
@@ -175,14 +175,14 @@ def optim(model, datagen, batch_size, train_batches):
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
-    test_loader = DataLoader(datagen(train_batches//16), batch_size)
+    test_loader = DataLoader(datagen(train_batches//16), batch_size, drop_last=True)
     best_loss = test(loss_fn, model, test_loader)
     num_inc = 0
     for t in range(MAX_EPOCHS):
         print(f"Epoch {t+1:<4} ", end='')
         loss = math.inf
-        train(loss_fn, optimizer, model, DataLoader(
-            datagen(train_batches), batch_size))
+        train(loss_fn, optimizer, model,
+              DataLoader(datagen(train_batches), batch_size, drop_last=True))
         loss = test(loss_fn, model, test_loader)
         print(f"      => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
@@ -216,7 +216,7 @@ def main():
         # data
         print("Loading test data...")
         datagen = Producer(WINDOW_SIZE)
-        test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
+        test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE, drop_last=True)
 
         # Optimization loop
         best_loss = math.inf
