@@ -22,19 +22,21 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 
 # parameters
-TEST_BATCHES = 4096
-TEST_BATCH_SIZE = 512
+TEST_BATCHES = 32768
+TEST_BATCH_SIZE = 4096
 MAX_EPOCHS = 60
 MAX_INC = 20
-LAYER_SIZES = [32, 128, 8192, 32768]
+LAYER_SIZES = [8192, 32768, 131072]
 BATCH_SIZES = [1024, 64]
 BATCH_MULT = 8192
 BEST_OF = 3
+NB_PROD_ROUNDS = 32768
+WINDOW_SIZE = 16
 
+# constants
 NB_CARDS = 32
 NB_CARDSETS = 9
 NB_TEAMS = 2
-NB_PROD_ROUNDS = 65536
 
 
 class DroppingNN(nn.Module):
@@ -60,7 +62,7 @@ class DroppingNN(nn.Module):
 
 class Producer:
 
-    def __init__(self, window=2):
+    def __init__(self, window=WINDOW_SIZE):
         self._stop = False
         self.queue = Queue(window-1)
 
@@ -90,7 +92,7 @@ class Producer:
 
             data = (states, expectations)
             while data is not None:
-                if not self._stop:
+                if self._stop:
                     break
                 try:
                     self.queue.put(data, timeout=1)
@@ -190,7 +192,7 @@ def main():
 
         # data
         print("Loading test data...")
-        datagen = Producer()
+        datagen = Producer(WINDOW_SIZE)
         test_loader = DataLoader(datagen(TEST_BATCHES), TEST_BATCH_SIZE)
 
         # Optimization loop
