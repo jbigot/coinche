@@ -2,6 +2,7 @@
 
 import itertools
 import math
+import statistics
 import sys
 import torch
 import torch.jit
@@ -220,7 +221,7 @@ def main():
     test_loader = DataLoader(datagen(TEST_SIZE),
                              TEST_MB_SIZE, drop_last=True)
 
-    # Optimization loop
+    # Hyper-optimization loop
     best_loss = math.inf
     best_params = ""
     all_losses = torch.full((len(MB_SIZES), len(L1_SIZES), len(L2_SIZES)),
@@ -239,19 +240,17 @@ def main():
             loss.append(test(nn.MSELoss(), model, test_loader))
             print(f"DroppingNN({l1s}, {l2s}), {mb_size}: try {retry+1}/{BEST_OF}"
                   f" => {loss}", flush=True)
-        loss = min(loss)
-        print(f"DroppingNN({l1s}, {l2s}), {mb_size} => {loss}", flush=True)
+        loss = statistics.median(loss)
+        all_losses[mb_size_id, l1s_id, l2s_id] = loss
         if loss < best_loss:
             best_loss = loss
             best_params = f"DroppingNN({l1s}, {l2s}), {mb_size}"
-            print(f"New best! {best_params}: {best_loss}")
-        else:
-            print(f"Current best {best_params}: {best_loss}")
-        all_losses[mb_size_id, l1s_id, l2s_id] = loss
+        print(f"DroppingNN({l1s}, {l2s}), {mb_size} => {loss}")
+        print(f"Losses: {all_losses}")
+        print(f"Current best    {best_params}: {best_loss:.5g}", flush=True)
         torch.save(all_losses, 'losses.pt')
 
-        print(f"Finished, {best_params}: {best_loss}", flush=True)
-        datagen.stop(wait=False)
+    print(f"Finished, {best_params}: {best_loss:.5g}", flush=True)
 
 
 if __name__ == '__main__':
