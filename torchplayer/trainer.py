@@ -28,10 +28,10 @@ MAX_EPOCHS = 60
 MAX_INC = 20
 L1_SIZES = [32, 64, 128]
 L2_SIZES = [4092, 8192]
-BATCH_SIZES = [1024, 64]
-BATCH_MULT = 8192
+BATCH_SIZES = [1024]
+NUM_BATCHES = 131072
 BEST_OF = 3
-NB_PROD_ROUNDS = 8192
+NB_PROD_ROUNDS = 16384
 WINDOW_SIZE = 3
 
 # constants
@@ -208,7 +208,7 @@ def main():
         print(f"L1_SIZES = {L1_SIZES}")
         print(f"L2_SIZES = {L2_SIZES}")
         print(f"BATCH_SIZES = {BATCH_SIZES}")
-        print(f"BATCH_MULT = {BATCH_MULT}")
+        print(f"NUM_BATCHES = {NUM_BATCHES}")
         print(f"BEST_OF = {BEST_OF}")
         print(f"NB_PROD_ROUNDS = {NB_PROD_ROUNDS}")
         print(f"WINDOW_SIZE = {WINDOW_SIZE}")
@@ -227,11 +227,10 @@ def main():
             enumerate(BATCH_SIZES), enumerate(L1_SIZES), enumerate(L2_SIZES)))
         shuffle(hyper_params)
         for (batch_size_id, batch_size), (l1s_id, l1s), (l2s_id, l2s) in hyper_params:
-            train_batches = int(BATCH_MULT * math.sqrt(batch_size))
             loss = []
             for retry in range(BEST_OF):
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}")
-                model = optim(DroppingNN(l1s, l2s), datagen, batch_size, train_batches)
+                model = optim(DroppingNN(l1s, l2s), datagen, batch_size, NUM_BATCHES)
                 loss.append(test(nn.MSELoss(), model, test_loader))
                 print(f"DroppingNN({l1s}, {l2s}), {batch_size}: try {retry+1}/{BEST_OF}"
                       f" => {loss}")
