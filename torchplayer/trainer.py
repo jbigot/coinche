@@ -212,6 +212,7 @@ def main():
         print(f"BEST_OF = {BEST_OF}")
         print(f"NB_PROD_ROUNDS = {NB_PROD_ROUNDS}")
         print(f"WINDOW_SIZE = {WINDOW_SIZE}")
+        print(flush=True)
 
         # data
         print("Loading test data...")
