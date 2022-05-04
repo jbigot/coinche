@@ -30,8 +30,8 @@ LAYER_SIZES = [8192, 32768, 131072]
 BATCH_SIZES = [1024, 64]
 BATCH_MULT = 8192
 BEST_OF = 3
-NB_PROD_ROUNDS = 32768
-WINDOW_SIZE = 16
+NB_PROD_ROUNDS = 16384
+WINDOW_SIZE = 4
 
 # constants
 NB_CARDS = 32
@@ -64,6 +64,8 @@ class Producer:
 
     def __init__(self, window=WINDOW_SIZE):
         self._stop = False
+        self._exception = None
+
         self.queue = Queue(window-1)
 
         self.pin_memory = True if torch.cuda.is_available() else False
@@ -77,34 +79,40 @@ class Producer:
         self._producer.start()
 
     def _produce(self):
-        while(not self._stop):
-            states = torch.zeros(
-                (NB_PROD_ROUNDS, NB_CARDS, NB_CARDSETS, NB_CARDS), pin_memory=self.pin_memory)
-            expectations = torch.empty(
-                (NB_PROD_ROUNDS, NB_CARDS, NB_TEAMS), pin_memory=self.pin_memory)
+        try:
+            while not self._stop:
+                states = torch.zeros(
+                    (NB_PROD_ROUNDS, NB_CARDS, NB_CARDSETS, NB_CARDS), pin_memory=self.pin_memory)
+                expectations = torch.empty(
+                    (NB_PROD_ROUNDS, NB_CARDS, NB_TEAMS), pin_memory=self.pin_memory)
 
-            gengames(states, expectations)
+                gengames(states, expectations)
 
-            states = states.view(
-                states.shape[0]*states.shape[1], states.shape[2], states.shape[3]).to(DEVICE)
-            expectations = expectations.view(
-                expectations.shape[0]*expectations.shape[1], expectations.shape[2]).to(DEVICE)
+                states = states.view(
+                    states.shape[0]*states.shape[1], states.shape[2], states.shape[3]).to(DEVICE)
+                expectations = expectations.view(
+                    expectations.shape[0]*expectations.shape[1], expectations.shape[2]).to(DEVICE)
 
-            data = (states, expectations)
-            while data is not None:
-                if self._stop:
-                    break
-                try:
-                    self.queue.put(data, timeout=1)
-                    data = None
-                except Full:
-                    pass
+                data = (states, expectations)
+                while data is not None:
+                    if self._stop:
+                        break
+                    try:
+                        self.queue.put(data, timeout=1)
+                        data = None
+                    except Full:
+                        pass
+        except BaseException as e:
+            self._exception = e
+            self._stop = True
 
     def __call__(self, size):
         consumed = 0
         states = []
         expectations = []
         while consumed < size:
+            if self._exception is not None:
+                raise self._exception
             if self._states.shape[0] == 0:
                 self._states,  self._expectations = self.queue.get()
             consumable = min(self._states.shape[0], size-consumed)
@@ -116,11 +124,14 @@ class Producer:
 
     def stop(self, wait=True):
         self._stop = True
-        if self._producer is not None and wait:
+        while not self.queue.empty():
+            self.queue.get_nowait()
+        while self._producer is not None and wait and self._producer.is_alive():
             while not self.queue.empty():
                 self.queue.get_nowait()
-            while self._producer.is_alive():
-                self._producer.join(timeout=1)
+            if self._exception is not None:
+                raise self._exception
+            self._producer.join(timeout=1)
 
     def __del__(self):
         self.stop()
