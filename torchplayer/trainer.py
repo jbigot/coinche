@@ -126,12 +126,12 @@ class Producer:
         self._stop = True
         while not self.queue.empty():
             self.queue.get_nowait()
-        while self._producer is not None and wait and self._producer.is_alive():
+        while wait and self._producer is not None and self._producer.is_alive():
             while not self.queue.empty():
                 self.queue.get_nowait()
+            self._producer.join(timeout=1)
             if self._exception is not None:
                 raise self._exception
-            self._producer.join(timeout=1)
 
     def __del__(self):
         self.stop()
