@@ -41,3 +41,7 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 	}
 	return result;
 }
+
+#include "game.cpp.hpp"
+
+template class Game<EvalPlayer>;

@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+
+import itertools
+import math
+import statistics
+import torch
+from pycoinche.common import DroppingNN, Producer, optim, test
+from random import shuffle
+from torch import nn
+from torch.utils.data import DataLoader
+
+
+# parameters
+# => Device used for training
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+DEVICE = torch.device(DEVICE)
+# => data prod
+WINDOW_SIZE = 512
+# => data sizes
+TRAIN_SIZE = 1024*1024
+TEST_SIZE = 128*1024
+MB_SIZE = 1024
+# => training params
+MAX_EPOCHS = 100
+MAX_INC = 50
+# => hyper_params
+L1_SIZE = 128
+L2_SIZE = 2048
+
+
+def main():
+    print(f"DEVICE = {DEVICE}")
+    print(f"WINDOW_SIZE = {WINDOW_SIZE}")
+    print(f"TRAIN_SIZE = {TRAIN_SIZE}")
+    print(f"TEST_SIZE = {TEST_SIZE}")
+    print(f"MB_SIZE = {MB_SIZE}")
+    print(f"MAX_EPOCHS = {MAX_EPOCHS}")
+    print(f"MAX_INC = {MAX_INC}")
+    print(f"L1_SIZE = {L1_SIZE}")
+    print(f"L2_SIZE = {L2_SIZE}")
+    print(flush=True)
+
+    print(" ## Initial optimization...", flush=True)
+    with Producer(window=WINDOW_SIZE, prod_rounds=2*TRAIN_SIZE//WINDOW_SIZE) as producer:
+        model = optim(producer,
+                      DroppingNN(L1_SIZE, L2_SIZE),
+                      train_size=TRAIN_SIZE,
+                      mb_size=MB_SIZE,
+                      max_epoch=MAX_EPOCHS,
+                      max_inc=MAX_INC,
+                      test_size=TEST_SIZE)
+
+    for hyper_epoch in range(100):
+        print(f"\n ## Hyper epoch {hyper_epoch+1}...", flush=True)
+        with Producer(window=WINDOW_SIZE, prod_rounds=2*TRAIN_SIZE//WINDOW_SIZE) as producer:
+            model = optim(producer,
+                          model,
+                          train_size=TRAIN_SIZE,
+                          mb_size=MB_SIZE,
+                          max_epoch=MAX_EPOCHS,
+                          max_inc=MAX_INC,
+                          test_size=TEST_SIZE)
+
+
+if __name__ == '__main__':
+    main()

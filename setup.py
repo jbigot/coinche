@@ -5,19 +5,30 @@ from torch.utils import cpp_extension
 
 setup(
     name='pycoinche',
+    packages=['pycoinche'],
     include_dirs=[
         'engine',
         'players',
         'torchplayer'],
-    ext_modules=[cpp_extension.CppExtension('pycoinche', [
-        'engine/dynamic_player.cpp',
-        'engine/game_round.cpp',
-        'players/random_player.cpp',
-        'torchplayer/gengames.cpp',
-        'torchplayer/hands_storing.cpp',
-        'torchplayer/pygengames.cpp'],
+    ext_modules=[cpp_extension.CppExtension(
+        'pycoinche._cxx',
+        sources=[
+            'engine/dynamic_player.cpp',
+            'engine/game_round.cpp',
+            'players/random_player.cpp',
+            'torchplayer/evalplayer.cpp',
+            'torchplayer/gengames.cpp',
+            'torchplayer/hands_storing.cpp',
+            'pycoinche/gengames.cpp'],
         extra_compile_args=['-std=c++20', '-fopenmp',
                             '-g', '-Wno-deprecated', '-O3'],
     )],
+    entry_points={
+        'console_scripts': [
+            'coinche_hypertrainer=pycoinche.hypertrainer:main',
+            'coinche_recorder=pycoinche.recorder:main',
+            'coinche_trainer=pycoinche.trainer:main',
+        ]
+    },
     cmdclass={'build_ext': cpp_extension.BuildExtension}
 )

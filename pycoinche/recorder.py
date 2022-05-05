@@ -49,7 +49,7 @@ def main():
     start_time = datetime.now()
 
     hand_batches = torch.zeros((NB_ROUNDS, NB_CARDS, NB_CARDSETS, NB_CARDS))
-    expectations = torch.empty((NB_ROUNDS, NB_CARDS, NB_TEAMS))
+    expectations = torch.empty((NB_ROUNDS, NB_TEAMS))
 
     duration = (datetime.now() - start_time).total_seconds()
     print(f"Allocation => {duration:.3g}s ({ufmt(TOTSIZE / duration)}B/s)")

@@ -18,6 +18,4 @@ public:
 	Card play_turn(GameRound const&, std::array<int, 4>, CardSet);
 };
 
-#include "game.cpp.hpp"
-
 extern template class Game<EvalPlayer>;

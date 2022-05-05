@@ -21,17 +21,17 @@ private:
 
 	int m_trick_id;
 
-	/// a Tensor[NB_TRICKS][NB_CARDSETS][NB_CARDS]
+	/// a Tensor[NB_CARDS][NB_CARDSETS][NB_CARDS]
 	torch::Tensor m_round_hands;
 
-	/// a Tensor[NB_TRICKS][NB_TEAMS]
+	/// a Tensor[NB_CARDS][NB_TEAMS]
 	torch::Tensor m_round_expectations;
 
 public:
-	/// a Tensor[NB_ROUNDS][NB_TRICKS][NB_CARDSETS][NB_CARDS]
+	/// a Tensor[NB_ROUNDS][NB_CARDS][NB_CARDSETS][NB_CARDS]
 	torch::Tensor m_hand_batches;
 
-	/// a Tensor[NB_ROUNDS][NB_TRICKS][NB_TEAMS]
+	/// a Tensor[NB_ROUNDS][NB_CARDS][NB_TEAMS]
 	torch::Tensor m_expectation_batches;
 
 	HandsStoring(PlayerId id): RandomPlayer(id), OpenPlayerBase(id), m_id(id) {}

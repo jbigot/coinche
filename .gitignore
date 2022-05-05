@@ -6,3 +6,4 @@ dist/
 *.pth
 *.pt
 *.so
+*.whl
