@@ -20,9 +20,14 @@ void pygengames_nn(t::Tensor hand_batches, t::Tensor expectations, tjit::Module 
 	return gengames_nn(hand_batches, expectations, nn);
 }
 
-py::tuple pyshape()
+py::tuple pyinput_shape()
 {
 	return py::make_tuple(NB_CARDS, HandsStoring::NB_CARDSETS, NB_CARDS);
+}
+
+py::tuple pyoutput_shape()
+{
+// 	return py::make_tuple(NB_CARDS, Teams::ALL.size());
 }
 
 
