@@ -215,12 +215,10 @@ def optim(datagen,
     for t in range(max_epoch):
         print(f"Epoch {t+1:<4} ", end='')
         loss = math.inf
+        dataloader = DataLoader(datagen(train_size), mb_size, drop_last=True)
         for sub_epoch in range(max_sub_epoch):
             pre_model = deepcopy(model)
-            train(DataLoader(datagen(train_size), mb_size, drop_last=True),
-                  model,
-                  loss_fn,
-                  optimizer)
+            train(dataloader, model, loss_fn, optimizer)
             new_loss = test(loss_fn, model, test_loader)
             if new_loss < loss:
                 loss = new_loss
