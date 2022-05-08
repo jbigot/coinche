@@ -20,7 +20,7 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		return RandomPlayer::play_turn(state, hands_size, playable);
 	}
 	auto result = playable.front();
-	double best_diff = std::numeric_limits<double>::min();
+	double best_val = std::numeric_limits<double>::min();
 	for (auto const played: playable) {
 		static_cast<GameRound&>(m_test_game) = state;
 
@@ -37,12 +37,13 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		auto const expectation = m_evaluator.forward(std::vector<torch::jit::IValue>{stat_tens})
 		                                 .toTensor()
 		                                 .index({0});
-		auto const sign = m_test_game.player().team() == m_id.team() ? 1 : -1;
-		auto const diff = sign * (expectation[0] - expectation[1]).item().to<double>();
-		if (diff > best_diff) {
-			best_diff = diff;
+		auto const ex_id = m_test_game.player().team() == m_id.team() ? 0 : 1;
+		auto const val = expectation[ex_id].item().to<double>();
+		if (val > best_val) {
+			best_val = val;
 			result = played;
 		}
 	}
+	RandomPlayer::play_turn(state, hands_size, playable);
 	return result;
 }
