@@ -15,26 +15,22 @@ void HandsStoring::on_auctions_done(Contract)
 	m_round_expectations = m_expectation_batches.index({m_round_id});
 }
 
-Card HandsStoring::play_turn(GameRound const& state, std::array<int, 4> hands_size,
+void HandsStoring::on_your_turn_started(GameRound const& state, std::array<int, 4> hands_size,
 		CardSet playable)
 {
-	add_to_tensor(m_round_hands[m_trick_id], state);
+	if (m_round_hands.size(0)) {
+		add_to_tensor(m_round_hands[m_trick_id], state);
+	}
 	++m_trick_id;
-	return RandomPlayer::play_turn(state.hands()[state.player().id()],
-			hands_size,
-			state.trick(),
-			playable);
 }
 
 void HandsStoring::on_round_played(std::array<CardList, 2>, std::array<int, 2> round_score, Team,
 		std::array<int, 2>)
 {
+	++m_round_id;
+	if (!m_round_expectations.size(0))
+		return;
 	for (auto const tt: views::iota(0, static_cast<int>(Team::ALL.size()))) {
 		m_round_expectations.index_put_({ti::Slice(), tt}, round_score[(m_id.team() + tt).id()]);
 	}
-	++m_round_id;
 }
-
-#include "game.cpp.hpp"
-
-template class Game<HandsStoring>;

@@ -13,13 +13,14 @@ setup(
     ext_modules=[cpp_extension.CppExtension(
         'pycoinche._cxx',
         sources=[
+            'pycoinche/_cxx.cpp',
             'engine/dynamic_player.cpp',
             'engine/game_round.cpp',
             'players/random_player.cpp',
             'torchplayer/evalplayer.cpp',
             'torchplayer/gengames.cpp',
             'torchplayer/hands_storing.cpp',
-            'pycoinche/gengames.cpp'],
+        ],
         extra_compile_args=['-std=c++20', '-fopenmp',
                             '-g', '-Wno-deprecated', '-O3'],
     )],

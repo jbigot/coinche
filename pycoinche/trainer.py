@@ -4,7 +4,7 @@ import itertools
 import math
 import statistics
 import torch
-from pycoinche.common import DroppingNN, Producer, optim, test
+from pycoinche.common import DroppingNN, Producer, optim, test, eval_nn
 from random import shuffle
 from torch import nn
 from torch.utils.data import DataLoader
@@ -40,15 +40,27 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
     print(flush=True)
 
+    print(" ## Initial eval...", flush=True)
+    model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
+    snn = torch.jit.script(model)
+    x = eval_nn(TRAIN_SIZE, snn._c)
+    print(" ## Initial eval: "
+          f"{eval_nn(TRAIN_SIZE, torch.jit.script(model))}",
+          flush=True)
+
     print(" ## Initial optimization...", flush=True)
     with Producer(window=WINDOW_SIZE, prod_rounds=2*TRAIN_SIZE//WINDOW_SIZE) as producer:
         model = optim(producer,
-                      DroppingNN(L1_SIZE, L2_SIZE),
+                      model,
                       train_size=TRAIN_SIZE,
                       mb_size=MB_SIZE,
                       max_epoch=MAX_EPOCHS,
                       max_inc=MAX_INC,
                       test_size=TEST_SIZE)
+    print(" ## post-optimization eval...", flush=True)
+    print(" ## post-optimization eval: "
+          f"{eval_nn(TRAIN_SIZE, torch.jit.script(model))}",
+          flush=True)
 
     for hyper_epoch in range(100):
         print(f"\n ## Hyper epoch {hyper_epoch+1}...", flush=True)
@@ -60,6 +72,10 @@ def main():
                           max_epoch=MAX_EPOCHS,
                           max_inc=MAX_INC,
                           test_size=TEST_SIZE)
+            print(" ## post-epoch eval...", flush=True)
+            print(" ## post-epoch eval: "
+                  f"{eval_nn(TRAIN_SIZE, torch.jit.script(model))}",
+                  flush=True)
 
 
 if __name__ == '__main__':

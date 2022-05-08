@@ -8,5 +8,10 @@ add_executable(coincheserver
 		server.cpp
 		session.cpp
 )
+target_precompile_headers(coincheserver
+	PUBLIC
+		"<asio.hpp>"
+		"<asio/ssl.hpp>"
+)
 target_compile_features(coincheserver PRIVATE cxx_std_20)
 target_link_libraries(coincheserver PRIVATE coinche::engine Threads::Threads OpenSSL::SSL)

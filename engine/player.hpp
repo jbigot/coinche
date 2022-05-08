@@ -29,6 +29,14 @@ public:
 	 */
 	void on_bid_started(Contract auction, PlayerId player) {}
 
+#ifdef DOC_ONLY
+	/** Make a bid
+	 * \param auction the current highest auction
+	 * \return the bid to make
+	 */
+	Bid do_bid(GameRound const& state);
+#endif // DOC_ONLY
+
 	/** Called just after a player makes a bid
 	 * \param bid the bid just made by the player
 	 * \param auction the current highest auction
@@ -52,15 +60,29 @@ public:
 	 * \param trick the cards on the table, starting with that of the trick starter
 	 * \param player the player whose turn it is
 	 */
-	void on_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, PlayerId player) {}
+	void on_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick,
+			PlayerId player)
+	{}
 
 	/** Called just before this player plays its card
-	 * \param my_hand the cards of the player
+	 * \param state game state
 	 * \param hands_size the number of card in the hands of each player
 	 * \param trick the cards on the table, starting with that of the trick starter
 	 * \param playable the cards that can actually be played according to the rules
 	 */
-	void on_your_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable) {}
+	void on_your_turn_started(GameRound const& state, std::array<int, 4> hands_size,
+			CardSet playable)
+	{}
+
+#ifdef DOC_ONLY
+	/** Play ones turn
+	 * \param state game state
+	 * \param hands_size the number of card in the hands of each player
+	 * \param playable the cards that can actually be played according to the rules
+	 * \return the card to play
+	 */
+	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable);
+#endif // DOC_ONLY
 
 	/** Called just after a player has played its card
 	 * \param my_hand the cards of the player
@@ -82,8 +104,8 @@ public:
 	 * \param winner the team that won the round
 	 * \param game_score the current score of each Team
 	 */
-	void on_round_played(std::array<CardList, 2> tricks, std::array<int, 2> round_score, Team winner,
-			std::array<int, 2> game_score)
+	void on_round_played(std::array<CardList, 2> tricks, std::array<int, 2> round_score,
+			Team winner, std::array<int, 2> game_score)
 	{}
 
 	/** Called at the end of a round, once everybody played their cards
@@ -91,51 +113,3 @@ public:
 	 */
 	void on_game_played(std::array<int, 2> score) {}
 };
-
-class ClosedPlayerBase
-{
-public:
-	ClosedPlayerBase(PlayerId id) {}
-
-#ifdef DOC_ONLY
-	/** Make a bid
-	 * \param auction the current highest auction
-	 * \return the bid to make
-	 */
-	Bid do_bid(Auction auction);
-
-	/** Play ones turn
-	 * \param my_hand the cards of the player
-	 * \param hands_size the number of card in the hands of each player
-	 * \param trick the cards on the table, starting with that of the trick starter
-	 * \param playable the cards that can actually be played according to the rules
-	 * \return the card to play
-	 */
-	Card play_turn(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable);
-#endif // DOC_ONLY
-};
-
-class OpenPlayerBase
-{
-public:
-	OpenPlayerBase(PlayerId id) {}
-
-#ifdef DOC_ONLY
-	/** Make a bid
-	 * \param auction the current highest auction
-	 * \return the bid to make
-	 */
-	Bid do_bid(GameRound const& state);
-
-	/** Play ones turn
-	 * \param state
-	 * \param hands_size the number of card in the hands of each player
-	 * \param playable the cards that can actually be played according to the rules
-	 * \return the card to play
-	 */
-	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable);
-#endif // DOC_ONLY
-};
-
-template <class C>
-concept OpenPlayer = std::is_base_of_v<OpenPlayerBase, C>;

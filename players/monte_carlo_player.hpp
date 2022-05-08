@@ -9,7 +9,6 @@
 
 class MonteCarloPlayer
 		: public Player
-		, public OpenPlayerBase
 {
 protected:
 	Contract m_auction;
@@ -24,7 +23,7 @@ protected:
 
 
 public:
-	MonteCarloPlayer(PlayerId id): Player(id), OpenPlayerBase(id), m_bidder(id), m_id(id) {}
+	MonteCarloPlayer(PlayerId id): Player(id), m_bidder(id), m_id(id) {}
 
 	void on_auctions_started(std::array<int, 2> score, CardSet hand, PlayerId id)
 	{

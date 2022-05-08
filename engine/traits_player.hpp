@@ -65,15 +65,18 @@ public:
 		TraitsPlayer<Traits...>::on_trick_started(score, starter);
 	}
 
-	void on_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, PlayerId player)
+	void on_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick,
+			PlayerId player)
 	{
 		FirstTrait::on_turn_started(my_hand, hands_size, trick, player);
 		TraitsPlayer<Traits...>::on_turn_started(my_hand, hands_size, trick, player);
 	}
-	void on_your_turn_started(CardSet my_hand, std::array<int, 4> hands_size, CardList trick, CardSet playable)
+
+	void on_your_turn_started(GameRound const& state, std::array<int, 4> hands_size,
+			CardSet playable)
 	{
-		FirstTrait::on_your_turn_started(my_hand, hands_size, trick, playable);
-		TraitsPlayer<Traits...>::on_your_turn_started(my_hand, hands_size, trick, playable);
+		FirstTrait::on_your_turn_started(state, hands_size, playable);
+		TraitsPlayer<Traits...>::on_your_turn_started(state, hands_size, playable);
 	}
 
 	void on_turn_played(CardSet my_hand, std::array<int, 4> hands_size, CardList trick)
@@ -88,8 +91,8 @@ public:
 		TraitsPlayer<Traits...>::on_trick_played(trick, winner, score);
 	}
 
-	void on_round_played(std::array<CardList, 2> tricks, std::array<int, 2> round_score, Team winner,
-			std::array<int, 2> game_score)
+	void on_round_played(std::array<CardList, 2> tricks, std::array<int, 2> round_score,
+			Team winner, std::array<int, 2> game_score)
 
 	{
 		FirstTrait::on_round_played(tricks, round_score, winner, game_score);

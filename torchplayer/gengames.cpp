@@ -6,6 +6,7 @@
 #include "game.hpp"
 #include "hands_storing.hpp"
 #include "tensorize.hpp"
+#include "traits_player.hpp"
 
 #include "gengames.hpp"
 
@@ -15,7 +16,7 @@ namespace ch = std::chrono;
 
 using torch::save;
 using torch::Tensor;
-using torch::jit::Module;
+using torch::jit::script::Module;
 
 long constexpr MINIBATCH_SIZE = 128;
 
@@ -26,7 +27,7 @@ void gengames(Tensor hand_batches, Tensor expectations)
 
 #pragma omp parallel
 	{
-		Game<HandsStoring> gg;
+		Game<TraitsPlayer<RandomPlayer, HandsStoring>> gg;
 #pragma omp for
 		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
 			auto const mnb_beg = mnb * MINIBATCH_SIZE;
@@ -54,7 +55,7 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn)
 
 #pragma omp parallel
 	{
-		Game<EvalPlayer> gg;
+		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
 			gg.player(pp).m_evaluator = nn;
 		}
@@ -76,4 +77,31 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn)
 
 	hand_batches.detach_();
 	expectations.detach_();
+}
+
+double eval_nn(long const nb_rounds, Module& nn)
+{
+	long played = 0;
+	long won = 0;
+	auto const nb_minibatches = (nb_rounds + MINIBATCH_SIZE - 1) / MINIBATCH_SIZE;
+
+#pragma omp parallel reduction(+ : played, won)
+	{
+		Game gg;
+		gg.player(PlayerId::NORTH).init<EvalPlayer>(played, won);
+		gg.player(PlayerId::SOUTH).init<EvalPlayer>();
+		gg.player(PlayerId::EAST).init<RandomPlayer>();
+		gg.player(PlayerId::WEST).init<RandomPlayer>();
+#pragma omp for
+		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
+			auto const mnb_beg = mnb * MINIBATCH_SIZE;
+			auto const mnb_end = std::min((mnb + 1) * MINIBATCH_SIZE, nb_rounds);
+			gg.play_game(std::numeric_limits<int>::max(), mnb_end - mnb_beg);
+		}
+	}
+	if (played < nb_rounds) {
+		std::cerr << "Requested play of " << nb_rounds << " but only " << played << " were played ("
+				  << won << " won)" << std::endl;
+	}
+	return static_cast<double>(won) / static_cast<double>(played);
 }

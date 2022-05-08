@@ -26,7 +26,7 @@ public:
 
 	Bid do_bid(Contract) { return m_bid; }
 
-	Card play_turn(CardSet, std::array<int, 4>, CardList, CardSet playable)
+	Card play_turn(GameRound const&, std::array<int, 4>, CardSet playable)
 	{
 		int choice = std::uniform_int_distribution<int>(0, playable.size() - 1)(m_rand);
 		auto selected = playable.begin();

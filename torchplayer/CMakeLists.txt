@@ -13,5 +13,6 @@ add_executable(recorder
 		hands_storing.cpp
 		recorder.cpp
 )
+target_precompile_headers(recorder PUBLIC "<torch/torch.h>")
 target_compile_features(recorder PRIVATE cxx_std_20)
 target_link_libraries(recorder PUBLIC coinche::players OpenMP::OpenMP_CXX fmt::fmt torch)

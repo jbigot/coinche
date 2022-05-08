@@ -127,7 +127,8 @@ inline void Game<P>::run_auctions()
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_auctions_started(m_game_score, m_hands[pid], m_round_starter);
 
-	for (m_player = m_round_starter; m_player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
+	for (m_player = m_round_starter;
+			m_player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
 			++m_player) {
 
 		for (auto&& p: m_players)
@@ -192,22 +193,18 @@ inline void Game<P>::play_trick()
 template <typename P>
 inline void Game<P>::play_turn()
 {
-	std::array<int, 4> hands_size{m_hands[0].size(), m_hands[1].size(), m_hands[2].size(), m_hands[3].size()};
+	std::array<int, 4> hands_size{m_hands[0].size(),
+			m_hands[1].size(),
+			m_hands[2].size(),
+			m_hands[3].size()};
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_started(m_hands[pid], hands_size, m_trick, m_player);
 
 	CardSet playable = playable_set(m_hands[m_player.id()], m_trick, m_contract.trump);
 
-	m_players[m_player.id()].on_your_turn_started(m_hands[m_player.id()], hands_size, m_trick, playable);
+	m_players[m_player.id()].on_your_turn_started(*this, hands_size, playable);
 
-	Card played = [&]() {
-		if constexpr (OpenPlayer<P>) {
-			return m_players[m_player.id()].play_turn(*this, hands_size, playable);
-		} else {
-			return m_players[m_player.id()].play_turn(m_hands[m_player.id()], hands_size, m_trick, playable);
-		}
-	}();
-	do_play(played);
+	do_play(m_players[m_player.id()].play_turn(*this, hands_size, playable));
 
 	close_turn();
 

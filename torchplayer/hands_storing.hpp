@@ -5,9 +5,7 @@
 #include "game_info.hpp"
 #include "random_player.hpp"
 
-class HandsStoring
-		: public RandomPlayer
-		, public OpenPlayerBase
+class HandsStoring: public Player
 {
 public:
 	static constexpr int MAX_CARDS_PLAYED = PlayerId::ALL.size() - 1;
@@ -34,15 +32,16 @@ public:
 	/// a Tensor[NB_ROUNDS][NB_CARDS][NB_TEAMS]
 	torch::Tensor m_expectation_batches;
 
-	HandsStoring(PlayerId id): RandomPlayer(id), OpenPlayerBase(id), m_id(id) {}
+	HandsStoring(PlayerId id): Player(id), m_id(id) {}
+
+	PlayerId id() { return m_id; }
 
 	void on_game_started() { m_round_id = 0; }
 
 	void on_auctions_done(Contract);
 
-	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable);
+	void on_your_turn_started(GameRound const& state, std::array<int, 4> hands_size,
+			CardSet playable);
 
 	void on_round_played(std::array<CardList, 2>, std::array<int, 2>, Team, std::array<int, 2>);
 };
-
-extern template class Game<HandsStoring>;

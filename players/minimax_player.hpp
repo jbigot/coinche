@@ -5,7 +5,7 @@
 
 class GameRound;
 
-class MinimaxPlayer: public OpenPlayerBase
+class MinimaxPlayer: public Player
 {
 public:
 	class PlayResult
@@ -26,7 +26,7 @@ private:
 	Contract m_contract;
 
 public:
-	MinimaxPlayer(PlayerId id): OpenPlayerBase(id) {}
+	MinimaxPlayer(PlayerId id): Player(id) {}
 
 	Bid do_bid(Contract auction);
 

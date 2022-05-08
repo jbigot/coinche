@@ -8,7 +8,7 @@ from threading import Thread
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from ._cxx import gengames, game_shape, result_shape
+from ._cxx import gengames, game_shape, result_shape, eval_nn
 
 # Get cpu or gpu device for training.
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"

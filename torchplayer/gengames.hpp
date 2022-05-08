@@ -5,3 +5,5 @@
 void gengames(torch::Tensor hand_batches, torch::Tensor expectations);
 
 void gengames_nn(torch::Tensor hand_batches, torch::Tensor expectations, torch::jit::Module nn);
+
+double eval_nn(long nb_rounds, torch::jit::script::Module& nn);
