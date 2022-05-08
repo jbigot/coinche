@@ -8,6 +8,7 @@ from pycoinche.common import DroppingNN, Producer, optim, test, eval_nn
 from random import shuffle
 from torch import nn
 from torch.utils.data import DataLoader
+from ._cxx import gengames_nn
 
 
 # parameters
@@ -68,7 +69,9 @@ def main():
 
     for hyper_epoch in range(100):
         print(f"\n ## Hyper epoch {hyper_epoch+1}...", flush=True)
-        with Producer(window=WINDOW_SIZE, prod_rounds=2*TRAIN_SIZE//WINDOW_SIZE) as producer:
+        with Producer(window=WINDOW_SIZE,
+                      prod_rounds=2*TRAIN_SIZE//WINDOW_SIZE,
+                      gen_func=lambda s, e: gengames_nn(s, e, model)) as producer:
             model = optim(producer,
                           model,
                           train_size=TRAIN_SIZE,

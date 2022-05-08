@@ -47,8 +47,10 @@ class DroppingNN(nn.Module):
 
 class ProducerThread(Thread):
 
-    def __init__(self, queue, prod_rounds):
+    def __init__(self, queue, prod_rounds, gen_func):
         super(ProducerThread, self).__init__()
+
+        self._gen_func = gen_func
 
         self._stop_requested = False
         self._exception = None
@@ -66,7 +68,7 @@ class ProducerThread(Thread):
                 states = torch.zeros(gs, pin_memory=self.pin_memory)
                 expectations = torch.zeros(rs, pin_memory=self.pin_memory)
 
-                gengames(states, expectations)
+                self._gen_func(states, expectations)
 
                 states = states.view(gs[0]*gs[1], *gs[2:])
                 states = states.to(DEVICE)
@@ -105,18 +107,20 @@ class Producer:
     DEFAULT_WINDOW_SIZE = 2
     DEFAULT_PROD_ROUNDS = 65536
 
-    def __init__(self, window=None, prod_rounds=None):
+    def __init__(self, window=None, prod_rounds=None, gen_func=None):
         if prod_rounds is None:
             prod_rounds = self.DEFAULT_PROD_ROUNDS
         if window is None:
             window = self.DEFAULT_WINDOW_SIZE
+        if gen_func is None:
+            gen_func = gengames
 
         self._queue = Queue(window)
 
         self._states = torch.zeros((0, ) + game_shape()[1:])
         self._expectations = torch.empty((0, ) + result_shape()[1:])
 
-        self._producer = ProducerThread(self._queue, prod_rounds)
+        self._producer = ProducerThread(self._queue, prod_rounds, gen_func)
         self._producer.start()
         # atexit.register(self.stop)
 
