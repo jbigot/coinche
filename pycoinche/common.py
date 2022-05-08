@@ -230,6 +230,7 @@ def optim(datagen,
             else:
                 model = pre_model
                 break
+        loss = test(loss_fn, model, test_loader)
         print(f"  => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
             print(":)")
