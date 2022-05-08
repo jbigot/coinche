@@ -32,9 +32,11 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 			m_test_game.close_trick();
 		}
 
-		auto stat_tens = t::zeros({HandsStoring::NB_CARDSETS, NB_CARDS});
-		add_to_tensor(stat_tens, m_test_game);
-		auto const expectation = m_evaluator.forward({stat_tens}).toTensor();
+		auto stat_tens = t::zeros({1, HandsStoring::NB_CARDSETS, NB_CARDS});
+		add_to_tensor(stat_tens.index({0}), m_test_game);
+		auto const expectation = m_evaluator.forward(std::vector<torch::jit::IValue>{stat_tens})
+		                                 .toTensor()
+		                                 .index({0});
 		auto const sign = m_test_game.player().team() == m_id.team() ? 1 : -1;
 		auto const diff = sign * (expectation[0] - expectation[1]).item().to<double>();
 		if (diff > best_diff) {

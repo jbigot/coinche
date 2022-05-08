@@ -42,7 +42,7 @@ echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
 
 export OMP_NUM_THREADS=8
 export OMP_PROC_BIND=true
-"${BASE_DIR}/torchplayer/trainer.py" 2>&1 | tee trainer.out
+coinche_trainer 2>&1 | tee trainer.out
 
 echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
 

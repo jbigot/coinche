@@ -58,7 +58,7 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn)
 	{
 		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
-			gg.player(pp).m_evaluator = nn;
+			gg.player(pp).evaluator(nn);
 		}
 #pragma omp for
 		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
@@ -90,7 +90,8 @@ double eval_nn(long const nb_rounds, Module& nn)
 	{
 		Game gg;
 		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
-		gg.player(PlayerId::SOUTH).init<EvalPlayer>();
+		counting.evaluator(nn);
+		gg.player(PlayerId::SOUTH).init<EvalPlayer>().evaluator(nn);
 		gg.player(PlayerId::EAST).init<RandomPlayer>();
 		gg.player(PlayerId::WEST).init<RandomPlayer>();
 #pragma omp for
@@ -98,6 +99,8 @@ double eval_nn(long const nb_rounds, Module& nn)
 			auto const mnb_beg = mnb * MINIBATCH_SIZE;
 			auto const mnb_end = std::min((mnb + 1) * MINIBATCH_SIZE, nb_rounds);
 			gg.play_game(std::numeric_limits<int>::max(), mnb_end - mnb_beg);
+			won += counting.rounds_won();
+			played += counting.rounds_played();
 		}
 	}
 	if (played < nb_rounds) {

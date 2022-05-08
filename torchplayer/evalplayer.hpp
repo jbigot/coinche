@@ -9,11 +9,19 @@ class EvalPlayer: public RandomPlayer
 {
 	PlayerId m_id;
 
-protected:
 	GameEngine m_test_game;
 
-public:
 	torch::jit::Module m_evaluator;
+
+public:
+	EvalPlayer& evaluator(torch::jit::Module evaluator)
+	{
+		m_evaluator = evaluator.deepcopy();
+		m_evaluator.to(torch::Device("cpu"));
+		m_evaluator.eval();
+// 		m_evaluator = torch::jit::optimize_for_inference(m_evaluator);
+		return *this;
+	}
 
 	EvalPlayer(PlayerId id): RandomPlayer(id), m_id(id) {}
 

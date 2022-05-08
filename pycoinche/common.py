@@ -43,7 +43,7 @@ class DroppingNN(nn.Module):
 
 
 class ProducerThread(Thread):
-    
+
     def __init__(self, queue, prod_rounds):
         super(ProducerThread, self).__init__()
 

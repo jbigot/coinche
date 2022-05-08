@@ -18,11 +18,11 @@ DEVICE = torch.device(DEVICE)
 WINDOW_SIZE = 512
 # => data sizes
 TRAIN_SIZE = 1024*1024
-TEST_SIZE = 128*1024
+TEST_SIZE = 16*1024
 MB_SIZE = 1024
 # => training params
-MAX_EPOCHS = 100
-MAX_INC = 50
+MAX_EPOCHS = 10
+MAX_INC = 2
 # => hyper_params
 L1_SIZE = 128
 L2_SIZE = 2048
@@ -42,10 +42,8 @@ def main():
 
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
-    snn = torch.jit.script(model)
-    x = eval_nn(TRAIN_SIZE, snn._c)
     print(" ## Initial eval: "
-          f"{eval_nn(TRAIN_SIZE, torch.jit.script(model))}",
+          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)}",
           flush=True)
 
     print(" ## Initial optimization...", flush=True)
@@ -59,7 +57,7 @@ def main():
                       test_size=TEST_SIZE)
     print(" ## post-optimization eval...", flush=True)
     print(" ## post-optimization eval: "
-          f"{eval_nn(TRAIN_SIZE, torch.jit.script(model))}",
+          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)}",
           flush=True)
 
     for hyper_epoch in range(100):
@@ -74,7 +72,7 @@ def main():
                           test_size=TEST_SIZE)
             print(" ## post-epoch eval...", flush=True)
             print(" ## post-epoch eval: "
-                  f"{eval_nn(TRAIN_SIZE, torch.jit.script(model))}",
+                  f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)}",
                   flush=True)
 
 
