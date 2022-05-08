@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data prod
-WINDOW_SIZE = 512
+WINDOW_SIZE = 64
 # => data sizes
 TRAIN_SIZE = 1024*1024
 TEST_SIZE = 32*1024
@@ -25,8 +25,8 @@ MAX_EPOCHS = 50
 MAX_SUB_EPOCHS = 10
 MAX_INC = 10
 # => hyper_params
-L1_SIZE = 128
-L2_SIZE = 2048
+L1_SIZE = 256
+L2_SIZE = 4096
 
 
 def main():
