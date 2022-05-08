@@ -81,8 +81,10 @@ class ProducerThread(Thread):
                         self._queue.put(data, timeout=1)
                         data = None
                     except Full:
+                        gc.collect()
                         pass
         except BaseException as e:
+            gc.collect()
             self._exception = e
             raise e
 
@@ -91,6 +93,7 @@ class ProducerThread(Thread):
             raise self._exception
         if not self.is_alive():
             raise RuntimeError("dead thread")
+        gc.collect()
 
     def stop(self, wait=True):
         self._stop_requested = True
@@ -130,6 +133,7 @@ class Producer:
             try:
                 return self._queue.get(timeout=1)
             except Empty:
+                gc.collect()
                 pass
 
     def __call__(self, size):
@@ -232,9 +236,10 @@ def optim(datagen,
                 print(f"\n           ", end='')
             else:
                 break
+        loss = test(loss_fn, model, test_loader)
         del se_test
         del se_data
-        loss = test(loss_fn, model, test_loader)
+        gc.collect()
         print(f"  => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
             print(":)")
@@ -246,6 +251,5 @@ def optim(datagen,
                 print(":| ok, done!")
                 break
             print(f":| ({num_inc})")
-        gc.collect()
     gc.collect()
     return model
