@@ -3,6 +3,7 @@
 import atexit
 import math
 import torch
+from copy import deepcopy
 from queue import Queue, Full, Empty
 from threading import Thread
 from torch import nn
@@ -18,6 +19,7 @@ DEVICE = torch.device(DEVICE)
 DEFAULT_MB_SIZE = 1024
 DEFAULT_TEST_SIZE = 65536
 DEFAULT_MAX_EPOCHS = 100
+DEFAULT_MAX_SUB_EPOCHS = 10
 DEFAULT_MAX_INC = 25
 
 
@@ -196,7 +198,8 @@ def optim(datagen,
           mb_size=DEFAULT_MB_SIZE,
           max_epoch=DEFAULT_MAX_EPOCHS,
           max_inc=DEFAULT_MAX_INC,
-          test_size=DEFAULT_TEST_SIZE):
+          test_size=DEFAULT_TEST_SIZE,
+          max_sub_epoch=DEFAULT_MAX_SUB_EPOCHS):
     model = model.to(DEVICE)
 
     # optimizer
@@ -212,11 +215,19 @@ def optim(datagen,
     for t in range(max_epoch):
         print(f"Epoch {t+1:<4} ", end='')
         loss = math.inf
-        train(DataLoader(datagen(train_size), mb_size, drop_last=True),
-              model,
-              loss_fn,
-              optimizer)
-        loss = test(loss_fn, model, test_loader)
+        for sub_epoch in range(max_sub_epoch):
+            pre_model = deepcopy(model)
+            train(DataLoader(datagen(train_size), mb_size, drop_last=True),
+                  model,
+                  loss_fn,
+                  optimizer)
+            new_loss = test(loss_fn, model, test_loader)
+            if new_loss < loss:
+                loss = new_loss
+                print(f"      => loss: {loss:<5.4g}\n           ", end='')
+            else:
+                model = pre_model
+                break
         print(f"      => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
             print(":)")

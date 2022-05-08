@@ -21,7 +21,8 @@ TRAIN_SIZE = 1024*1024
 TEST_SIZE = 16*1024
 MB_SIZE = 1024
 # => training params
-MAX_EPOCHS = 100
+MAX_EPOCHS = 50
+MAX_SUB_EPOCHS = 10
 MAX_INC = 10
 # => hyper_params
 L1_SIZE = 128
@@ -35,6 +36,7 @@ def main():
     print(f"TEST_SIZE = {TEST_SIZE}")
     print(f"MB_SIZE = {MB_SIZE}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
+    print(f"MAX_SUB_EPOCHS = {MAX_SUB_EPOCHS}")
     print(f"MAX_INC = {MAX_INC}")
     print(f"L1_SIZE = {L1_SIZE}")
     print(f"L2_SIZE = {L2_SIZE}")
@@ -53,6 +55,7 @@ def main():
                       train_size=TRAIN_SIZE,
                       mb_size=MB_SIZE,
                       max_epoch=MAX_EPOCHS,
+                      max_sub_epoch=MAX_SUB_EPOCHS,
                       max_inc=MAX_INC,
                       test_size=TEST_SIZE)
     print(" ## post-optimization eval...", flush=True)
@@ -68,6 +71,7 @@ def main():
                           train_size=TRAIN_SIZE,
                           mb_size=MB_SIZE,
                           max_epoch=MAX_EPOCHS,
+                          max_sub_epoch=MAX_SUB_EPOCHS,
                           max_inc=MAX_INC,
                           test_size=TEST_SIZE)
             print(" ## post-epoch eval...", flush=True)
