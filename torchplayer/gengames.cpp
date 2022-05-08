@@ -7,6 +7,7 @@
 #include "hands_storing.hpp"
 #include "tensorize.hpp"
 #include "traits_player.hpp"
+#include "wincounting.hpp"
 
 #include "gengames.hpp"
 
@@ -88,7 +89,7 @@ double eval_nn(long const nb_rounds, Module& nn)
 #pragma omp parallel reduction(+ : played, won)
 	{
 		Game gg;
-		gg.player(PlayerId::NORTH).init<EvalPlayer>(played, won);
+		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
 		gg.player(PlayerId::SOUTH).init<EvalPlayer>();
 		gg.player(PlayerId::EAST).init<RandomPlayer>();
 		gg.player(PlayerId::WEST).init<RandomPlayer>();

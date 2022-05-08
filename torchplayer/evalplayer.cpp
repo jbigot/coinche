@@ -17,7 +17,7 @@ using std::array;
 Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size, CardSet playable)
 {
 	if (playable.size() == 1) {
-		return playable.front();
+		return RandomPlayer::play_turn(state, hands_size, playable);
 	}
 	auto result = playable.front();
 	double best_diff = std::numeric_limits<double>::min();
@@ -42,20 +42,5 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 			result = played;
 		}
 	}
-	RandomPlayer::play_turn(state, hands_size, playable);
 	return result;
 }
-
-void EvalPlayer::on_round_played(std::array<CardList, 2> tricks, std::array<int, 2> round_score,
-		Team winner, std::array<int, 2> game_score)
-{
-	++m_rounds_played;
-	if (winner == m_id.team()) {
-		++m_rounds_won;
-	}
-	RandomPlayer::on_round_played(tricks, round_score, winner, game_score);
-}
-
-#include "game.cpp.hpp"
-
-template class Game<EvalPlayer>;
