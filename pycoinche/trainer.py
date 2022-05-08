@@ -16,7 +16,7 @@ from ._cxx import gengames_nn
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data prod
-WINDOW_SIZE = 64
+WINDOW_SIZE = 512
 # => data sizes
 TRAIN_SIZE = 1024*1024
 TEST_SIZE = 64*1024
