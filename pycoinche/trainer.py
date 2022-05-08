@@ -47,7 +47,7 @@ def main():
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     print(" ## Initial eval: "
-          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c):.3g}",
+          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100:5.4g}",
           flush=True)
 
     print(" ## Initial optimization...", flush=True)
@@ -63,7 +63,7 @@ def main():
                       loss_fn=LOSS_FN)
     print(" ## post-optimization eval...", flush=True)
     print(" ## post-optimization eval: "
-          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c):.3g}",
+          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100:5.4g}",
           flush=True)
 
     for hyper_epoch in range(100):
@@ -80,7 +80,7 @@ def main():
                           loss_fn=LOSS_FN)
             print(" ## post-epoch eval...", flush=True)
             print(" ## post-epoch eval: "
-                  f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c):.3g}",
+                  f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100:5.4g}",
                   flush=True)
 
 
