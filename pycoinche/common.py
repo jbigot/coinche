@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import atexit
+import gc
 import math
 import torch
 from copy import deepcopy
@@ -221,7 +222,6 @@ def optim(datagen,
             se_test_loader = DataLoader(datagen(test_size),
                                         mb_size,
                                         drop_last=True)
-            # pre_model = deepcopy(model)
             train(dataloader, model, loss_fn, optimizer)
             new_loss = test(loss_fn, model, se_test_loader)
             print(f" ({new_loss:<5.4g})", end='')
@@ -229,8 +229,9 @@ def optim(datagen,
                 loss = new_loss
                 print(f"\n           ", end='')
             else:
-                # model = pre_model
                 break
+            del se_test_loader
+        del dataloader
         loss = test(loss_fn, model, test_loader)
         print(f"  => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
@@ -243,4 +244,5 @@ def optim(datagen,
                 print(":| ok, done!")
                 break
             print(f":| ({num_inc})")
+        gc.collect()
     return model
