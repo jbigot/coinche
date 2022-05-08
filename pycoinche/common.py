@@ -223,9 +223,9 @@ def optim(datagen,
             pre_model = deepcopy(model)
             train(dataloader, model, loss_fn, optimizer)
             new_loss = test(loss_fn, model, se_test_loader)
+            print(f" ({new_loss:<5.4g})\n           ", end='')
             if new_loss < loss or sub_epoch == 0:
                 loss = new_loss
-                print(f"      => loss: {loss:<5.4g}\n           ", end='')
             else:
                 model = pre_model
                 break
