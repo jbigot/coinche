@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data prod
-WINDOW_SIZE = 512
+WINDOW_SIZE = 32
 # => data sizes
 TRAIN_SIZE = 1024*1024
 TEST_SIZE = 16*1024
