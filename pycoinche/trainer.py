@@ -16,10 +16,10 @@ from ._cxx import gengames_nn
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data prod
-WINDOW_SIZE = 512
+WINDOW_SIZE = 4
 # => data sizes
-TRAIN_SIZE = 1024*1024
-TEST_SIZE = 32*1024
+TRAIN_SIZE = 128*1024
+TEST_SIZE = 16*1024
 MB_SIZE = 1024
 # => training params
 LOSS_FN = nn.L1Loss()
