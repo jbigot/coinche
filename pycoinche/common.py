@@ -199,11 +199,12 @@ def optim(datagen,
           max_epoch=DEFAULT_MAX_EPOCHS,
           max_inc=DEFAULT_MAX_INC,
           test_size=DEFAULT_TEST_SIZE,
-          max_sub_epoch=DEFAULT_MAX_SUB_EPOCHS):
+          max_sub_epoch=DEFAULT_MAX_SUB_EPOCHS,
+          loss_fn=None):
     model = model.to(DEVICE)
 
     # optimizer
-    loss_fn = nn.MSELoss()
+    loss_fn = nn.MSELoss() if loss_fn is None else loss_fn
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop

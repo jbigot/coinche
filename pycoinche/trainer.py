@@ -17,16 +17,17 @@ DEVICE = torch.device(DEVICE)
 # => data prod
 WINDOW_SIZE = 64
 # => data sizes
-TRAIN_SIZE = 1024*1024
-TEST_SIZE = 32*1024
-MB_SIZE = 256
+TRAIN_SIZE = 256*1024
+TEST_SIZE = 16*1024
+MB_SIZE = 512
 # => training params
 MAX_EPOCHS = 50
 MAX_SUB_EPOCHS = 10
 MAX_INC = 10
+LOSS_FN = nn.L1Loss()
 # => hyper_params
-L1_SIZE = 256
-L2_SIZE = 4096
+L1_SIZE = 512
+L2_SIZE = 8192
 
 
 def main():
@@ -38,6 +39,7 @@ def main():
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"MAX_SUB_EPOCHS = {MAX_SUB_EPOCHS}")
     print(f"MAX_INC = {MAX_INC}")
+    print(f"LOSS_FN = {LOSS_FN}")
     print(f"L1_SIZE = {L1_SIZE}")
     print(f"L2_SIZE = {L2_SIZE}")
     print(flush=True)
@@ -45,7 +47,7 @@ def main():
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     print(" ## Initial eval: "
-          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)}",
+          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c):.3g}",
           flush=True)
 
     print(" ## Initial optimization...", flush=True)
@@ -57,10 +59,11 @@ def main():
                       max_epoch=MAX_EPOCHS,
                       max_sub_epoch=MAX_SUB_EPOCHS,
                       max_inc=MAX_INC,
-                      test_size=TEST_SIZE)
+                      test_size=TEST_SIZE,
+                      loss_fn=LOSS_FN)
     print(" ## post-optimization eval...", flush=True)
     print(" ## post-optimization eval: "
-          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)}",
+          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c):.3g}",
           flush=True)
 
     for hyper_epoch in range(100):
@@ -73,10 +76,11 @@ def main():
                           max_epoch=MAX_EPOCHS,
                           max_sub_epoch=MAX_SUB_EPOCHS,
                           max_inc=MAX_INC,
-                          test_size=TEST_SIZE)
+                          test_size=TEST_SIZE,
+                          loss_fn=LOSS_FN)
             print(" ## post-epoch eval...", flush=True)
             print(" ## post-epoch eval: "
-                  f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)}",
+                  f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c):.3g}",
                   flush=True)
 
 

@@ -103,7 +103,7 @@ double eval_nn(long const nb_rounds, Module& nn)
 			played += counting.rounds_played();
 		}
 	}
-	if (played < nb_rounds) {
+	if (played != nb_rounds) {
 		std::cerr << "Requested play of " << nb_rounds << " but only " << played << " were played ("
 				  << won << " won)" << std::endl;
 	}
