@@ -62,13 +62,14 @@ def main():
                       max_inc=MAX_INC,
                       test_size=TEST_SIZE,
                       loss_fn=LOSS_FN)
-    print(" ## post-optimization eval...", end='', flush=True)
+    print(" ## post-optimization eval", end='', flush=True)
     eval = torch.empty((10))
     for evid in range(10):
         eval[evid] = eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100
+        print(".", end='', flush=True)
     eval_mean = torch.mean(eval)
     eval_std = torch.std(eval)
-    print(f" ## post-optimization eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
+    print(f"\n ## post-optimization eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
           flush=True)
 
     for hyper_epoch in range(100):
@@ -87,13 +88,14 @@ def main():
                           max_inc=MAX_INC,
                           test_size=TEST_SIZE,
                           loss_fn=LOSS_FN)
-            print(" ## post-epoch eval...", flush=True)
+            print(" ## post-epoch eval...", end='', flush=True)
             eval = torch.empty((10))
             for evid in range(10):
                 eval[evid] = eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100
+                print(".", end='', flush=True)
             eval_mean = torch.mean(eval)
             eval_std = torch.std(eval)
-            print(f" ## post-epoch eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
+            print(f"\n ## post-epoch eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
                   flush=True)
 
 
