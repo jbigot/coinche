@@ -74,13 +74,14 @@ def main():
           flush=True)
 
     for hyper_epoch in range(100):
-        print(f"\n ## Hyper epoch {hyper_epoch+1}...", flush=True)
+        print(f"\n ## Hyper epoch {hyper_epoch+1}", end='', flush=True)
         with Producer(
             window=WINDOW_SIZE,
             prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32),
             gen_func=lambda s, e: gengames_nn(
                 s, e, torch.jit.script(model)._c, DEVICE)
         ) as producer:
+            print("...", flush=True)
             model = optim(producer,
                           model,
                           train_size=TRAIN_SIZE,
