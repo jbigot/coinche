@@ -20,9 +20,6 @@ public:
 	{
 		m_dev = dev;
 		m_evaluator = evaluator.deepcopy();
-		m_evaluator.eval();
-		m_evaluator = torch::jit::optimize_for_inference(m_evaluator);
-		m_evaluator.to(dev);
 		return *this;
 	}
 

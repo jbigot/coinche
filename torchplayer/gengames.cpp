@@ -61,6 +61,7 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 #endif
 		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
+#pragma omp critical(PYCOINCHE_EVALUATOR)
 			gg.player(pp).evaluator(nn, dev);
 		}
 #pragma omp for

@@ -20,14 +20,26 @@ static void gengames(Tensor hand_batches, Tensor expectations)
 
 static void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Device dev)
 {
-	py::gil_scoped_release release;
-	return ::gengames_nn(hand_batches, expectations, nn, dev);
+	nn = nn.deepcopy();
+	nn.eval();
+	nn = torch::jit::optimize_for_inference(nn);
+	nn.to(dev);
+	{
+		py::gil_scoped_release release;
+		return ::gengames_nn(hand_batches, expectations, nn, dev);
+	}
 }
 
 static double eval_nn(long nb_rounds, Module& nn, torch::Device dev)
 {
-	py::gil_scoped_release release;
-	return ::eval_nn(nb_rounds, nn, dev);
+	nn = nn.deepcopy();
+	nn.eval();
+	nn = torch::jit::optimize_for_inference(nn);
+	nn.to(dev);
+	{
+		py::gil_scoped_release release;
+		return ::eval_nn(nb_rounds, nn, dev);
+	}
 }
 
 static py::tuple game_shape()
