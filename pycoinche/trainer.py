@@ -16,10 +16,10 @@ from ._cxx import gengames_nn
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data prod
-WINDOW_SIZE = 512
+WINDOW_SIZE = 1024
 # => data sizes
 TRAIN_SIZE = 512*1024
-TEST_SIZE = 4*1024
+TEST_SIZE = 1*1024
 MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
@@ -48,7 +48,7 @@ def main():
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     print(" ## Initial eval: "
-          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100:5.4g}%",
+          f"{eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100:5.4g}%",
           flush=True)
 
     print(" ## Initial optimization...", flush=True)
@@ -65,7 +65,7 @@ def main():
     print(" ## post-optimization eval...", end='', flush=True)
     eval = torch.empty((10))
     for evid in range(10):
-        eval[evid] = eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100
+        eval[evid] = eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100
     eval_mean = torch.mean(eval)
     eval_std = torch.std(eval)
     print(f" ## post-optimization eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
@@ -90,7 +90,7 @@ def main():
             print(" ## post-epoch eval...", flush=True)
             eval = torch.empty((10))
             for evid in range(10):
-                eval[evid] = eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100
+                eval[evid] = eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100
             eval_mean = torch.mean(eval)
             eval_std = torch.std(eval)
             print(f" ## post-epoch eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
