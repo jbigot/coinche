@@ -49,16 +49,19 @@ void gengames(Tensor hand_batches, Tensor expectations)
 	expectations.detach_();
 }
 
-void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn)
+void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Device dev)
 {
 	auto const nb_rounds = hand_batches.size(0);
 	auto const nb_minibatches = (nb_rounds + MINIBATCH_SIZE - 1) / MINIBATCH_SIZE;
 
 #pragma omp parallel
 	{
+#ifdef USE_CUDA
+		at::cuda::CUDAStreamGuard guard(at::cuda::getStreamFromPool());
+#endif
 		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
-			gg.player(pp).evaluator(nn);
+			gg.player(pp).evaluator(nn, dev);
 		}
 #pragma omp for
 		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
@@ -80,7 +83,7 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn)
 	expectations.detach_();
 }
 
-double eval_nn(long const nb_rounds, Module& nn)
+double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 {
 	long played = 0;
 	long won = 0;
@@ -88,10 +91,13 @@ double eval_nn(long const nb_rounds, Module& nn)
 
 #pragma omp parallel reduction(+ : played, won)
 	{
+#ifdef USE_CUDA
+		at::cuda::CUDAStreamGuard guard(at::cuda::getStreamFromPool());
+#endif
 		Game gg;
 		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
-		counting.evaluator(nn);
-		gg.player(PlayerId::SOUTH).init<EvalPlayer>().evaluator(nn);
+		counting.evaluator(nn, dev);
+		gg.player(PlayerId::SOUTH).init<EvalPlayer>().evaluator(nn, dev);
 		gg.player(PlayerId::EAST).init<RandomPlayer>();
 		gg.player(PlayerId::WEST).init<RandomPlayer>();
 #pragma omp for

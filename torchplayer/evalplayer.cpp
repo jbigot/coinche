@@ -7,11 +7,6 @@
 
 #include "evalplayer.hpp"
 
-namespace t = torch;
-namespace ti = torch::indexing;
-namespace tjit = t::jit;
-namespace tscrpt = tjit::script;
-
 using std::array;
 
 Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size, CardSet playable)
@@ -32,8 +27,9 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 			m_test_game.close_trick();
 		}
 
-		auto stat_tens = t::zeros({1, HandsStoring::NB_CARDSETS, NB_CARDS});
+		auto stat_tens = torch::zeros({1, HandsStoring::NB_CARDSETS, NB_CARDS});
 		add_to_tensor(stat_tens.index({0}), m_test_game);
+		stat_tens.to(m_dev);
 		auto const expectation = m_evaluator.forward(std::vector<torch::jit::IValue>{stat_tens})
 		                                 .toTensor()
 		                                 .index({0});

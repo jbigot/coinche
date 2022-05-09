@@ -18,8 +18,9 @@ DEVICE = torch.device(DEVICE)
 # => data prod
 WINDOW_SIZE = 1024
 # => data sizes
-TRAIN_SIZE = 512*1024
-TEST_SIZE = 16*1024
+TRAIN_SIZE = 1024*1024
+TEST_SIZE = 128*1024
+EVAL_SIZE = 8*1024
 MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
@@ -36,6 +37,7 @@ def main():
     print(f"WINDOW_SIZE = {WINDOW_SIZE}")
     print(f"TRAIN_SIZE = {TRAIN_SIZE}")
     print(f"TEST_SIZE = {TEST_SIZE}")
+    print(f"EVAL_SIZE = {EVAL_SIZE}")
     print(f"MB_SIZE = {MB_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"MAX_SUB_EPOCHS = {MAX_SUB_EPOCHS}")
@@ -48,7 +50,7 @@ def main():
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     print(" ## Initial eval: "
-          f"{eval_nn(TEST_SIZE//32, torch.jit.script(model)._c)*100:5.4g}%",
+          f"{eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100:5.4g}%",
           flush=True)
 
     print(" ## Initial optimization...", flush=True)
@@ -65,7 +67,7 @@ def main():
     print(" ## post-optimization eval", end='', flush=True)
     eval = torch.empty((10))
     for evid in range(10):
-        eval[evid] = eval_nn(TEST_SIZE//32, torch.jit.script(model)._c)*100
+        eval[evid] = eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
         print(".", end='', flush=True)
     eval_mean = torch.mean(eval)
     eval_std = torch.std(eval)
@@ -77,7 +79,7 @@ def main():
         with Producer(
             window=WINDOW_SIZE,
             prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32),
-            gen_func=lambda s, e: gengames_nn(s, e, torch.jit.script(model)._c)
+            gen_func=lambda s, e: gengames_nn(s, e, torch.jit.script(model)._c, DEVICE)
         ) as producer:
             model = optim(producer,
                           model,
@@ -91,7 +93,7 @@ def main():
             print(" ## post-epoch eval...", end='', flush=True)
             eval = torch.empty((10))
             for evid in range(10):
-                eval[evid] = eval_nn(TEST_SIZE//32, torch.jit.script(model)._c)*100
+                eval[evid] = eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
                 print(".", end='', flush=True)
             eval_mean = torch.mean(eval)
             eval_std = torch.std(eval)

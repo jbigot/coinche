@@ -93,12 +93,12 @@ class ProducerThread(Thread):
             raise self._exception
         if not self.is_alive():
             raise RuntimeError("dead thread")
-        gc.collect()
 
     def stop(self, wait=True):
         self._stop_requested = True
         while not self._queue.empty():
             self._queue.get_nowait()
+        gc.collect()
         while wait and self.is_alive():
             self.join(timeout=1)
             while not self._queue.empty():
@@ -217,10 +217,8 @@ def optim(datagen,
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
-    test_loader = DataLoader(datagen(test_size),
-                             mb_size,
-                             drop_last=True)
-    best_loss = test(loss_fn, model, test_loader)
+    test = DataLoader(datagen(test_size), mb_size, drop_last=True)
+    best_loss = test(loss_fn, model, test)
     num_inc = 0
     for t in range(max_epoch):
         print(f"Epoch {t+1:<4} ", end='')
@@ -230,16 +228,15 @@ def optim(datagen,
         for sub_epoch in range(max_sub_epoch):
             train(se_data, model, loss_fn, optimizer)
             new_loss = test(loss_fn, model, se_test)
-            print(f" ({new_loss:<5.4g})", end='')
+            print(f" ({new_loss:<5.4g})", end='', flush=True)
             if new_loss < loss and sub_epoch < max_sub_epoch-1:
                 loss = new_loss
                 print(f"\n           ", end='')
             else:
                 break
-        loss = test(loss_fn, model, test_loader)
+        loss = test(loss_fn, model, test)
         del se_test
         del se_data
-        gc.collect()
         print(f"  => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
             print(":)")
@@ -248,8 +245,9 @@ def optim(datagen,
         else:
             num_inc = num_inc + 1
             if num_inc > max_inc:
-                print(":| ok, done!")
+                print(":| ok, done!", flush=True)
                 break
-            print(f":| ({num_inc})")
+            print(f":| ({num_inc})", flush=True)
     gc.collect()
+    print("   ---", flush=True)
     return model
