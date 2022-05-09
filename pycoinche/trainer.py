@@ -49,6 +49,7 @@ def main():
     print(" ## Initial eval", end='', flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
+    hyper_epoch = 0
     print(f"\n ## Initial eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
           flush=True)
 
@@ -89,6 +90,7 @@ def main():
                           loss_fn=LOSS_FN)
             print(" ## post-epoch eval...", end='', flush=True)
             eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
+            torch.save(model.state_dict(), f"model{eval_mean*1000:0>3.0f}-{hyper_epoch:0>2d}.pth")
             print(f"\n ## post-epoch eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
                   flush=True)
 
