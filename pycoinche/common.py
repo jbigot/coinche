@@ -237,7 +237,7 @@ def optim(datagen,
     best_loss = test(loss_fn, model, testld)
     num_inc = 0
     for t in range(max_epoch):
-        print(f"Epoch {t+1:<4} ", end='')
+        print(f"Epoch {t+1:<4} ", end='', flush=True)
         loss = math.inf
         se_data = DataLoader(datagen(train_size), mb_size, drop_last=True)
         se_test = DataLoader(datagen(test_size), mb_size, drop_last=True)
@@ -251,11 +251,9 @@ def optim(datagen,
             else:
                 break
         loss = test(loss_fn, model, testld)
-        del se_test
-        del se_data
         print(f"  => loss: {loss:<5.4g} ", end='')
         if loss < best_loss:
-            print(":)")
+            print(":)", flush=True)
             best_loss = loss
             num_inc = 0
         else:

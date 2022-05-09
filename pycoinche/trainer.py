@@ -18,14 +18,14 @@ DEVICE = torch.device(DEVICE)
 WINDOW_SIZE = 8
 # => data sizes
 TRAIN_SIZE = 4*1024*1024
-TEST_SIZE = 128*1024
+TEST_SIZE = 32*1024
 EVAL_SIZE = 1024
 MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
 MAX_SUB_EPOCHS = 5
-MAX_INC = 5
-MAX_EPOCHS = 10
+MAX_INC = 3
+MAX_EPOCHS = 20
 # => hyper_params
 L1_SIZE = 512
 L2_SIZE = 8192
@@ -49,10 +49,10 @@ def main():
     print(" ## Initial eval", end='', flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
-    print(f" ## Initial eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
+    print(f"\n ## Initial eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
           flush=True)
 
-    print(" ## Initial optimization", end='', flush=True)
+    print("\n ## Initial optimization", end='', flush=True)
     with Producer(window=2+WINDOW_SIZE, prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
         print("...", flush=True)
         model = optim(producer,
