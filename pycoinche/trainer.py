@@ -48,7 +48,7 @@ def main():
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     print(" ## Initial eval: "
-          f"{eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100:5.4g}%",
+          f"{eval_nn(TEST_SIZE//32, torch.jit.script(model)._c)*100:5.4g}%",
           flush=True)
 
     print(" ## Initial optimization...", flush=True)
@@ -65,7 +65,7 @@ def main():
     print(" ## post-optimization eval", end='', flush=True)
     eval = torch.empty((10))
     for evid in range(10):
-        eval[evid] = eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100
+        eval[evid] = eval_nn(TEST_SIZE//32, torch.jit.script(model)._c)*100
         print(".", end='', flush=True)
     eval_mean = torch.mean(eval)
     eval_std = torch.std(eval)
@@ -91,7 +91,7 @@ def main():
             print(" ## post-epoch eval...", end='', flush=True)
             eval = torch.empty((10))
             for evid in range(10):
-                eval[evid] = eval_nn(TEST_SIZE//128, torch.jit.script(model)._c)*100
+                eval[evid] = eval_nn(TEST_SIZE//32, torch.jit.script(model)._c)*100
                 print(".", end='', flush=True)
             eval_mean = torch.mean(eval)
             eval_std = torch.std(eval)
