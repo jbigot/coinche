@@ -17,13 +17,13 @@ DEVICE = torch.device(DEVICE)
 # => data prod
 WINDOW_SIZE = 8
 # => data sizes
-TRAIN_SIZE = 1024*1024
+TRAIN_SIZE = 4*1024*1024
 TEST_SIZE = 128*1024
 EVAL_SIZE = 1024
 MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_SUB_EPOCHS = 3
+MAX_SUB_EPOCHS = 5
 MAX_INC = 5
 MAX_EPOCHS = 10
 # => hyper_params
@@ -46,10 +46,10 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
     print(flush=True)
 
-    print(" ## Initial eval...", flush=True)
+    print(" ## Initial eval", end='', flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
-    print(f" ## Initial eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
+    print(f" ## Initial eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
           flush=True)
 
     print(" ## Initial optimization", end='', flush=True)
@@ -66,7 +66,7 @@ def main():
                       loss_fn=LOSS_FN)
     print(" ## post-optimization eval", end='', flush=True)
     eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
-    print(f"\n ## post-optimization eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
+    print(f"\n ## post-optimization eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
           flush=True)
 
     for hyper_epoch in range(100):
@@ -89,7 +89,7 @@ def main():
                           loss_fn=LOSS_FN)
             print(" ## post-epoch eval...", end='', flush=True)
             eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
-            print(f"\n ## post-epoch eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
+            print(f"\n ## post-epoch eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
                   flush=True)
 
 
