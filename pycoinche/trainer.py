@@ -4,7 +4,7 @@ import itertools
 import math
 import statistics
 import torch
-from pycoinche.common import DroppingNN, Producer, optim, test, eval_nn
+from pycoinche.common import DroppingNN, Producer, eval_nn, gengames_nn, optim, test
 from random import shuffle
 from torch import nn
 from torch.utils.data import DataLoader
