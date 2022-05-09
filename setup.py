@@ -21,8 +21,9 @@ setup(
             'torchplayer/gengames.cpp',
             'torchplayer/hands_storing.cpp',
         ],
-        extra_compile_args=['-std=c++20', '-fopenmp',
-                            '-g', '-Wno-deprecated', '-O3'],
+        extra_compile_args=['-std=c++20', '-g', '-Wno-deprecated',
+                            '-fopenmp', '-O3',
+                            ],
     )],
     entry_points={
         'console_scripts': [

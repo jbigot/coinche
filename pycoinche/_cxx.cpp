@@ -1,4 +1,5 @@
 #include <pybind11/pybind11.h>
+
 #include <torch/extension.h>
 #include <torch/torch.h>
 
@@ -22,8 +23,8 @@ static void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, tor
 {
 	nn = nn.deepcopy();
 	nn.eval();
-// 	nn = torch::jit::optimize_for_inference(nn);
-	nn = torch::jit::freeze(nn);
+	nn.to(dev);
+	nn = torch::jit::optimize_for_inference(nn);
 	nn.to(dev);
 	{
 		py::gil_scoped_release release;
@@ -31,11 +32,12 @@ static void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, tor
 	}
 }
 
-static double eval_nn(long nb_rounds, Module& nn, torch::Device dev)
+static double eval_nn(long nb_rounds, Module nn, torch::Device dev)
 {
+	nn = nn.deepcopy();
 	nn.eval();
-// 	nn = torch::jit::optimize_for_inference(nn);
-	nn = torch::jit::freeze(nn);
+	nn.to(dev);
+	nn = torch::jit::optimize_for_inference(nn);
 	nn.to(dev);
 	{
 		py::gil_scoped_release release;

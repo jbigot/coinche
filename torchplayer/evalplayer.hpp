@@ -20,10 +20,11 @@ public:
 	{
 		m_dev = dev;
 		m_evaluator = evaluator.deepcopy();
+		m_evaluator.to(dev);
 		return *this;
 	}
 
-	EvalPlayer(PlayerId id): RandomPlayer(id), m_id(id), m_dev("cpu") {}
+	EvalPlayer(PlayerId id): RandomPlayer(id), m_id(id), m_dev(torch::Device("cpu")) {}
 
 	Card play_turn(GameRound const&, std::array<int, 4>, CardSet);
 };

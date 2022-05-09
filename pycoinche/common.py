@@ -217,8 +217,8 @@ def optim(datagen,
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
-    test = DataLoader(datagen(test_size), mb_size, drop_last=True)
-    best_loss = test(loss_fn, model, test)
+    testld = DataLoader(datagen(test_size), mb_size, drop_last=True)
+    best_loss = test(loss_fn, model, testld)
     num_inc = 0
     for t in range(max_epoch):
         print(f"Epoch {t+1:<4} ", end='')
@@ -234,7 +234,7 @@ def optim(datagen,
                 print(f"\n           ", end='')
             else:
                 break
-        loss = test(loss_fn, model, test)
+        loss = test(loss_fn, model, testld)
         del se_test
         del se_data
         print(f"  => loss: {loss:<5.4g} ", end='')

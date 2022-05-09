@@ -20,7 +20,7 @@ WINDOW_SIZE = 1024
 # => data sizes
 TRAIN_SIZE = 1024*1024
 TEST_SIZE = 128*1024
-EVAL_SIZE = 8*1024
+EVAL_SIZE = 1024
 MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
@@ -49,9 +49,8 @@ def main():
 
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
-    print(" ## Initial eval: "
-          f"{eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100:5.4g}%",
-          flush=True)
+    eval = eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
+    print(f" ## Initial eval: {eval:5.4g}%", flush=True)
 
     print(" ## Initial optimization...", flush=True)
     with Producer(window=WINDOW_SIZE, prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
@@ -79,7 +78,8 @@ def main():
         with Producer(
             window=WINDOW_SIZE,
             prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32),
-            gen_func=lambda s, e: gengames_nn(s, e, torch.jit.script(model)._c, DEVICE)
+            gen_func=lambda s, e: gengames_nn(
+                s, e, torch.jit.script(model)._c, DEVICE)
         ) as producer:
             model = optim(producer,
                           model,
@@ -93,7 +93,8 @@ def main():
             print(" ## post-epoch eval...", end='', flush=True)
             eval = torch.empty((10))
             for evid in range(10):
-                eval[evid] = eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
+                eval[evid] = eval_nn(
+                    EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
                 print(".", end='', flush=True)
             eval_mean = torch.mean(eval)
             eval_std = torch.std(eval)

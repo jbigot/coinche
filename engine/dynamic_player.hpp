@@ -129,10 +129,8 @@ public:
 	template <typename P, typename... Args>
 	P& init(Args&&... args)
 	{
-		auto player = std::make_unique<PlayerWrapper<P>>(m_id, std::forward<Args>(args)...);
-		P& result = player->m_p;
-		m_p = std::move(player);
-		return result;
+		m_p = std::make_unique<PlayerWrapper<P>>(m_id, std::forward<Args>(args)...);
+		return static_cast<PlayerWrapper<P>&>(*m_p.get()).m_p;
 	}
 
 	void on_game_started() { m_p->on_game_started(); }
