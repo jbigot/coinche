@@ -10,7 +10,8 @@ from threading import Thread
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
-from ._cxx import gengames, game_shape, result_shape, eval_nn
+from . import _cxx
+from ._cxx import gengames, game_shape, result_shape, gengames_nn
 
 # Get cpu or gpu device for training.
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -198,6 +199,15 @@ def test(loss_fn, model, dataloader):
         pred = model(X)
         test_loss += loss_fn(pred, y).item()
     return test_loss / num_batches
+
+
+def eval_nn(eval_size, model):
+    eval = torch.empty((10))
+    for evid in range(10):
+        eval[evid] = _cxx.eval_nn(
+            eval_size, torch.jit.script(model)._c, DEVICE)
+        print(".", end='', flush=True)
+    return torch.mean(eval), torch.std(eval)
 
 
 def optim(datagen,

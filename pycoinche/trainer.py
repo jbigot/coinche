@@ -8,7 +8,6 @@ from pycoinche.common import DroppingNN, Producer, optim, test, eval_nn
 from random import shuffle
 from torch import nn
 from torch.utils.data import DataLoader
-from ._cxx import gengames_nn
 
 
 # parameters
@@ -16,7 +15,7 @@ from ._cxx import gengames_nn
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data prod
-WINDOW_SIZE = 1024
+WINDOW_SIZE = 8
 # => data sizes
 TRAIN_SIZE = 1024*1024
 TEST_SIZE = 128*1024
@@ -49,11 +48,13 @@ def main():
 
     print(" ## Initial eval...", flush=True)
     model = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
-    eval = eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
-    print(f" ## Initial eval: {eval:5.4g}%", flush=True)
+    eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
+    print(f" ## Initial eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
+          flush=True)
 
-    print(" ## Initial optimization...", flush=True)
-    with Producer(window=WINDOW_SIZE, prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
+    print(" ## Initial optimization", end='', flush=True)
+    with Producer(window=2+WINDOW_SIZE, prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
+        print("...", flush=True)
         model = optim(producer,
                       model,
                       train_size=TRAIN_SIZE,
@@ -64,12 +65,7 @@ def main():
                       test_size=TEST_SIZE,
                       loss_fn=LOSS_FN)
     print(" ## post-optimization eval", end='', flush=True)
-    eval = torch.empty((10))
-    for evid in range(10):
-        eval[evid] = eval_nn(EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
-        print(".", end='', flush=True)
-    eval_mean = torch.mean(eval)
-    eval_std = torch.std(eval)
+    eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
     print(f"\n ## post-optimization eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
           flush=True)
 
@@ -92,13 +88,7 @@ def main():
                           test_size=TEST_SIZE,
                           loss_fn=LOSS_FN)
             print(" ## post-epoch eval...", end='', flush=True)
-            eval = torch.empty((10))
-            for evid in range(10):
-                eval[evid] = eval_nn(
-                    EVAL_SIZE, torch.jit.script(model)._c, DEVICE)*100
-                print(".", end='', flush=True)
-            eval_mean = torch.mean(eval)
-            eval_std = torch.std(eval)
+            eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
             print(f"\n ## post-epoch eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
                   flush=True)
 
