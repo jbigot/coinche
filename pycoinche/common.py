@@ -83,9 +83,13 @@ class ProducerThread(Thread):
                         data = None
                     except Full:
                         gc.collect()
+                        if torch.cuda.is_available():
+                            torch.cuda.empty_cache()
                         pass
         except BaseException as e:
             gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
             self._exception = e
             raise e
 
@@ -135,6 +139,8 @@ class Producer:
                 return self._queue.get(timeout=1)
             except Empty:
                 gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
                 pass
 
     def __call__(self, size):
@@ -259,5 +265,7 @@ def optim(datagen,
                 break
             print(f":| ({num_inc})", flush=True)
     gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     print("   ---", flush=True)
     return model
