@@ -57,7 +57,11 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 #pragma omp parallel
 	{
 #ifdef USE_CUDA
-		at::cuda::CUDAStreamGuard guard(at::cuda::getStreamFromPool());
+		auto stream = torch::cuda::getCurrentCUDAStream();
+#pragma omp critical(PYCOINCHE_EVALUATOR)
+		stream = torch::cuda::getStreamFromPool();
+#pragma omp critical(PYCOINCHE_EVALUATOR)
+		setCurrentCUDAStream(stream);
 #endif
 		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
@@ -93,12 +97,19 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 #pragma omp parallel reduction(+ : played, won)
 	{
 #ifdef USE_CUDA
-		at::cuda::CUDAStreamGuard guard(at::cuda::getStreamFromPool());
+		auto stream = torch::cuda::getCurrentCUDAStream();
+#pragma omp critical(PYCOINCHE_EVALUATOR)
+		stream = torch::cuda::getStreamFromPool();
+#pragma omp critical(PYCOINCHE_EVALUATOR)
+		setCurrentCUDAStream(stream);
 #endif
 		Game gg;
 		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
+#pragma omp critical(PYCOINCHE_EVALUATOR)
 		counting.evaluator(nn, dev);
-		gg.player(PlayerId::SOUTH).init<EvalPlayer>().evaluator(nn, dev);
+		auto south = gg.player(PlayerId::SOUTH).init<EvalPlayer>();
+#pragma omp critical(PYCOINCHE_EVALUATOR)
+		south.evaluator(nn, dev);
 		gg.player(PlayerId::EAST).init<RandomPlayer>();
 		gg.player(PlayerId::WEST).init<RandomPlayer>();
 #pragma omp for

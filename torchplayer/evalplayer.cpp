@@ -34,7 +34,9 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		                                 .toTensor()
 		                                 .index({0});
 		auto const ex_id = m_test_game.player().team() == m_id.team() ? 0 : 1;
-		auto const val = expectation[ex_id].item().to<double>();
+		auto expected = expectation[ex_id];
+		expected = expected.to(torch::Device("gpu"));
+		auto const val = expected.item().to<double>();
 		if (val > best_val) {
 			best_val = val;
 			result = played;
