@@ -18,14 +18,14 @@ DEVICE = torch.device(DEVICE)
 # => data prod
 WINDOW_SIZE = 512
 # => data sizes
-TRAIN_SIZE = 1024*1024
-TEST_SIZE = 64*1024
+TRAIN_SIZE = 512*1024
+TEST_SIZE = 32*1024
 MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_SUB_EPOCHS = 10
-MAX_INC = 30
-MAX_EPOCHS = 50
+MAX_SUB_EPOCHS = 3
+MAX_INC = 5
+MAX_EPOCHS = 10
 # => hyper_params
 L1_SIZE = 512
 L2_SIZE = 8192
@@ -52,7 +52,7 @@ def main():
           flush=True)
 
     print(" ## Initial optimization...", flush=True)
-    with Producer(window=WINDOW_SIZE, prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*16)) as producer:
+    with Producer(window=WINDOW_SIZE, prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
         model = optim(producer,
                       model,
                       train_size=TRAIN_SIZE,
@@ -62,16 +62,20 @@ def main():
                       max_inc=MAX_INC,
                       test_size=TEST_SIZE,
                       loss_fn=LOSS_FN)
-    print(" ## post-optimization eval...", flush=True)
-    print(" ## post-optimization eval: "
-          f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100:5.4g}%",
+    print(" ## post-optimization eval...", end='', flush=True)
+    eval = torch.empty((10))
+    for evid in range(10):
+        eval[evid] = eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100
+    eval_mean = torch.mean(eval)
+    eval_std = torch.std(eval)
+    print(f" ## post-optimization eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
           flush=True)
 
     for hyper_epoch in range(100):
         print(f"\n ## Hyper epoch {hyper_epoch+1}...", flush=True)
         with Producer(
             window=WINDOW_SIZE,
-            prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*16),
+            prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32),
             gen_func=lambda s, e: gengames_nn(s, e, torch.jit.script(model)._c)
         ) as producer:
             model = optim(producer,
@@ -84,8 +88,12 @@ def main():
                           test_size=TEST_SIZE,
                           loss_fn=LOSS_FN)
             print(" ## post-epoch eval...", flush=True)
-            print(" ## post-epoch eval: "
-                  f"{eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100:5.4g}%",
+            eval = torch.empty((10))
+            for evid in range(10):
+                eval[evid] = eval_nn(TEST_SIZE, torch.jit.script(model)._c)*100
+            eval_mean = torch.mean(eval)
+            eval_std = torch.std(eval)
+            print(f" ## post-epoch eval: {eval_mean:5.4g}% (±{eval_std:4.3g})",
                   flush=True)
 
 
