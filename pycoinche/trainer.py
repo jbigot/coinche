@@ -26,7 +26,7 @@ WINDOW_SIZE = 32
 LOSS_FN = nn.L1Loss()
 MAX_SUB_EPOCHS = 10
 MAX_INC = 0
-MAX_EPOCHS = 10
+MAX_EPOCHS = 15
 # => hyper_params
 L1_SIZE = 128
 L2_SIZE = 2048
@@ -93,7 +93,7 @@ def main():
                           loss_fn=LOSS_FN)
             print(" ## post-epoch eval(1)...", end='', flush=True)
             eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
-            torch.save(model.state_dict(), f"model-{hyper_epoch:0>2d}.pth")
+            torch.save(model.state_dict(), f"model1-{hyper_epoch:0>2d}.pth")
             print(f"\n ## post-epoch eval(1): {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
                   flush=True)
 
@@ -115,10 +115,10 @@ def main():
             if eval_mean2 > eval_mean:
                 model = model2
                 model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
-                print("Replacing model(1) by model(2)", flush=True)
+                print("\nReplacing model(1) by model(2)\n", flush=True)
             elif hyper_epoch % 10 == 9:
                 model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
-                print("Resetting model(2)", flush=True)
+                print("\nResetting model(2)\n", flush=True)
 
 
 if __name__ == '__main__':
