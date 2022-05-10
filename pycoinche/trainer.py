@@ -15,20 +15,20 @@ from torch.utils.data import DataLoader
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data prod
-WINDOW_SIZE = 8
+WINDOW_SIZE = 2
 # => data sizes
-TRAIN_SIZE = 4*1024*1024
-TEST_SIZE = 32*1024
+TRAIN_SIZE = 256*1024
+TEST_SIZE = 1024
 EVAL_SIZE = 1024
 MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_SUB_EPOCHS = 5
-MAX_INC = 3
-MAX_EPOCHS = 20
+MAX_SUB_EPOCHS = 2
+MAX_INC = 2
+MAX_EPOCHS = 4
 # => hyper_params
-L1_SIZE = 512
-L2_SIZE = 8192
+L1_SIZE = 128
+L2_SIZE = 2048
 
 
 def main():
