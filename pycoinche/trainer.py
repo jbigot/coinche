@@ -15,16 +15,17 @@ from torch.utils.data import DataLoader
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
-TRAIN_SIZE = 256*1024
-TEST_SIZE = 4*1024
+TRAIN_SIZE = 2*1024*1024
+TEST_SIZE = 1024
 EVAL_SIZE = 1024
-MB_SIZE = 4096
+MB_SIZE = 1024
 # => data prod
-WINDOW_SIZE = 8  # keep WINDOW_SIZE = TRAIN_SIZE / (512 * threads * N), with N>3
+# keep WINDOW_SIZE = TRAIN_SIZE / (512 * threads * N), with N>3
+WINDOW_SIZE = 32
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_SUB_EPOCHS = 4
-MAX_INC = 2
+MAX_SUB_EPOCHS = 10
+MAX_INC = 1
 MAX_EPOCHS = 4
 # => hyper_params
 L1_SIZE = 128
@@ -54,7 +55,7 @@ def main():
           flush=True)
 
     print("\n ## Initial optimization", end='', flush=True)
-    with Producer(window=2+WINDOW_SIZE, prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
+    with Producer(window=WINDOW_SIZE+4, prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
         print("...", flush=True)
         model = optim(producer,
                       model,
@@ -70,15 +71,17 @@ def main():
     print(f"\n ## post-optimization eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
           flush=True)
 
+    model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
     for hyper_epoch in range(100):
         print(f"\n ## Hyper epoch {hyper_epoch+1}", end='', flush=True)
         with Producer(
-            window=WINDOW_SIZE,
+            window=WINDOW_SIZE+4,
             prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32),
-            gen_func=lambda s, e: gengames_nn(
-                s, e, torch.jit.script(model)._c, DEVICE)
+            gen_func=lambda s, e:
+                gengames_nn(s, e, torch.jit.script(model)._c, DEVICE)
         ) as producer:
             print("...", flush=True)
+
             model = optim(producer,
                           model,
                           train_size=TRAIN_SIZE,
@@ -88,12 +91,32 @@ def main():
                           max_inc=MAX_INC,
                           test_size=TEST_SIZE,
                           loss_fn=LOSS_FN)
-            print(" ## post-epoch eval...", end='', flush=True)
+            print(" ## post-epoch eval(1)...", end='', flush=True)
             eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
-            torch.save(model.state_dict(),
-                       f"model{eval_mean*1000:0>3.0f}-{hyper_epoch:0>2d}.pth")
-            print(f"\n ## post-epoch eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
+            torch.save(model.state_dict(), f"model-{hyper_epoch:0>2d}.pth")
+            print(f"\n ## post-epoch eval(1): {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
                   flush=True)
+
+            model2 = optim(producer,
+                           model2,
+                           train_size=TRAIN_SIZE,
+                           mb_size=MB_SIZE,
+                           max_epoch=MAX_EPOCHS,
+                           max_sub_epoch=MAX_SUB_EPOCHS,
+                           max_inc=MAX_INC,
+                           test_size=TEST_SIZE,
+                           loss_fn=LOSS_FN)
+            print(" ## post-epoch eval(2)...", end='', flush=True)
+            eval_mean2, eval_std2 = eval_nn(EVAL_SIZE, model2)
+            torch.save(model2.state_dict(), f"model2-{hyper_epoch:0>2d}.pth")
+            print(f"\n ## post-epoch eval(2): {eval_mean2*100:5.4g}% (±{eval_std2*100:4.3g})",
+                  flush=True)
+
+            if eval_mean2 > eval_mean:
+                model = model2
+                model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
+            elif hyper_epoch % 10 == 9:
+                model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
 
 
 if __name__ == '__main__':
