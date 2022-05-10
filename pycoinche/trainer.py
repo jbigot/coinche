@@ -115,8 +115,10 @@ def main():
             if eval_mean2 > eval_mean:
                 model = model2
                 model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
+                print("Replacing model(1) by model(2)", flush=True)
             elif hyper_epoch % 10 == 9:
                 model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
+                print("Resetting model(2)", flush=True)
 
 
 if __name__ == '__main__':
