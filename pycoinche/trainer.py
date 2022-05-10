@@ -55,7 +55,7 @@ def main():
           flush=True)
 
     print("\n ## Initial optimization", end='', flush=True)
-    with Producer(window=WINDOW_SIZE+4, prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*32)) as producer:
+    with Producer(window=WINDOW_SIZE+4, prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*16)) as producer:
         print("...", flush=True)
         model = optim(producer,
                       model,
@@ -76,7 +76,7 @@ def main():
         print(f"\n ## Hyper epoch {hyper_epoch+1}", end='', flush=True)
         with Producer(
             window=WINDOW_SIZE+4,
-            prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*32),
+            prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*16),
             gen_func=lambda s, e:
                 gengames_nn(s, e, torch.jit.script(model)._c, DEVICE)
         ) as producer:

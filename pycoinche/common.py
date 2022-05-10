@@ -72,9 +72,7 @@ class ProducerThread(Thread):
                 self._gen_func(states, expectations)
 
                 states = states.view(gs[0]*gs[1], *gs[2:])
-                states = states.to(DEVICE)
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
-                expectations = expectations.to(DEVICE)
 
                 data = (states, expectations)
                 while data is not None and not self._stop_requested:
@@ -136,7 +134,10 @@ class Producer:
         while True:
             self._producer.health_check()
             try:
-                return self._queue.get(timeout=1)
+                states, expectations = self._queue.get(timeout=1)
+                states = states.to(DEVICE)
+                expectations = expectations.to(DEVICE)
+                return states, expectations
             except Empty:
                 gc.collect()
                 if torch.cuda.is_available():
