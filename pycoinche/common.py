@@ -134,10 +134,7 @@ class Producer:
         while True:
             self._producer.health_check()
             try:
-                states, expectations = self._queue.get(timeout=1)
-                states = states.to(DEVICE)
-                expectations = expectations.to(DEVICE)
-                return states, expectations
+                return self._queue.get(timeout=1)
             except Empty:
                 gc.collect()
                 if torch.cuda.is_available():
@@ -160,7 +157,9 @@ class Producer:
             self._expectations = self._expectations[consumable:]
             consumed += consumable
         self._producer.health_check()
-        return TensorDataset(torch.cat(states), torch.cat(expectations))
+        states = torch.cat(states).to(DEVICE)
+        expectations = torch.cat(expectations).to(DEVICE)
+        return TensorDataset(states, expectations)
 
     def stop(self, wait=True):
         if self._producer is not None:
