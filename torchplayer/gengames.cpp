@@ -23,7 +23,7 @@ using torch::cuda::CUDAStreamGuard;
 using torch::cuda::getStreamFromPool;
 #endif
 
-long constexpr MINIBATCH_SIZE = 128;
+long constexpr MINIBATCH_SIZE = 16;
 
 void gengames(Tensor hand_batches, Tensor expectations)
 {
@@ -33,7 +33,7 @@ void gengames(Tensor hand_batches, Tensor expectations)
 #pragma omp parallel
 	{
 		Game<TraitsPlayer<RandomPlayer, HandsStoring>> gg;
-#pragma omp for
+#pragma omp for schedule(dynamic)
 		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
 			auto const mnb_beg = mnb * MINIBATCH_SIZE;
 			auto const mnb_end = std::min((mnb + 1) * MINIBATCH_SIZE, nb_rounds);

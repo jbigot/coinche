@@ -14,13 +14,13 @@ from torch.utils.data import DataLoader
 # => Device used for training
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
-# => data prod
-WINDOW_SIZE = 2
 # => data sizes
 TRAIN_SIZE = 256*1024
 TEST_SIZE = 4*1024
 EVAL_SIZE = 1024
 MB_SIZE = 4096
+# => data prod
+WINDOW_SIZE = 8  # keep WINDOW_SIZE = TRAIN_SIZE / (512 * threads * N), with N>3
 # => training params
 LOSS_FN = nn.L1Loss()
 MAX_SUB_EPOCHS = 2
@@ -90,7 +90,8 @@ def main():
                           loss_fn=LOSS_FN)
             print(" ## post-epoch eval...", end='', flush=True)
             eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
-            torch.save(model.state_dict(), f"model{eval_mean*1000:0>3.0f}-{hyper_epoch:0>2d}.pth")
+            torch.save(model.state_dict(),
+                       f"model{eval_mean*1000:0>3.0f}-{hyper_epoch:0>2d}.pth")
             print(f"\n ## post-epoch eval: {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
                   flush=True)
 
