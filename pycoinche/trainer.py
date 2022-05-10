@@ -23,7 +23,7 @@ MB_SIZE = 4096
 WINDOW_SIZE = 8  # keep WINDOW_SIZE = TRAIN_SIZE / (512 * threads * N), with N>3
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_SUB_EPOCHS = 2
+MAX_SUB_EPOCHS = 4
 MAX_INC = 2
 MAX_EPOCHS = 4
 # => hyper_params

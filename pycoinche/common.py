@@ -230,7 +230,7 @@ def optim(datagen,
 
     test_mb_size = mb_size
     while test_size < 2*test_mb_size:
-        test_mb_size /= 2
+        test_mb_size //= 2
 
     # optimizer
     loss_fn = nn.MSELoss() if loss_fn is None else loss_fn
