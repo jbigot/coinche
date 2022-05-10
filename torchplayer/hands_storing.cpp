@@ -19,7 +19,7 @@ void HandsStoring::on_your_turn_started(GameRound const& state, std::array<int, 
 		CardSet playable)
 {
 	if (m_round_hands.size(0)) {
-		add_to_tensor(m_round_hands[m_trick_id], state);
+		m_round_hands[m_trick_id] += state;
 	}
 	++m_trick_id;
 }

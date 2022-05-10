@@ -8,6 +8,9 @@
 
 namespace {
 
+template <class T, class U>
+concept same = std::is_same_v<T, U>;
+
 static consteval int fact(int n)
 {
 	return n < 2 ? n : n * fact(n - 1);
@@ -59,13 +62,17 @@ static inline void add_to_tensor(torch::Tensor tensor, Suit trump, CardList card
 /**
  * @param tensor a Tensor[NB_CARDSETS][NB_CARDS]
  */
-static inline void add_to_tensor(torch::Tensor tensor, GameRound const& state)
+template <class T>
+requires same<T, torch::Tensor>
+static inline auto operator+=(T&& tensor, GameRound const& state)
 {
 	static constexpr int MAX_CARDS_PLAYED = PlayerId::ALL.size() - 1;
 
 	for (auto pp: views::iota(0u, PlayerId::ALL.size())) {
 		auto player = state.player() + pp;
-		add_to_tensor(tensor.index({static_cast<int>(pp)}), state.contract().trump, state.hands()[player.id()]);
+		add_to_tensor(tensor.index({static_cast<int>(pp)}),
+				state.contract().trump,
+				state.hands()[player.id()]);
 	}
 	int constexpr trick_start = PlayerId::ALL.size();
 	for (auto tt: views::iota(0, static_cast<int>(state.trick().size()))) {
@@ -74,8 +81,11 @@ static inline void add_to_tensor(torch::Tensor tensor, GameRound const& state)
 	int constexpr gains_start = trick_start + MAX_CARDS_PLAYED;
 	for (auto tt: views::iota(0, static_cast<int>(Team::ALL.size()))) {
 		auto const team = state.trick_starter().team() + tt;
-		add_to_tensor(tensor.index({gains_start + tt}), state.contract().trump, state.tricks()[team.id()]);
+		add_to_tensor(tensor.index({gains_start + tt}),
+				state.contract().trump,
+				state.tricks()[team.id()]);
 	}
+	return std::forward<T>(tensor);
 }
 
 } // namespace

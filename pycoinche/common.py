@@ -180,7 +180,7 @@ class Producer:
 
 def train(dataloader, model, loss_fn, optimizer):
     model.train()
-    print_period = max(len(dataloader) // 100, 1)
+    print_period = max((99+len(dataloader)) // 100, 1)
     for batch_id, (X, y) in enumerate(dataloader):
         X, y = X.to(DEVICE), y.to(DEVICE)
 
@@ -228,19 +228,23 @@ def optim(datagen,
           loss_fn=None):
     model = model.to(DEVICE)
 
+    test_mb_size = mb_size
+    while test_size < 2*test_mb_size:
+        test_mb_size /= 2
+
     # optimizer
     loss_fn = nn.MSELoss() if loss_fn is None else loss_fn
     optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
 
     # Optimization loop
-    testld = DataLoader(datagen(test_size), mb_size, drop_last=True)
-    best_loss = test(loss_fn, model, testld)
+    testld = DataLoader(datagen(test_size), test_mb_size, drop_last=True)
+    best_loss = math.inf
     num_inc = 0
     for t in range(max_epoch):
         print(f"Epoch {t+1:<4} ", end='', flush=True)
         loss = math.inf
         se_data = DataLoader(datagen(train_size), mb_size, drop_last=True)
-        se_test = DataLoader(datagen(test_size), mb_size, drop_last=True)
+        se_test = DataLoader(datagen(test_size), test_mb_size, drop_last=True)
         for sub_epoch in range(max_sub_epoch):
             train(se_data, model, loss_fn, optimizer)
             new_loss = test(loss_fn, model, se_test)
