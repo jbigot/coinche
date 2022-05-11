@@ -264,13 +264,15 @@ def dset_train(train_data,
                     optimizer=optimizer,
                     device=device)
         new_loss = test(test_data, model, loss_fn=loss_fn, device=device)
-        print(f" ({new_loss:<5.4g})", end='', flush=True)
         if new_loss < best_loss:
+            print(f"\033[92m ({new_loss:<5.4g})\033[0m", end='', flush=True)
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_epoch_inc:
+            print(f"\033[33m ({new_loss:<5.4g})\033[0m", end='', flush=True)
             num_inc = num_inc + 1
         else:
+            print(f"\033[31m ({new_loss:<5.4g})\033[0m", end='', flush=True)
             break
     return model
 
@@ -320,16 +322,15 @@ def full_train(datagen,
                    dset_id=dset_id,
                    device=device)
         new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
-        print(f" => {new_loss:<5.4g} ", end='')
         if new_loss < best_loss:
-            print("\033[92m:)\033[0m", flush=True)
+            print(f"\033[92m => {new_loss:<5.4g} :)\033[0m", flush=True)
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_dset_inc:
-            print(f"\033[33m:|\033[0m ({num_inc})", flush=True)
+            print(f"\033[33m => {new_loss:<5.4g} :| ({num_inc})\033[0m", flush=True)
             num_inc = num_inc + 1
         else:
-            print("\033[31m:(\033[0m ok, done!", flush=True)
+            print(f"\033[31m => {new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
             break
 
     gc.collect()
