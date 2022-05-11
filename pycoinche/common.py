@@ -253,16 +253,22 @@ def dset_train(train_data,
 
     best_loss = math.inf
     num_inc = 0
-    print(f"Dset {dset_id+1:<4}  ", end='', flush=True)
     for epoch in range(max_epochs):
-        epoch_train(train_data, model, loss_fn=loss_fn, optimizer=optimizer, device=device)
+        if epoch > 0:
+            print(f"\n      E{epoch+1:<3d} ", end='', flush=True)
+        else:
+            print(f"Dset {dset_id+1:<5d} ", end='', flush=True)
+        epoch_train(train_data,
+                    model,
+                    loss_fn=loss_fn,
+                    optimizer=optimizer,
+                    device=device)
         new_loss = test(test_data, model, loss_fn=loss_fn, device=device)
         print(f" ({new_loss:<5.4g})", end='', flush=True)
         if new_loss < best_loss:
             best_loss = new_loss
             num_inc = 0
-            print(f"\n      E{epoch+2:<3d} ", end='')
-        elif num_inc < max_inc:
+        elif num_inc < max_epoch_inc:
             num_inc = num_inc + 1
         else:
             break
@@ -319,7 +325,7 @@ def full_train(datagen,
             print("\033[92m:)\033[0m", flush=True)
             best_loss = new_loss
             num_inc = 0
-        elif num_inc < max_inc:
+        elif num_inc < max_dset_inc:
             print(f"\033[33m:|\033[0m ({num_inc})", flush=True)
             num_inc = num_inc + 1
         else:
