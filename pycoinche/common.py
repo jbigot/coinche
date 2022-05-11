@@ -325,16 +325,16 @@ def full_train(datagen,
         new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
         print(" => ")
         if new_loss < best_loss:
-            print(f"\033[92m{new_loss:<5.4g} :)\033[0m", flush=True)
+            print(f"\033[92m{new_loss:<5.4g} :)\033[0m\n", flush=True)
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_dset_inc:
             print(
-                f"\033[33m{new_loss:<5.4g} :| ({num_inc})\033[0m", flush=True)
+                f"\033[33m{new_loss:<5.4g} :| ({num_inc})\033[0m\n", flush=True)
             num_inc = num_inc + 1
         else:
             print(
-                f"\033[31m{new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
+                f"\033[31m{new_loss:<5.4g} :(\033[0m ok, done!\n", flush=True)
             break
 
     gc.collect()
