@@ -37,13 +37,12 @@ class DroppingNN(nn.Module):
         super(DroppingNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
-            nn.Dropout(p=.1),
             nn.Linear(9*32, l1s),
             nn.ReLU(),
-            nn.Dropout(p=.2),
+            nn.Dropout(p=.1),
             nn.Linear(l1s, l2s),
             nn.ReLU(),
-            nn.Dropout(p=.3),
+            nn.Dropout(p=.1),
             nn.Linear(l2s, 2),
             nn.Flatten(),
         )
@@ -305,6 +304,15 @@ def full_train(datagen,
     hypertest_data = DataLoader(datagen(test_size),
                                 test_mb_size,
                                 drop_last=True)
+    hypertest_data2 = DataLoader(datagen(test_size),
+                                 test_mb_size,
+                                 drop_last=True)
+    hypertest_data3 = DataLoader(datagen(test_size),
+                                 test_mb_size,
+                                 drop_last=True)
+    hypertest_data4 = DataLoader(datagen(test_size),
+                                 test_mb_size,
+                                 drop_last=True)
     best_loss = math.inf
     num_inc = 0
     for dset_id in range(max_dsets):
@@ -312,25 +320,36 @@ def full_train(datagen,
         test_data = DataLoader(datagen(test_size),
                                test_mb_size,
                                drop_last=True)
-        dset_train(train_data,
-                   test_data,
-                   model,
-                   loss_fn=loss_fn,
-                   optimizer=optimizer,
-                   max_epochs=max_epochs,
-                   max_epoch_inc=max_epoch_inc,
-                   dset_id=dset_id,
-                   device=device)
+        model = dset_train(train_data,
+                           test_data,
+                           model,
+                           loss_fn=loss_fn,
+                           optimizer=optimizer,
+                           max_epochs=max_epochs,
+                           max_epoch_inc=max_epoch_inc,
+                           dset_id=dset_id,
+                           device=device)
         new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
         if new_loss < best_loss:
             print(f"\033[92m => {new_loss:<5.4g} :)\033[0m", flush=True)
             best_loss = new_loss
+            new_loss = test(hypertest_data2, model,
+                            loss_fn=loss_fn, device=device)
+            print(f" {new_loss:<5.4g}", flush=True)
+            new_loss = test(hypertest_data3, model,
+                            loss_fn=loss_fn, device=device)
+            print(f" {new_loss:<5.4g}", flush=True)
+            new_loss = test(hypertest_data4, model,
+                            loss_fn=loss_fn, device=device)
+            print(f" {new_loss:<5.4g}", flush=True)
             num_inc = 0
         elif num_inc < max_dset_inc:
-            print(f"\033[33m => {new_loss:<5.4g} :| ({num_inc})\033[0m", flush=True)
+            print(
+                f"\033[33m => {new_loss:<5.4g} :| ({num_inc})\033[0m", flush=True)
             num_inc = num_inc + 1
         else:
-            print(f"\033[31m => {new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
+            print(
+                f"\033[31m => {new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
             break
 
     gc.collect()

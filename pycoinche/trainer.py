@@ -84,10 +84,10 @@ def main():
             eval_mean2 = train_and_print(producer, model2, hyper_epoch, 2)
             if eval_mean2 > eval_mean1:
                 model1 = model2
-                model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
+                model2 = DroppingNN(L1_SIZE, L2_SIZE)
                 print("\n ### model(1) <= model(2)\n", flush=True)
             elif hyper_epoch % 10 == 9:
-                model2 = DroppingNN(L1_SIZE, L2_SIZE).to(DEVICE)
+                model2 = DroppingNN(L1_SIZE, L2_SIZE)
                 print("\n ### RESET model(2)\n", flush=True)
 
 
