@@ -34,12 +34,11 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		auto const& exptsr = expectation.toTensor().to(torch::Device("cpu"));
 		auto const& ex_id = m_test_game.player().team() == m_id.team() ? 0 : 1;
 		auto const& diff = (exptsr.index({0, ex_id}) - exptsr.index({0, (ex_id + 1) % 2}));
-		auto const& val = diff.item().to<double>();
+		auto const& val = diff.item<double>();
 		if (val > best_val) {
 			best_val = val;
 			result = played;
 		}
 	}
-	RandomPlayer::play_turn(state, hands_size, playable);
 	return result;
 }

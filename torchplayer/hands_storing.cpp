@@ -28,8 +28,6 @@ void HandsStoring::on_round_played(std::array<CardList, 2>, std::array<int, 2> r
 		std::array<int, 2>)
 {
 	++m_round_id;
-	if (!m_round_expectations.size(0))
-		return;
 	for (auto const tt: views::iota(0, static_cast<int>(Team::ALL.size()))) {
 		m_round_expectations.index_put_({ti::Slice(), tt}, round_score[(m_id.team() + tt).id()]);
 	}

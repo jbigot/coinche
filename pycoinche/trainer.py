@@ -16,9 +16,9 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
 TRAIN_SIZE = 2*1024*1024
-TEST_SIZE = 1024
-EVAL_SIZE = 1024
-MB_SIZE = 1024
+TEST_SIZE = 4*1024
+EVAL_SIZE = 4*1024
+MB_SIZE = 4*1024
 # => data prod
 # keep WINDOW_SIZE = TRAIN_SIZE / (512 * threads * N), with N>3
 WINDOW_SIZE = 32
@@ -28,7 +28,7 @@ MAX_SUB_EPOCHS = 10
 MAX_INC = 0
 MAX_EPOCHS = 15
 # => hyper_params
-L1_SIZE = 128
+L1_SIZE = 256
 L2_SIZE = 2048
 
 
@@ -91,7 +91,7 @@ def main():
                           max_inc=MAX_INC,
                           test_size=TEST_SIZE,
                           loss_fn=LOSS_FN)
-            print(" ## post-epoch eval(1)...", end='', flush=True)
+            print(" ## post-epoch eval(1)", end='', flush=True)
             eval_mean, eval_std = eval_nn(EVAL_SIZE, model)
             torch.save(model.state_dict(), f"model1-{hyper_epoch:0>2d}.pth")
             print(f"\n ## post-epoch eval(1): {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
@@ -106,7 +106,7 @@ def main():
                            max_inc=MAX_INC,
                            test_size=TEST_SIZE,
                            loss_fn=LOSS_FN)
-            print(" ## post-epoch eval(2)...", end='', flush=True)
+            print(" ## post-epoch eval(2)", end='', flush=True)
             eval_mean2, eval_std2 = eval_nn(EVAL_SIZE, model2)
             torch.save(model2.state_dict(), f"model2-{hyper_epoch:0>2d}.pth")
             print(f"\n ## post-epoch eval(2): {eval_mean2*100:5.4g}% (±{eval_std2*100:4.3g})",
