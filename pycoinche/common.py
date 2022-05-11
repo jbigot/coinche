@@ -25,7 +25,7 @@ DEFAULT_MAX_EPOCHS = 10
 DEFAULT_MAX_EPOCH_INCREASE = 0
 DEFAULT_MAX_DSETS = 10
 DEFAULT_MAX_DSET_INCREASE = 0
-DEFAULT_LOSS_FN = nn.MSELoss()
+DEFAULT_LOSS = nn.MSELoss
 
 
 def default_optimizer(p): return torch.optim.SGD(p, lr=1e-3)
@@ -185,7 +185,7 @@ class Producer:
 @torch.no_grad()
 def test(dataloader, model, *, loss_fn=None, device=DEVICE):
     if loss_fn is None:
-        loss_fn = DEFAULT_LOSS_FN
+        loss_fn = DEFAULT_LOSS()
 
     model = model.to(device)
 
@@ -212,7 +212,7 @@ def eval_nn(eval_size, model, device=DEVICE):
 
 def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, device=DEVICE):
     if loss_fn is None:
-        loss_fn = DEFAULT_LOSS_FN
+        loss_fn = DEFAULT_LOSS()
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
@@ -248,7 +248,7 @@ def dset_train(train_data,
                device=DEVICE,
                ):
     if loss_fn is None:
-        loss_fn = DEFAULT_LOSS_FN
+        loss_fn = DEFAULT_LOSS()
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
@@ -294,7 +294,7 @@ def full_train(datagen,
                device=DEVICE,
                ):
     if loss_fn is None:
-        loss_fn = DEFAULT_LOSS_FN
+        loss_fn = DEFAULT_LOSS()
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
@@ -306,15 +306,6 @@ def full_train(datagen,
     hypertest_data = DataLoader(datagen(test_size),
                                 test_mb_size,
                                 drop_last=True)
-    hypertest_data2 = DataLoader(datagen(test_size),
-                                 test_mb_size,
-                                 drop_last=True)
-    hypertest_data3 = DataLoader(datagen(test_size),
-                                 test_mb_size,
-                                 drop_last=True)
-    hypertest_data4 = DataLoader(datagen(test_size),
-                                 test_mb_size,
-                                 drop_last=True)
     best_loss = math.inf
     num_inc = 0
     for dset_id in range(max_dsets):
@@ -332,26 +323,18 @@ def full_train(datagen,
                            dset_id=dset_id,
                            device=device)
         new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
+        print(" => ")
         if new_loss < best_loss:
-            print(f"\033[92m => {new_loss:<5.4g} :)\033[0m", flush=True)
+            print(f"\033[92m{new_loss:<5.4g} :)\033[0m", flush=True)
             best_loss = new_loss
-            new_loss = test(hypertest_data2, model,
-                            loss_fn=loss_fn, device=device)
-            print(f" {new_loss:<5.4g}", flush=True)
-            new_loss = test(hypertest_data3, model,
-                            loss_fn=loss_fn, device=device)
-            print(f" {new_loss:<5.4g}", flush=True)
-            new_loss = test(hypertest_data4, model,
-                            loss_fn=loss_fn, device=device)
-            print(f" {new_loss:<5.4g}", flush=True)
             num_inc = 0
         elif num_inc < max_dset_inc:
             print(
-                f"\033[33m => {new_loss:<5.4g} :| ({num_inc})\033[0m", flush=True)
+                f"\033[33m{new_loss:<5.4g} :| ({num_inc})\033[0m", flush=True)
             num_inc = num_inc + 1
         else:
             print(
-                f"\033[31m => {new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
+                f"\033[31m{new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
             break
 
     gc.collect()

@@ -15,9 +15,9 @@ from torch.utils.data import DataLoader
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
-TRAIN_SIZE = 2*1024*1024
-TEST_SIZE = 4*1024
-EVAL_SIZE = 8*1024
+TRAIN_SIZE = 8*1024*1024
+TEST_SIZE = 32*1024
+EVAL_SIZE = 38*1024
 MB_SIZE = 4*1024
 # => data prod
 # keep WINDOW_SIZE = TRAIN_SIZE / (512 * threads * N), with N>3
@@ -34,6 +34,7 @@ L2_SIZE = 2048
 
 
 def train_and_print(producer, model, hyper_epoch, id):
+    print(f" ### Training(#{id})", flush=True)
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
@@ -80,11 +81,16 @@ def main():
                 gengames_nn(s, e, torch.jit.script(model1)._c, DEVICE)
         ) as producer:
             print("...\n\n", flush=True)
-            model1, eval_mean1 = train_and_print(
-                producer, model1, hyper_epoch, 1)
-            model2, eval_mean2 = train_and_print(
-                producer, model2, hyper_epoch, 2)
-            if eval_mean2 > eval_mean1:
+            model1, eval1 = train_and_print(producer,
+                                            model1,
+                                            hyper_epoch,
+                                            1)
+            print()
+            model2, eval2 = train_and_print(producer,
+                                            model2,
+                                            hyper_epoch,
+                                            2)
+            if eval2 > eval1:
                 model1 = model2
                 model2 = DroppingNN(L1_SIZE, L2_SIZE)
                 print("\n ### model(1) <= model(2)\n", flush=True)
