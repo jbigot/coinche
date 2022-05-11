@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 
-import atexit
 import gc
 import math
 import torch
@@ -18,11 +17,18 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 
 # parameters
+DEFAULT_TRAIN_SIZE = 1024*1024
 DEFAULT_MB_SIZE = 1024
 DEFAULT_TEST_SIZE = 65536
-DEFAULT_MAX_EPOCHS = 100
-DEFAULT_MAX_SUB_EPOCHS = 10
-DEFAULT_MAX_INC = 25
+DEFAULT_TST_MB_SIZE = 1024
+DEFAULT_MAX_EPOCHS = 10
+DEFAULT_MAX_EPOCH_INCREASE = 0
+DEFAULT_MAX_DSETS = 10
+DEFAULT_MAX_DSET_INCREASE = 0
+DEFAULT_LOSS_FN = nn.MSELoss()
+
+
+def default_optimizer(p): return torch.optim.SGD(p, lr=1e-3)
 
 
 class DroppingNN(nn.Module):
@@ -128,7 +134,6 @@ class Producer:
 
         self._producer = ProducerThread(self._queue, prod_rounds, gen_func)
         self._producer.start()
-        # atexit.register(self.stop)
 
     def _get(self):
         while True:
@@ -157,8 +162,8 @@ class Producer:
             self._expectations = self._expectations[consumable:]
             consumed += consumable
         self._producer.health_check()
-        states = torch.cat(states).to(DEVICE)
-        expectations = torch.cat(expectations).to(DEVICE)
+        states = torch.cat(states)
+        expectations = torch.cat(expectations)
         return TensorDataset(states, expectations)
 
     def stop(self, wait=True):
@@ -178,11 +183,44 @@ class Producer:
         self.stop()
 
 
-def train(dataloader, model, loss_fn, optimizer):
+@torch.no_grad()
+def test(dataloader, model, *, loss_fn=None, device=DEVICE):
+    if loss_fn is None:
+        loss_fn = DEFAULT_LOSS_FN
+
+    num_batches = len(dataloader)
+    model = model.to(device)
+    model.eval()
+    test_loss = 0
+    for X, y in dataloader:
+        X, y = X.to(device), y.to(device)
+        pred = model(X)
+        test_loss += loss_fn(pred, y).item()
+    return test_loss / num_batches
+
+
+def eval_nn(eval_size, model, device=DEVICE):
+    model = model.to(device)
+    eval = torch.empty((10))
+    for evid in range(10):
+        eval[evid] = _cxx.eval_nn(
+            eval_size, torch.jit.script(model)._c, device)
+        print(".", end='', flush=True)
+    return torch.mean(eval), torch.std(eval)
+
+
+def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, device=DEVICE):
+    if loss_fn is None:
+        loss_fn = DEFAULT_LOSS_FN
+    if optimizer is None:
+        optimizer = default_optimizer(model.parameters())
+
+    model = model.to(device)
     model.train()
     print_period = max((99+len(dataloader)) // 100, 1)
+
     for batch_id, (X, y) in enumerate(dataloader):
-        X, y = X.to(DEVICE), y.to(DEVICE)
+        X, y = X.to(device), y.to(device)
 
         pred = model(X)
         loss = loss_fn(pred, y)
@@ -194,80 +232,102 @@ def train(dataloader, model, loss_fn, optimizer):
         if batch_id % print_period == print_period-1:
             print(".", end='', flush=True)
 
-
-@torch.no_grad()
-def test(loss_fn, model, dataloader):
-    num_batches = len(dataloader)
-    model.eval()
-    test_loss = 0
-    for X, y in dataloader:
-        X, y = X.to(DEVICE), y.to(DEVICE)
-        pred = model(X)
-        test_loss += loss_fn(pred, y).item()
-    return test_loss / num_batches
+    return model
 
 
-def eval_nn(eval_size, model):
-    eval = torch.empty((10))
-    for evid in range(10):
-        eval[evid] = _cxx.eval_nn(
-            eval_size, torch.jit.script(model)._c, DEVICE)
-        print(".", end='', flush=True)
-    return torch.mean(eval), torch.std(eval)
+def dset_train(train_data,
+               test_data,
+               model,
+               *,
+               dset_id=0,
+               loss_fn=None,
+               optimizer=None,
+               max_epochs=DEFAULT_MAX_EPOCHS,
+               max_epoch_inc=DEFAULT_MAX_EPOCH_INCREASE,
+               device=DEVICE,
+               ):
+    if loss_fn is None:
+        loss_fn = DEFAULT_LOSS_FN
+    if optimizer is None:
+        optimizer = default_optimizer(model.parameters())
 
-
-def optim(datagen,
-          model,
-          train_size,
-          *,
-          mb_size=DEFAULT_MB_SIZE,
-          max_epoch=DEFAULT_MAX_EPOCHS,
-          max_inc=DEFAULT_MAX_INC,
-          test_size=DEFAULT_TEST_SIZE,
-          max_sub_epoch=DEFAULT_MAX_SUB_EPOCHS,
-          loss_fn=None):
-    model = model.to(DEVICE)
-
-    test_mb_size = mb_size
-    while test_size < 2*test_mb_size:
-        test_mb_size //= 2
-
-    # optimizer
-    loss_fn = nn.MSELoss() if loss_fn is None else loss_fn
-    optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
-
-    # Optimization loop
-    testld = DataLoader(datagen(test_size), test_mb_size, drop_last=True)
     best_loss = math.inf
     num_inc = 0
-    for t in range(max_epoch):
-        print(f"Epoch {t+1:<4} ", end='', flush=True)
-        loss = math.inf
-        se_data = DataLoader(datagen(train_size), mb_size, drop_last=True)
-        se_test = DataLoader(datagen(test_size), test_mb_size, drop_last=True)
-        for sub_epoch in range(max_sub_epoch):
-            train(se_data, model, loss_fn, optimizer)
-            new_loss = test(loss_fn, model, se_test)
-            print(f" ({new_loss:<5.4g})", end='', flush=True)
-            if new_loss < loss and sub_epoch < max_sub_epoch-1:
-                loss = new_loss
-                print(f"\n           ", end='')
-            else:
-                break
-        loss = test(loss_fn, model, testld)
-        print(f"  => loss: {loss:<5.4g} ", end='')
-        if loss < best_loss:
-            print(":)", flush=True)
-            best_loss = loss
+    print(f"Dset {dset_id+1:<4}  ", end='', flush=True)
+    for epoch in range(max_epochs):
+        epoch_train(train_data, model, loss_fn=loss_fn, optimizer=optimizer, device=device)
+        new_loss = test(test_data, model, loss_fn=loss_fn, device=device)
+        print(f" ({new_loss:<5.4g})", end='', flush=True)
+        if new_loss < best_loss:
+            best_loss = new_loss
             num_inc = 0
-        else:
+            print(f"\n      E{epoch+2:<3d} ", end='')
+        elif num_inc < max_inc:
             num_inc = num_inc + 1
-            if num_inc > max_inc:
-                print(":| ok, done!", flush=True)
-                break
-            print(f":| ({num_inc})", flush=True)
+        else:
+            break
+    return model
+
+
+def full_train(datagen,
+               model,
+               *,
+               loss_fn=None,
+               optimizer=None,
+               train_size=DEFAULT_TRAIN_SIZE,
+               mb_size=DEFAULT_MB_SIZE,
+               test_size=DEFAULT_TEST_SIZE,
+               test_mb_size=None,
+               max_dsets=DEFAULT_MAX_DSETS,
+               max_dset_inc=DEFAULT_MAX_DSET_INCREASE,
+               max_epochs=DEFAULT_MAX_EPOCHS,
+               max_epoch_inc=DEFAULT_MAX_EPOCH_INCREASE,
+               device=DEVICE,
+               ):
+    if loss_fn is None:
+        loss_fn = DEFAULT_LOSS_FN
+    if optimizer is None:
+        optimizer = default_optimizer(model.parameters())
+
+    if test_mb_size is None:
+        test_mb_size = mb_size
+    while test_mb_size > test_size:
+        test_mb_size //= 2
+
+    hypertest_data = DataLoader(datagen(test_size),
+                                test_mb_size,
+                                drop_last=True)
+    best_loss = math.inf
+    num_inc = 0
+    for dset_id in range(max_dsets):
+        train_data = DataLoader(datagen(train_size), mb_size, drop_last=True)
+        test_data = DataLoader(datagen(test_size),
+                               test_mb_size,
+                               drop_last=True)
+        dset_train(train_data,
+                   test_data,
+                   model,
+                   loss_fn=loss_fn,
+                   optimizer=optimizer,
+                   max_epochs=max_epochs,
+                   max_epoch_inc=max_epoch_inc,
+                   dset_id=dset_id,
+                   device=device)
+        new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
+        print(f" => {new_loss:<5.4g} ", end='')
+        if new_loss < best_loss:
+            print("\033[92m:)\033[0m", flush=True)
+            best_loss = new_loss
+            num_inc = 0
+        elif num_inc < max_inc:
+            print(f"\033[33m:|\033[0m ({num_inc})", flush=True)
+            num_inc = num_inc + 1
+        else:
+            print("\033[31m:(\033[0m ok, done!", flush=True)
+            break
+
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
-    print("   ---", flush=True)
+
     return model

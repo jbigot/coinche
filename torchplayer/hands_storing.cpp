@@ -32,3 +32,4 @@ void HandsStoring::on_round_played(std::array<CardList, 2>, std::array<int, 2> r
 		m_round_expectations.index_put_({ti::Slice(), tt}, round_score[(m_id.team() + tt).id()]);
 	}
 }
+
