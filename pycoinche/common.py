@@ -187,6 +187,8 @@ def test(dataloader, model, *, loss_fn=None, device=DEVICE):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS_FN
 
+    model = model.to(device)
+
     num_batches = len(dataloader)
     model = model.to(device)
     model.eval()
@@ -257,11 +259,11 @@ def dset_train(train_data,
             print(f"\n      E{epoch+1:<3d} ", end='', flush=True)
         else:
             print(f"Dset {dset_id+1:<5d} ", end='', flush=True)
-        epoch_train(train_data,
-                    model,
-                    loss_fn=loss_fn,
-                    optimizer=optimizer,
-                    device=device)
+        model = epoch_train(train_data,
+                            model,
+                            loss_fn=loss_fn,
+                            optimizer=optimizer,
+                            device=device)
         new_loss = test(test_data, model, loss_fn=loss_fn, device=device)
         if new_loss < best_loss:
             print(f"\033[92m ({new_loss:<5.4g})\033[0m", end='', flush=True)

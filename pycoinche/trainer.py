@@ -50,7 +50,7 @@ def train_and_print(producer, model, hyper_epoch, id):
     torch.save(model.state_dict(), f"model{id}-{hyper_epoch:0>2d}.pth")
     print(f"\n ### Eval(#{id}): {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
           flush=True)
-    return eval_mean
+    return model, eval_mean
 
 
 def main():
@@ -80,8 +80,10 @@ def main():
                 gengames_nn(s, e, torch.jit.script(model1)._c, DEVICE)
         ) as producer:
             print("...\n\n", flush=True)
-            eval_mean1 = train_and_print(producer, model1, hyper_epoch, 1)
-            eval_mean2 = train_and_print(producer, model2, hyper_epoch, 2)
+            model1, eval_mean1 = train_and_print(
+                producer, model1, hyper_epoch, 1)
+            model2, eval_mean2 = train_and_print(
+                producer, model2, hyper_epoch, 2)
             if eval_mean2 > eval_mean1:
                 model1 = model2
                 model2 = DroppingNN(L1_SIZE, L2_SIZE)
