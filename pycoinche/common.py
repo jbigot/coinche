@@ -213,6 +213,7 @@ def eval_nn(eval_size, model, device=DEVICE):
 def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, device=DEVICE):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
+    model = model.to(device)
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
@@ -249,16 +250,15 @@ def dset_train(train_data,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
+    model = model.to(device)
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
     best_loss = math.inf
     num_inc = 0
+    print(f"Dset {dset_id+1:<5d}")
     for epoch in range(max_epochs):
-        if epoch > 0:
-            print(f"\n      E{epoch+1:<3d} ", end='', flush=True)
-        else:
-            print(f"Dset {dset_id+1:<5d} ", end='', flush=True)
+        print(f"\n      E{epoch+1:<3d} ", end='', flush=True)
         model = epoch_train(train_data,
                             model,
                             loss_fn=loss_fn,
@@ -295,6 +295,7 @@ def full_train(datagen,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
+    model = model.to(device)
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
@@ -325,16 +326,16 @@ def full_train(datagen,
         new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
         print(" => ", end='')
         if new_loss < best_loss:
-            print(f"\033[92m{new_loss:<5.4g} :)\033[0m\n", flush=True)
+            print(f"\033[92m{new_loss:<5.4g} :)\033[0m", flush=True)
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_dset_inc:
             print(
-                f"\033[33m{new_loss:<5.4g} :|\033[0m ({num_inc})\n", flush=True)
+                f"\033[33m{new_loss:<5.4g} :|\033[0m ({num_inc})", flush=True)
             num_inc = num_inc + 1
         else:
             print(
-                f"\033[31m{new_loss:<5.4g} :(\033[0m ok, done!\n", flush=True)
+                f"\033[31m{new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
             break
 
     gc.collect()
