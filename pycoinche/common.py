@@ -323,7 +323,7 @@ def full_train(datagen,
                            dset_id=dset_id,
                            device=device)
         new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
-        print(" => ")
+        print(" => ", end='')
         if new_loss < best_loss:
             print(f"\033[92m{new_loss:<5.4g} :)\033[0m\n", flush=True)
             best_loss = new_loss
