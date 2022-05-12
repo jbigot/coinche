@@ -214,8 +214,11 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):
         loss.backward()
         optimizer.step()
 
-        to_print = ((100*batch_id+len(dataloader)-1)//len(dataloader)
-                    - (100*batch_id+len(dataloader))//len(dataloader))
+        to_print = (
+            (100*(batch_id+1))//len(dataloader)
+            -
+            (100*(batch_id))//len(dataloader)
+        )
         print("."*to_print, end='', flush=True)
 
     return model
