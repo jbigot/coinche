@@ -34,7 +34,7 @@ L2_SIZE = 2048
 
 
 def train_and_print(producer, model, hyper_epoch, id):
-    print(f" ### Training(#{id})", flush=True)
+    print(f" ### Training(#{id})\n", flush=True)
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
@@ -75,7 +75,7 @@ def main():
         print(f"\n\n # Hyper epoch {hyper_epoch+1}", end='', flush=True)
         with Producer(
             window=WINDOW_SIZE+4,
-            prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*16),
+            prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*16),
             gen_func=lambda s, e:
                 gengames_nn(s, e, torch.jit.script(model)._c, DEVICE)
         ) as producer:

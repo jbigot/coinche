@@ -230,7 +230,6 @@ def dset_train(train_data,
                test_data,
                model,
                *,
-               dset_id=0,
                loss_fn=None,
                optimizer=None,
                max_epochs=DEFAULT_MAX_EPOCHS,
@@ -243,7 +242,6 @@ def dset_train(train_data,
 
     best_loss = math.inf
     num_inc = 0
-    print(f"Dset {dset_id+1} ", end='', flush=True)
     for epoch in range(max_epochs):
         print(f"\n E{epoch+1:<3d} ", end='', flush=True)
         model = epoch_train(train_data,
@@ -297,6 +295,7 @@ def full_train(datagen,
     best_loss = math.inf
     num_inc = 0
     for dset_id in range(max_dsets):
+        print(f"Dset {dset_id+1} ", end='', flush=True)
         train_data = DataLoader(
             datagen(train_size, device=device), mb_size, drop_last=True)
         test_data = DataLoader(datagen(test_size, device=device),
@@ -309,7 +308,6 @@ def full_train(datagen,
                            optimizer=optimizer,
                            max_epochs=max_epochs,
                            max_epoch_inc=max_epoch_inc,
-                           dset_id=dset_id,
                            )
 
         del train_data
@@ -317,8 +315,10 @@ def full_train(datagen,
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
+
         if save is not None:
             torch.save(model.state_dict(), f"{save}-{dset_id:0>3d}.pth")
+
         new_loss = test(hypertest_data, model, loss_fn=loss_fn)
         print(" => ", end='')
         if new_loss < best_loss:
