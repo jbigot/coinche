@@ -311,7 +311,7 @@ def full_train(datagen,
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-        new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
+        new_loss = test(hypertest_data, model, loss_fn=loss_fn)
         print(" => ", end='')
         if new_loss < best_loss:
             print(f"\033[92m{new_loss:<5.4g} :)\033[0m", flush=True)
