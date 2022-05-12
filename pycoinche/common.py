@@ -87,9 +87,6 @@ class ProducerThread(Thread):
                     except Full:
                         pass
         except BaseException as e:
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
             self._exception = e
             raise e
 
@@ -307,14 +304,13 @@ def full_train(datagen,
                            max_epochs=max_epochs,
                            max_epoch_inc=max_epoch_inc,
                            dset_id=dset_id,
-                           device=device)
+                           )
 
         del train_data
         del test_data
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-
         new_loss = test(hypertest_data, model, loss_fn=loss_fn, device=device)
         print(" => ", end='')
         if new_loss < best_loss:
