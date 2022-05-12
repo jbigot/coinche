@@ -205,7 +205,6 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):
         optimizer = default_optimizer(model.parameters())
 
     model.train()
-    print_period = max((99+len(dataloader)) // 100, 1)
 
     for batch_id, (X, y) in enumerate(dataloader):
         pred = model(X)
@@ -215,8 +214,9 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):
         loss.backward()
         optimizer.step()
 
-        if batch_id % print_period == print_period-1:
-            print(".", end='', flush=True)
+        to_print = ((100*batch_id+len(dataloader)-1)//len(dataloader)
+                    - (100*batch_id+len(dataloader))//len(dataloader))
+        print("."*to_print, end='', flush=True)
 
     return model
 
