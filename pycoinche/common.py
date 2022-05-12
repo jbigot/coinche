@@ -131,21 +131,25 @@ class Producer:
 
     def _get(self):
         cursor = 0
+        print(f'_', end='', flush=True)
         while True:
             self._producer.health_check()
             try:
-                return self._queue.get(timeout=1)
+                result = self._queue.get(timeout=1)
+                print(f'\033[1D ', end='', flush=True)
+                return result
             except Empty:
-                print(f'{self.CURSOR[cursor]}\033[1D', end='', flush=True)
+                print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
+                ++cursor
 
     def __call__(self, size, device=DEVICE):
         consumed = 0
         states = []
         expectations = []
         while consumed < size:
+            print(f'{consumed}/{size} ', end='', flush=True)
             if self._states.shape[0] == 0:
                 self._states, self._expectations = self._get()
-                print(f' {consumed}/{size} ', end='', flush=True)
             consumable = min(self._states.shape[0], size-consumed)
             states.append(self._states[:consumable])
             self._states = self._states[consumable:]

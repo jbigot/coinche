@@ -68,19 +68,18 @@ def main():
     print(f"MAX_DSET_INC = {MAX_DSET_INC}")
     print(f"L1_SIZE = {L1_SIZE}")
     print(f"L2_SIZE = {L2_SIZE}")
-    print(flush=True)
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
     new_model = DroppingNN(L1_SIZE, L2_SIZE)
     for hyper_epoch in range(100):
-        print(f"\n # Hyper epoch {hyper_epoch+1}", end='', flush=True)
+        print(f"\n\n # Hyper epoch {hyper_epoch+1}", end='', flush=True)
         with Producer(
             window=WINDOW_SIZE+4,
             prod_rounds=2+TRAIN_SIZE//(WINDOW_SIZE*16),
             gen_func=lambda s, e:
                 gengames_nn(s, e, torch.jit.script(model)._c, DEVICE)
         ) as producer:
-            print("...\n\n", flush=True)
+            print("...\n", flush=True)
             model, eval = train_and_print(producer,
                                           model,
                                           hyper_epoch,
