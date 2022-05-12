@@ -238,7 +238,7 @@ def dset_train(train_data,
 
     best_loss = math.inf
     num_inc = 0
-    print(f"Dset {dset_id+1:<5d}")
+    print(f"Dset {dset_id+1}")
     for epoch in range(max_epochs):
         print(f"      E{epoch+1:<3d} ", end='', flush=True)
         model = epoch_train(train_data,
