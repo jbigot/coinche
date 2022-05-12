@@ -140,7 +140,7 @@ class Producer:
                 return result
             except Empty:
                 print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
-                ++cursor
+                cursor = cursor+1
 
     def __call__(self, size, device=DEVICE):
         consumed = 0
