@@ -111,6 +111,8 @@ class Producer:
     DEFAULT_WINDOW_SIZE = 2
     DEFAULT_PROD_ROUNDS = 65536
 
+    CURSOR = ['-', '\\', '|', '/']
+
     def __init__(self, window=None, prod_rounds=None, gen_func=None):
         if prod_rounds is None:
             prod_rounds = self.DEFAULT_PROD_ROUNDS
@@ -128,29 +130,28 @@ class Producer:
         self._producer.start()
 
     def _get(self):
+        cursor = 0
         while True:
             self._producer.health_check()
             try:
                 return self._queue.get(timeout=1)
             except Empty:
-                pass
+                print(f'{self.CURSOR[cursor]}\033[1D', end='', flush=True)
 
     def __call__(self, size, device=DEVICE):
-        self._producer.health_check()
         consumed = 0
         states = []
         expectations = []
         while consumed < size:
             if self._states.shape[0] == 0:
-                self._producer.health_check()
                 self._states, self._expectations = self._get()
+                print(f' {consumed}/{size} ', end='', flush=True)
             consumable = min(self._states.shape[0], size-consumed)
             states.append(self._states[:consumable])
             self._states = self._states[consumable:]
             expectations.append(self._expectations[:consumable])
             self._expectations = self._expectations[consumable:]
             consumed += consumable
-        self._producer.health_check()
         states = torch.cat(states).to(device)
         expectations = torch.cat(expectations).to(device)
         return TensorDataset(states, expectations)
@@ -238,9 +239,9 @@ def dset_train(train_data,
 
     best_loss = math.inf
     num_inc = 0
-    print(f"Dset {dset_id+1}")
+    print(f"Dset {dset_id+1} ", end='', flush=True)
     for epoch in range(max_epochs):
-        print(f"      E{epoch+1:<3d} ", end='', flush=True)
+        print(f"\n E{epoch+1:<3d} ", end='', flush=True)
         model = epoch_train(train_data,
                             model,
                             loss_fn=loss_fn,
@@ -273,6 +274,7 @@ def full_train(datagen,
                max_epochs=DEFAULT_MAX_EPOCHS,
                max_epoch_inc=DEFAULT_MAX_EPOCH_INCREASE,
                device=DEVICE,
+               save=None,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
@@ -311,6 +313,8 @@ def full_train(datagen,
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
+        if save is not None:
+            torch.save(model.state_dict(), f"{save}-{dset_id:0>3d}.pth")
         new_loss = test(hypertest_data, model, loss_fn=loss_fn)
         print(" => ", end='')
         if new_loss < best_loss:

@@ -45,6 +45,7 @@ def train_and_print(producer, model, hyper_epoch, id):
                        max_dset_inc=MAX_DSET_INC,
                        max_epochs=MAX_EPOCHS,
                        max_epoch_inc=MAX_EPOCH_INC,
+                       save=f"model-{hyper_epoch:0>2d}",
                        )
     print(f" ### Eval(#{id})", end='', flush=True)
     eval_mean, eval_std = eval_nn(EVAL_SIZE, model, DEVICE)
