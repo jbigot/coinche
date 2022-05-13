@@ -68,7 +68,7 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
 
     prod_rounds = max((2**(TEST_SIZE-1).bit_length())//32,
-                      (2**(cpu_count()*32-1).bit_length()))
+                      (2**(cpu_count()*16-1).bit_length()))
     window = 2+(TRAIN_SIZE + prod_rounds-1) // prod_rounds
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
