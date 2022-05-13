@@ -196,7 +196,7 @@ class Producer:
             expectations.append(self._expectations[:consumable])
             self._expectations = self._expectations[consumable:]
             consumed += consumable
-            print(f'({ufmt(consumed,False)}h/{ufmt(size,False)}h) ', end='', flush=True)
+            print(f'({ufmt(consumed)}h/{ufmt(size)}h) ', end='', flush=True)
         states = torch.cat(states).to(device)
         expectations = torch.cat(expectations).to(device)
         return TensorDataset(states, expectations)
@@ -324,6 +324,7 @@ def full_train(datagen,
     hypertest_data = DataLoader(datagen(test_size, device=device),
                                 test_mb_size,
                                 drop_last=True)
+    print()
     best_loss = math.inf
     num_inc = 0
     for dset_id in range(max_dsets):

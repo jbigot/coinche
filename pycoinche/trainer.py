@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
-TRAIN_SIZE = 256*1024
+TRAIN_SIZE = 4*1024*1024
 TEST_SIZE = 128*1024
 EVAL_SIZE = 16*1024
 MB_SIZE = 512
@@ -34,7 +34,7 @@ L2_SIZE = 2048
 
 
 def do_train(producer, model, id):
-    print(f" ## Training(#{id})\n", flush=True)
+    print(f" ## Training(#{id})", flush=True)
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
