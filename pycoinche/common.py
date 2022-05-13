@@ -193,7 +193,7 @@ class Producer:
                 print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
                 cursor = (cursor+1) % len(self.CURSOR)
 
-    def __call__(self, size, batch_size=size, device=DEVICE):
+    def __call__(self, size, batch_size, device=DEVICE):
         consumed = 0
         states, expect = [], []
         while consumed < size:
