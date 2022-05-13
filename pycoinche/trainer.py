@@ -11,13 +11,13 @@ from torch import nn
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
-TRAIN_SIZE = 4*1024*1024
+TRAIN_SIZE = 8*1024*1024
 TEST_SIZE = 128*1024
 EVAL_SIZE = 16*1024
 MB_SIZE = 256
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_EPOCHS = 5
+MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
 MAX_DSETS = 50
 MAX_DSET_INC = 6
@@ -68,7 +68,7 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
 
     prod_rounds = max((2**(TEST_SIZE-1).bit_length())//32,
-                      (2**(cpu_count()*16-1).bit_length()))
+                      (2**(cpu_count()*32-1).bit_length()))
     window = 2+(TRAIN_SIZE + prod_rounds-1) // prod_rounds
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
