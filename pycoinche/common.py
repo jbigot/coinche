@@ -101,7 +101,7 @@ def suite_shuffle(input, expect):
     for shuf in SHUFS:
         res_in.append(input[:, :, (0,)+shuf, :].view(-1, 9, 32))
     expect = expect[None, ...].expand(6, -1, -1).reshape(-1, 2)
-    return torch.cat(res_in), expect
+    return torch.cat(res_in).to(DEVICE, non_blocking=True), expect.to(DEVICE, non_blocking=True)
 
 
 class ProducerThread(Thread):
