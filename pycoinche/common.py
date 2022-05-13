@@ -211,7 +211,7 @@ class Producer:
                 print(f'({ufmt(consumed)}h/{ufmt(size)}h) ',
                       end='',
                       flush=True)
-        return zip(states, expect)
+        return list(zip(states, expect))
 
     def stop(self, wait=True):
         if self._producer is not None:
