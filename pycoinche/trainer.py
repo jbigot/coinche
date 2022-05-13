@@ -70,7 +70,7 @@ def main():
 
     prod_rounds = cpu_count()*16
     prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1)//(prod_rounds*6*32))*prod_rounds
-    window = (TRAIN_SIZE + prod_rounds*32-1) // (prod_rounds*32)
+    window = (TRAIN_SIZE + prod_rounds*32*6-1) // (prod_rounds*32*6)
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
