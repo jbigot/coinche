@@ -61,10 +61,9 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 #pragma omp parallel
 	{
 #ifdef USE_CUDA
-		CUDAStream stream;
+		OptionalCUDAStreamGuard guard;
 #pragma omp critical
-		stream = getStreamFromPool();
-		CUDAStreamGuard guard(stream);
+		stream = OptionalCUDAStreamGuard(getStreamFromPool());
 #endif
 		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
