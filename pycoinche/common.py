@@ -338,23 +338,23 @@ def full_train(datagen,
     while test_mb_size > test_size:
         test_mb_size //= 2
 
-    hypertest_data = list(DataLoader(datagen(test_size, device=device),
-                                     test_mb_size,
-                                     drop_last=True,
-                                     ))
+    hypertest_data = DataLoader(datagen(test_size, device=device),
+                                test_mb_size,
+                                drop_last=True,
+                                )
     print()
     best_loss = math.inf
     num_inc = 0
     for dset_id in range(max_dsets):
         print(f"Dset {dset_id+1} ", end='', flush=True)
-        train_data = list(DataLoader(datagen(train_size, device=device),
-                                     mb_size,
-                                     drop_last=True,
-                                     ))
-        test_data = list(DataLoader(datagen(test_size, device=device),
-                                    test_mb_size,
-                                    drop_last=True,
-                                    ))
+        train_data = DataLoader(datagen(train_size, device=device),
+                                mb_size,
+                                drop_last=True,
+                                )
+        test_data = DataLoader(datagen(test_size, device=device),
+                               test_mb_size,
+                               drop_last=True,
+                               )
         model = dset_train(train_data,
                            test_data,
                            model,
