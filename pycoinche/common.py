@@ -93,21 +93,15 @@ class DroppingNN(nn.Module):
 
 
 def suite_shuffle(input, expect):
-    print("input.shape: ", input.shape)
-    print("expect.shape: ", expect.shape)
     assert input.size(0) == expect.size(0), "Size mismatch between tensors"
     input = input.view(-1, 9, 4, 8)
-    expect = expect.view(-1, 4, 8)
-    print("input.shape: ", input.shape)
-    print("expect.shape: ", expect.shape)
     assert input.size(0) == expect.size(0), "Size mismatch between tensors"
     res_in = []
-    res_exp = []
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
     for shuf in SHUFS:
         res_in.append(input[:, :, (0,)+shuf, :].view(-1, 9, 32))
-        res_exp.append(expect[:, (0,)+shuf, :].view(-1, 32))
-    return torch.cat(res_in), torch.cat(res_exp)
+    expect = expect[None, ...].expand(6, -1, -1).view(-1, 2)
+    return torch.cat(res_in), expect
 
 
 class ProducerThread(Thread):
