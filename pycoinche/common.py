@@ -197,8 +197,9 @@ class Producer:
             self._expectations = self._expectations[consumable:]
             consumed += consumable
             print(f'({ufmt(consumed)}h/{ufmt(size)}h) ', end='', flush=True)
-        states = torch.cat(states).to(device)
-        expectations = torch.cat(expectations).to(device)
+        states = torch.cat(states).detach().to(device, non_blocking=True)
+        expectations = torch.cat(expectations).detach().to(
+            device, non_blocking=True)
         return TensorDataset(states, expectations)
 
     def stop(self, wait=True):
@@ -240,9 +241,9 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):
 
     model.train()
 
-    for batch_id, (X, y) in enumerate(dataloader):
-        pred = model(X)
-        loss = loss_fn(pred, y)
+    for batch_id, (input, expect) in enumerate(dataloader):
+        pred = model(input)
+        loss = loss_fn(pred, expect)
 
         optimizer.zero_grad()
         loss.backward()
