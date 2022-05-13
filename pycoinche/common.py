@@ -101,8 +101,12 @@ def suite_shuffle(input, expect):
     res_exp = []
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
     for shuf in SHUFS:
+        print("input.shape: ", input.shape)
+        print("expect.shape: ", expect.shape)
         new_in = input[:, :, (0,)+shuf, :]
+        print("new_in.shape: ", new_in.shape)
         new_exp = expect[:, (0,)+shuf, :]
+        print("new_exp.shape: ", new_exp.shape)
         assert new_in.size(0) == new_exp.size(
             0), "Size mismatch between tensors"
         new_in = new_in.view(-1, 9, 32)
