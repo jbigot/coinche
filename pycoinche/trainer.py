@@ -28,15 +28,15 @@ L1_SIZE = 256
 L2_SIZE = 2048
 
 
-def do_train(producer, model, id):
+def do_train(producer, model, id, factor=1,):
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
                        train_size=TRAIN_SIZE,
                        test_size=TEST_SIZE,
                        mb_size=MB_SIZE,
-                       max_dsets=MAX_DSETS,
-                       max_dset_inc=MAX_DSET_INC,
+                       max_dsets=MAX_DSETS*factor,
+                       max_dset_inc=MAX_DSET_INC*factor,
                        max_epochs=MAX_EPOCHS,
                        max_epoch_inc=MAX_EPOCH_INC,
                        save=f"model{id}",
@@ -100,7 +100,10 @@ def main():
                 new_model = DroppingNN(L1_SIZE, L2_SIZE)
                 new_model.to(DEVICE)
                 print(f" ## Training (bis)", flush=True)
-                new_model = do_train(producer, new_model, f"bis-{hepoch:0>2d}")
+                new_model = do_train(producer,
+                                     new_model,
+                                     f"bis-{hepoch:0>2d}",
+                                     2)
 
     torch.save(model.state_dict(), f"model-{NB_HYPER_EPOCHS:0>3d}.pth")
 
