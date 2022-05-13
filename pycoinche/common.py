@@ -245,7 +245,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):
         pred = model(input)
         loss = loss_fn(pred, expect)
 
-        optimizer.zero_grad()
+        optimizer.zero_grad(set_to_none=True)
         loss.backward()
         optimizer.step()
 
@@ -322,10 +322,13 @@ def full_train(datagen,
     while test_mb_size > test_size:
         test_mb_size //= 2
 
+    pin_memory = True if torch.cuda.is_available() else False
+
     hypertest_data = DataLoader(datagen(test_size, device=device),
                                 test_mb_size,
                                 drop_last=True,
-                                #num_workers=2,
+                                pin_memory=pin_memory,
+                                num_workers=2,
                                 )
     print()
     best_loss = math.inf
@@ -335,12 +338,14 @@ def full_train(datagen,
         train_data = DataLoader(datagen(train_size, device=device),
                                 mb_size,
                                 drop_last=True,
-                                #num_workers=2,
+                                pin_memory=pin_memory,
+                                num_workers=2,
                                 )
         test_data = DataLoader(datagen(test_size, device=device),
                                test_mb_size,
                                drop_last=True,
-                               #num_workers=2,
+                               pin_memory=pin_memory,
+                               num_workers=2,
                                )
         model = dset_train(train_data,
                            test_data,
