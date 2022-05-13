@@ -69,8 +69,8 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
 
     prod_rounds = (cpu_count()*16-1).bit_length()
-    prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1)//(prod_rounds*6*32))*prod_rounds
-    window = TRAIN_SIZE // prod_rounds
+    prod_rounds = ((TEST_SIZE+6*prod_rounds-1)//(prod_rounds*6))*prod_rounds
+    window = TRAIN_SIZE // (prod_rounds*32)
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
