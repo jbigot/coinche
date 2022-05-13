@@ -14,6 +14,7 @@ DEVICE = torch.device(DEVICE)
 TRAIN_SIZE = 4*1024*1024
 TEST_SIZE = 256*1024
 EVAL_SIZE = 16*1024
+NB_SUBEVAL = 32
 MB_SIZE = 512
 # => training params
 LOSS_FN = nn.L1Loss()
@@ -21,6 +22,7 @@ MAX_EPOCHS = 3
 MAX_EPOCH_INC = 0
 MAX_DSETS = 100
 MAX_DSET_INC = 6
+NB_HYPER_EPOCHS = 100
 # => hyper_params
 L1_SIZE = 256
 L2_SIZE = 4096
@@ -45,10 +47,9 @@ def do_train(producer, model, id):
 
 def do_eval(model, id):
     print(f" ## Eval(#{id})", end='', flush=True)
-    eval_mean, eval_std = eval_nn(EVAL_SIZE, model, DEVICE)
-    print(f"\n    Eval(#{id}): {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
-          flush=True)
-    print()
+    eval_mean, eval_std = eval_nn(
+        EVAL_SIZE, model, nb_subeval=NB_SUBEVAL, device=DEVICE)
+    print(f" {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})\n", flush=True)
     return eval_mean
 
 
@@ -73,12 +74,24 @@ def main():
     model = DroppingNN(L1_SIZE, L2_SIZE)
     model.to(DEVICE)
     new_model = None
-    for hepoch in range(100):
+    for hepoch in range(NB_HYPER_EPOCHS):
         print(f"\n\n # Hyper epoch {hepoch+1}", end='', flush=True)
         with Producer(window=window,
                       prod_rounds=prod_rounds,
                       gen_func=gengames_nn(model, torch.device("cpu"))) as producer:
             print("...\n", flush=True)
+
+            if hepoch > 0:
+                eval = do_eval(model, f"{hepoch}")
+                if new_model is not None:
+                    new_eval = do_eval(new_model, f"{hepoch}-bis")
+                    if new_eval > eval:
+                        model = new_model
+                        new_model = None
+                        print(" ## Update model = modelbis\n\n", flush=True)
+
+                torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
+
             print(f" ## Training", flush=True)
             model = do_train(producer, model, f"{hepoch:0>2d}")
 
@@ -89,15 +102,7 @@ def main():
                 print(f" ## Training (bis)", flush=True)
                 new_model = do_train(producer, new_model, f"bis-{hepoch:0>2d}")
 
-        eval = do_eval(model, f"{hepoch+1}")
-        if new_model is not None:
-            new_eval = do_eval(new_model, f"{hepoch+1}-bis")
-            if new_eval > eval:
-                model = new_model
-                new_model = None
-                print("\n ## Update model = modelbis\n", flush=True)
-
-        torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
+    torch.save(model.state_dict(), f"model-{NB_HYPER_EPOCHS:0>3d}.pth")
 
 
 if __name__ == '__main__':

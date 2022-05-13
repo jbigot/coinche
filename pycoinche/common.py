@@ -28,6 +28,7 @@ DEFAULT_MAX_EPOCHS = 10
 DEFAULT_MAX_EPOCH_INCREASE = 0
 DEFAULT_MAX_DSETS = 10
 DEFAULT_MAX_DSET_INCREASE = 0
+DEFAULT_NB_SUBEVAL = 1
 DEFAULT_LOSS = nn.MSELoss
 
 
@@ -46,14 +47,14 @@ def gengames_nn(model, device=DEVICE):
     return result
 
 
-def eval_nn(eval_size, model, device=DEVICE):
+def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL):
     model = torch.jit.script(model)
     model.eval()
     model.to(device)
     model = torch.jit.optimize_for_inference(model)
     model = model._c
-    eval = torch.empty((10))
-    for evid in range(10):
+    eval = torch.empty((nb_subeval))
+    for evid in range(nb_subeval):
         eval[evid] = _cxx.eval_nn(eval_size, model, device)
         print(".", end='', flush=True)
     return torch.mean(eval), torch.std(eval)
