@@ -322,12 +322,9 @@ def full_train(datagen,
     while test_mb_size > test_size:
         test_mb_size //= 2
 
-    pin_memory = True if torch.cuda.is_available() else False
-
     hypertest_data = list(DataLoader(datagen(test_size, device=device),
                                      test_mb_size,
                                      drop_last=True,
-                                     pin_memory=pin_memory,
                                      ))
     print()
     best_loss = math.inf
@@ -337,12 +334,10 @@ def full_train(datagen,
         train_data = list(DataLoader(datagen(train_size, device=device),
                                      mb_size,
                                      drop_last=True,
-                                     pin_memory=pin_memory,
                                      ))
         test_data = list(DataLoader(datagen(test_size, device=device),
                                     test_mb_size,
                                     drop_last=True,
-                                    pin_memory=pin_memory,
                                     ))
         model = dset_train(train_data,
                            test_data,
