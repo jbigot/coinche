@@ -196,7 +196,10 @@ class Producer:
             expectations.append(self._expectations[:consumable])
             self._expectations = self._expectations[consumable:]
             consumed += consumable
-            print(f'({ufmt(consumed)}h/{ufmt(size)}h) ', end='', flush=True)
+            if self._queue.empty() or consumed == size:
+                print(f'({ufmt(consumed)}h/{ufmt(size)}h) ',
+                      end='',
+                      flush=True)
         states = torch.cat(states).detach().to(device, non_blocking=True)
         expectations = torch.cat(expectations).detach().to(
             device, non_blocking=True)
