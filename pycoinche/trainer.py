@@ -25,7 +25,7 @@ MAX_DSET_INC = 6
 NB_HYPER_EPOCHS = 100
 # => hyper_params
 L1_SIZE = 256
-L2_SIZE = 4096
+L2_SIZE = 2048
 
 
 def do_train(producer, model, id):
