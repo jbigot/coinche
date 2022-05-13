@@ -71,6 +71,8 @@ def main():
     prod_rounds = (cpu_count()*16-1).bit_length()
     prod_rounds = ((TEST_SIZE+6*prod_rounds-1)//(prod_rounds*6))*prod_rounds
     window = TRAIN_SIZE // prod_rounds
+    print(f"prod_rounds = {prod_rounds}")
+    print(f"window = {window}")
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
     model.to(DEVICE)
