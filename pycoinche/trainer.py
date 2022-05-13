@@ -14,8 +14,8 @@ PROD_DEVICE = torch.device("cpu")
 # => data sizes
 TRAIN_SIZE = 3*1024*1024
 TEST_SIZE = 768*1024
-EVAL_SIZE = 16*1024
-NB_SUBEVAL = 16
+EVAL_SIZE = 8*1024
+NB_SUBEVAL = 8
 MB_SIZE = 512
 # => training params
 LOSS_FN = nn.L1Loss()
@@ -50,7 +50,7 @@ def do_eval(model, id):
     print(f" ## Eval(#{id})", end='', flush=True)
     eval_mean, eval_std = eval_nn(
         EVAL_SIZE, model, nb_subeval=NB_SUBEVAL, device=DEVICE)
-    print(f" {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})\n", flush=True)
+    print(f" {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})", flush=True)
     return eval_mean
 
 
@@ -86,11 +86,12 @@ def main():
             if hepoch > 0:
                 eval = do_eval(model, f"{hepoch}")
                 if new_model is not None:
+                    print()
                     new_eval = do_eval(new_model, f"{hepoch}-bis")
                     if new_eval > eval:
                         model = new_model
                         new_model = None
-                        print(" ## Update model = modelbis\n\n", flush=True)
+                        print("\n ## Update model = modelbis", flush=True)
 
                 torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
