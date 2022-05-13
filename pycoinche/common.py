@@ -128,9 +128,9 @@ class ProducerThread(Thread):
             rs = (self.prod_rounds,) + _cxx.result_shape()
             while not self._stop_requested:
                 states = torch.zeros(
-                    gs, pin_memory=self.pin_memory, dtype=torch.float16)
+                    gs, pin_memory=self.pin_memory, dtype=torch.float32)
                 expectations = torch.zeros(
-                    rs, pin_memory=self.pin_memory, dtype=torch.float16)
+                    rs, pin_memory=self.pin_memory, dtype=torch.float32)
 
                 self._gen_func(states, expectations)
 
