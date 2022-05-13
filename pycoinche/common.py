@@ -100,7 +100,7 @@ def suite_shuffle(input, expect):
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
     for shuf in SHUFS:
         res_in.append(input[:, :, (0,)+shuf, :].view(-1, 9, 32))
-    expect = expect[None, ...].expand(6, -1, -1).view(-1, 2)
+    expect = expect[None, ...].expand(6, -1, -1).reshape(-1, 2)
     return torch.cat(res_in), expect
 
 
