@@ -147,6 +147,18 @@ class ProducerThread(Thread):
                 self._queue.get_nowait()
 
 
+def suite_shuffle(input, expect):
+    input = input.view(-1, -1, 4, 8)
+    expect = expect.view(-1, 4, 8)
+    res_in = []
+    res_exp = []
+    SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
+    for shuf in SHUFS:
+        res_in.append(input[..., (0,)+shuf, :].view(-1, -1, 32))
+        res_exp.append(expect[..., (0,)+shuf, :].view(-1, 32))
+    return torch.cat(res_in), torch.cat(res_exp)
+
+
 class Producer:
 
     DEFAULT_WINDOW_SIZE = 2
@@ -189,7 +201,7 @@ class Producer:
         expectations = []
         while consumed < size:
             if self._states.shape[0] == 0:
-                self._states, self._expectations = self._get()
+                self._states, self._expectations = suite_shuffle(self._get())
                 self._states = self._states.detach().to(device, non_blocking=True)
                 self._expectations = self._expectations.detach().to(device, non_blocking=True)
             consumable = min(self._states.shape[0], size-consumed)
