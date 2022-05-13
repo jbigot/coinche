@@ -189,9 +189,9 @@ class Producer:
         expectations = []
         while consumed < size:
             if self._states.shape[0] == 0:
-                states, expectations = self._get()
-                self._states = states.detach().to(device, non_blocking=True)
-                self._expectations = expectations.detach().to(device, non_blocking=True)
+                self._states, self._expectations = self._get()
+                self._states = self._states.detach().to(device, non_blocking=True)
+                self._expectations = self._expectations.detach().to(device, non_blocking=True)
             consumable = min(self._states.shape[0], size-consumed)
             states.append(self._states[:consumable])
             self._states = self._states[consumable:]
