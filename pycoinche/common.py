@@ -325,7 +325,7 @@ def full_train(datagen,
     hypertest_data = DataLoader(datagen(test_size, device=device),
                                 test_mb_size,
                                 drop_last=True,
-                                num_workers=1,
+                                num_workers=2,
                                 )
     print()
     best_loss = math.inf
@@ -335,12 +335,12 @@ def full_train(datagen,
         train_data = DataLoader(datagen(train_size, device=device),
                                 mb_size,
                                 drop_last=True,
-                                num_workers=1,
+                                num_workers=2,
                                 )
         test_data = DataLoader(datagen(test_size, device=device),
                                test_mb_size,
                                drop_last=True,
-                               num_workers=1,
+                               num_workers=2,
                                )
         model = dset_train(train_data,
                            test_data,
