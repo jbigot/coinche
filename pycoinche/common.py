@@ -18,6 +18,8 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 
 # parameters
+DEFAULT_WINDOW_SIZE = 2
+DEFAULT_PROD_ROUNDS = 64*1024
 DEFAULT_TRAIN_SIZE = 1024*1024
 DEFAULT_MB_SIZE = 1024
 DEFAULT_TEST_SIZE = 65536
@@ -163,16 +165,13 @@ class ProducerThread(Thread):
 
 class Producer:
 
-    DEFAULT_WINDOW_SIZE = 2
-    DEFAULT_PROD_ROUNDS = 65536
-
     CURSOR = ['-', '\\', '|', '/']
 
     def __init__(self, window=None, prod_rounds=None, gen_func=None):
         if prod_rounds is None:
-            prod_rounds = self.DEFAULT_PROD_ROUNDS
+            prod_rounds = DEFAULT_PROD_ROUNDS
         if window is None:
-            window = self.DEFAULT_WINDOW_SIZE
+            window = DEFAULT_WINDOW_SIZE
         if gen_func is None:
             gen_func = gengames
 
