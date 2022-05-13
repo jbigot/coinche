@@ -15,7 +15,7 @@ from torch.utils.data import DataLoader
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
-TRAIN_SIZE = 4*1024*1024
+TRAIN_SIZE = 256*1024
 TEST_SIZE = 128*1024
 EVAL_SIZE = 16*1024
 MB_SIZE = 512
@@ -70,6 +70,7 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
+    model.to(DEVICE)
     new_model = DroppingNN(L1_SIZE, L2_SIZE)
     for hyper_epoch in range(100):
         print(f"\n\n # Hyper epoch {hyper_epoch+1}", end='', flush=True)
@@ -86,6 +87,8 @@ def main():
 
             if hyper_epoch % 3 == 2:
                 print()
+                new_model = DroppingNN(L1_SIZE, L2_SIZE)
+                new_model.to(DEVICE)
                 new_model, new_eval = train_and_print(producer,
                                                       new_model,
                                                       hyper_epoch,

@@ -3,6 +3,7 @@
 import gc
 import math
 import torch
+
 from copy import deepcopy
 from queue import Queue, Full, Empty
 from threading import Thread
@@ -32,9 +33,28 @@ def default_optimizer(p): return torch.optim.SGD(p, lr=1e-3)
 
 
 def gengames_nn(model, device=DEVICE):
+    model = torch.jit.script(model)
+    model.eval()
+    model.to(device)
+    model = torch.jit.optimize_for_inference(model)
+    model = model._c
+
     def result(s, e):
-        return _cxx.gengames_nn(s, e, torch.jit.script(model)._c, device)
+        return _cxx.gengames_nn(s, e, model, device)
     return result
+
+
+def eval_nn(eval_size, model, device=DEVICE):
+    model = torch.jit.script(model)
+    model.eval()
+    model.to(device)
+    model = torch.jit.optimize_for_inference(model)
+    model = model._c
+    eval = torch.empty((10))
+    for evid in range(10):
+        eval[evid] = _cxx.eval_nn(eval_size, model, device)
+        print(".", end='', flush=True)
+    return torch.mean(eval), torch.std(eval)
 
 
 class DroppingNN(nn.Module):
@@ -80,9 +100,9 @@ class ProducerThread(Thread):
                 states = torch.zeros(gs, pin_memory=self.pin_memory)
                 expectations = torch.zeros(rs, pin_memory=self.pin_memory)
 
-                print("G", end='', flush=True)
+                print("G ", end='', flush=True)
                 self._gen_func(states, expectations)
-                print("g", end='', flush=True)
+                print("g ", end='', flush=True)
 
                 states = states.view(gs[0]*gs[1], *gs[2:])
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
@@ -90,12 +110,12 @@ class ProducerThread(Thread):
                 data = (states, expectations)
                 while data is not None and not self._stop_requested:
                     try:
-                        print("P", end='', flush=True)
+                        print("P ", end='', flush=True)
                         self._queue.put(data, timeout=1)
-                        print("p", end='', flush=True)
+                        print("p ", end='', flush=True)
                         data = None
                     except Full:
-                        print("F", end='', flush=True)
+                        print("F ", end='', flush=True)
         except BaseException as e:
             self._exception = e
             raise e
@@ -150,7 +170,7 @@ class Producer:
                 return result
             except Empty:
                 print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
-                cursor = cursor+1
+                cursor = (cursor+1) % len(self.CURSOR)
 
     def __call__(self, size, device=DEVICE):
         consumed = 0
@@ -199,15 +219,6 @@ def test(dataloader, model, *, loss_fn=None):
             pred = model(X)
             test_loss += loss_fn(pred, y).item()
     return test_loss / num_batches
-
-
-def eval_nn(eval_size, model, device=DEVICE):
-    eval = torch.empty((10))
-    for evid in range(10):
-        eval[evid] = _cxx.eval_nn(
-            eval_size, torch.jit.script(model)._c, device)
-        print(".", end='', flush=True)
-    return torch.mean(eval), torch.std(eval)
 
 
 def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):

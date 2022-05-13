@@ -20,7 +20,6 @@ public:
 	{
 		m_dev = dev;
 		m_evaluator = evaluator.deepcopy();
-		m_evaluator.to(dev);
 		return *this;
 	}
 
