@@ -33,8 +33,8 @@ L1_SIZE = 256
 L2_SIZE = 2048
 
 
-def train_and_print(producer, model, hyper_epoch, id):
-    print(f" ### Training(#{id})\n", flush=True)
+def do_train(producer, model, id):
+    print(f" ## Training(#{id})\n", flush=True)
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
@@ -45,13 +45,19 @@ def train_and_print(producer, model, hyper_epoch, id):
                        max_dset_inc=MAX_DSET_INC,
                        max_epochs=MAX_EPOCHS,
                        max_epoch_inc=MAX_EPOCH_INC,
-                       save=f"model-{hyper_epoch:0>2d}",
+                       save=f"model{id}",
                        )
-    print(f" ### Eval(#{id})", end='', flush=True)
+    print()
+    return model
+
+
+def do_eval(model, id):
+    print(f" ## Eval(#{id})", end='', flush=True)
     eval_mean, eval_std = eval_nn(EVAL_SIZE, model, DEVICE)
-    print(f"\n ### Eval(#{id}): {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
+    print(f"\n    Eval(#{id}): {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})",
           flush=True)
-    return model, eval_mean
+    print()
+    return eval_mean
 
 
 def main():
@@ -71,34 +77,32 @@ def main():
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
     model.to(DEVICE)
-    new_model = DroppingNN(L1_SIZE, L2_SIZE)
-    for hyper_epoch in range(100):
-        print(f"\n\n # Hyper epoch {hyper_epoch+1}", end='', flush=True)
+    new_model = None
+    for hepoch in range(100):
+        print(f"\n\n # Hyper epoch {hepoch+1}", end='', flush=True)
         with Producer(
             window=WINDOW_SIZE+4,
             prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*16),
             gen_func=gengames_nn(model, DEVICE)
         ) as producer:
             print("...\n", flush=True)
-            model, eval = train_and_print(producer,
-                                          model,
-                                          hyper_epoch,
-                                          1)
+            model = do_train(producer, model, f"{hepoch:0>2d}")
 
-            if hyper_epoch % 3 == 2:
+            if hepoch % 3 == 2:
                 print()
                 new_model = DroppingNN(L1_SIZE, L2_SIZE)
                 new_model.to(DEVICE)
-                new_model, new_eval = train_and_print(producer,
-                                                      new_model,
-                                                      hyper_epoch,
-                                                      2)
-                if new_eval > eval:
-                    model = new_model
-                    new_model = DroppingNN(L1_SIZE, L2_SIZE)
-                    print("\n ## model(1) <= model(2)\n", flush=True)
+                new_model = do_train(producer, new_model, f"bis-{hepoch:0>2d}")
 
-        torch.save(model.state_dict(), f"model-{hyper_epoch:0>2d}.pth")
+        eval = do_eval(model, f"{hepoch:0>2d}")
+        if new_model is not None:
+            new_eval = do_eval(new_model, f"bis-{hepoch:0>2d}")
+            if new_eval > eval:
+                model = new_model
+                new_model = None
+                print("\n ## Update model = modelbis\n", flush=True)
+
+        torch.save(model.state_dict(), f"model-{hepoch:0>2d}.pth")
 
 
 if __name__ == '__main__':

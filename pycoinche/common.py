@@ -57,6 +57,21 @@ def eval_nn(eval_size, model, device=DEVICE):
     return torch.mean(eval), torch.std(eval)
 
 
+def ufmt(num, binary=True):
+    THSD = 1024.0 if binary else 1000.0
+    YOTTA = "Yi" if binary else "Y"
+    if binary:
+        UNITS = ["", "ki", "Mi", "Gi", "Ti", "Pi", "Ei", "Zi"]
+    else:
+        UNITS = ["", "k", "M", "G", "T", "P", "E", "Z"]
+
+    for unit in UNITS:
+        if abs(num) < THSD:
+            return f"{num:.3g}{unit}"
+        num /= THSD
+    return f"{num:.3g}{YOTTA}"
+
+
 class DroppingNN(nn.Module):
 
     def __init__(self, l1s=2048, l2s=2048):
@@ -100,9 +115,7 @@ class ProducerThread(Thread):
                 states = torch.zeros(gs, pin_memory=self.pin_memory)
                 expectations = torch.zeros(rs, pin_memory=self.pin_memory)
 
-                print("G ", end='', flush=True)
                 self._gen_func(states, expectations)
-                print("g ", end='', flush=True)
 
                 states = states.view(gs[0]*gs[1], *gs[2:])
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
@@ -110,12 +123,10 @@ class ProducerThread(Thread):
                 data = (states, expectations)
                 while data is not None and not self._stop_requested:
                     try:
-                        print("P ", end='', flush=True)
                         self._queue.put(data, timeout=1)
-                        print("p ", end='', flush=True)
                         data = None
                     except Full:
-                        print("F ", end='', flush=True)
+                        pass
         except BaseException as e:
             self._exception = e
             raise e
@@ -177,7 +188,6 @@ class Producer:
         states = []
         expectations = []
         while consumed < size:
-            print(f'{consumed}/{size} ', end='', flush=True)
             if self._states.shape[0] == 0:
                 self._states, self._expectations = self._get()
             consumable = min(self._states.shape[0], size-consumed)
@@ -186,6 +196,7 @@ class Producer:
             expectations.append(self._expectations[:consumable])
             self._expectations = self._expectations[consumable:]
             consumed += consumable
+            print(f'({ufmt(consumed,False)}h/{ufmt(size,False)}h) ', end='', flush=True)
         states = torch.cat(states).to(device)
         expectations = torch.cat(expectations).to(device)
         return TensorDataset(states, expectations)

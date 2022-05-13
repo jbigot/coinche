@@ -4,7 +4,7 @@ import torch
 
 from datetime import datetime
 from torch import Tensor
-from pycoinche import gengames
+from pycoinche.common import gengames, ufmt
 
 NB_CARDS = 32
 NB_CARDSETS = 9
@@ -13,21 +13,6 @@ NB_TR_RNDS = 300000
 NB_TST_RNDS = 10000
 NB_ROUNDS = NB_TR_RNDS + NB_TST_RNDS
 TOTSIZE = NB_ROUNDS * NB_CARDS * NB_CARDSETS * NB_CARDS * 8
-
-
-def ufmt(num, binary=True):
-    THSD = 1024.0 if binary else 1000.0
-    YOTTA = "Yi" if binary else "Y"
-    if binary:
-        UNITS = ["", "ki", "Mi", "Gi", "Ti", "Pi", "Ei", "Zi"]
-    else:
-        UNITS = ["", "k", "M", "G", "T", "P", "E", "Z"]
-
-    for unit in UNITS:
-        if abs(num) < THSD:
-            return f"{num:.3g}{unit}"
-        num /= THSD
-    return f"{num:.3g}{YOTTA}"
 
 
 def save(data, file):
