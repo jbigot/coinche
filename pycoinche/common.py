@@ -80,7 +80,9 @@ class ProducerThread(Thread):
                 states = torch.zeros(gs, pin_memory=self.pin_memory)
                 expectations = torch.zeros(rs, pin_memory=self.pin_memory)
 
+                print("G", end='', flush=True)
                 self._gen_func(states, expectations)
+                print("g", end='', flush=True)
 
                 states = states.view(gs[0]*gs[1], *gs[2:])
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
@@ -88,7 +90,9 @@ class ProducerThread(Thread):
                 data = (states, expectations)
                 while data is not None and not self._stop_requested:
                     try:
+                        print("P", end='', flush=True)
                         self._queue.put(data, timeout=1)
+                        print("p", end='', flush=True)
                         data = None
                     except Full:
                         print("F", end='', flush=True)
