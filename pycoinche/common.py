@@ -39,7 +39,6 @@ def gengames_nn(model, device=DEVICE):
     model = torch.jit.script(model)
     model.eval()
     model.to(device)
-    model.to(torch.float32)
     model = torch.jit.optimize_for_inference(model)
     model = model._c
 
