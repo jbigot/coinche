@@ -147,7 +147,8 @@ class ProducerThread(Thread):
                 self._queue.get_nowait()
 
 
-def suite_shuffle(input, expect):
+def suite_shuffle(dat):
+    input, expect = dat
     input = input.view(-1, -1, 4, 8)
     expect = expect.view(-1, 4, 8)
     res_in = []
