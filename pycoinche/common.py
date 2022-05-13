@@ -93,10 +93,10 @@ class DroppingNN(nn.Module):
 
 
 def suite_shuffle(input, expect):
-    assert input.size(0) == input.size(0), "Size mismatch between tensors"
+    assert input.size(0) == expect.size(0), "Size mismatch between tensors"
     input = input.view(-1, 9, 4, 8)
     expect = expect.view(-1, 4, 8)
-    assert input.size(0) == input.size(0), "Size mismatch between tensors"
+    assert input.size(0) == expect.size(0), "Size mismatch between tensors"
     res_in = []
     res_exp = []
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
