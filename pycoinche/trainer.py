@@ -16,11 +16,9 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
 TRAIN_SIZE = 4*1024*1024
-# keep TRAIN_GEN_SLICES = TRAIN_SIZE / (512 * threads * N), with N>3
-TRAIN_GEN_SLICES = 4
 TEST_SIZE = 128*1024
 EVAL_SIZE = 16*1024
-MB_SIZE = 512
+MB_SIZE = 64
 # => training params
 LOSS_FN = nn.L1Loss()
 MAX_EPOCHS = 5
@@ -62,7 +60,6 @@ def do_eval(model, id):
 def main():
     print(f"DEVICE = {DEVICE}")
     print(f"TRAIN_SIZE = {TRAIN_SIZE}")
-    print(f"TRAIN_GEN_SLICES = {TRAIN_GEN_SLICES}")
     print(f"TEST_SIZE = {TEST_SIZE}")
     print(f"EVAL_SIZE = {EVAL_SIZE}")
     print(f"MB_SIZE = {MB_SIZE}")
@@ -74,14 +71,17 @@ def main():
     print(f"L1_SIZE = {L1_SIZE}")
     print(f"L2_SIZE = {L2_SIZE}")
 
+    prod_rounds = max(2**(TEST_SIZE-1).bit_length(), 512)
+    window = 2+(TRAIN_SIZE + prod_rounds-1) // prod_rounds
+
     model = DroppingNN(L1_SIZE, L2_SIZE)
     model.to(DEVICE)
     new_model = None
     for hepoch in range(100):
         print(f"\n\n # Hyper epoch {hepoch+1}", end='', flush=True)
         with Producer(
-            window=TRAIN_GEN_SLICES+2,
-            prod_rounds=TRAIN_SIZE//(TRAIN_GEN_SLICES*32),
+            window=window,
+            prod_rounds=prod_rounds,
             gen_func=gengames_nn(model, torch.device("cpu"))
         ) as producer:
             print("...\n", flush=True)
@@ -106,3 +106,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
