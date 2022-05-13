@@ -76,8 +76,7 @@ def main():
         with Producer(
             window=WINDOW_SIZE+4,
             prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*16),
-            gen_func=lambda s, e:
-                gengames_nn(s, e, torch.jit.script(model)._c, DEVICE)
+            gen_func=gengames_nn(model, DEVICE)
         ) as producer:
             print("...\n", flush=True)
             model, eval = train_and_print(producer,

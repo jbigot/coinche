@@ -10,7 +10,7 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
 from . import _cxx
-from ._cxx import gengames, game_shape, result_shape, gengames_nn
+from ._cxx import gengames
 
 # Get cpu or gpu device for training.
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -29,6 +29,12 @@ DEFAULT_LOSS = nn.MSELoss
 
 
 def default_optimizer(p): return torch.optim.SGD(p, lr=1e-3)
+
+
+def gengames_nn(model, device=DEVICE):
+    def result(s, e):
+        return _cxx.gengames_nn(s, e, torch.jit.script(model)._c, device)
+    return result
 
 
 class DroppingNN(nn.Module):
@@ -68,8 +74,8 @@ class ProducerThread(Thread):
 
     def run(self):
         try:
-            gs = (self.prod_rounds,) + game_shape()
-            rs = (self.prod_rounds,) + result_shape()
+            gs = (self.prod_rounds,) + _cxx.game_shape()
+            rs = (self.prod_rounds,) + _cxx.result_shape()
             while not self._stop_requested:
                 states = torch.zeros(gs, pin_memory=self.pin_memory)
                 expectations = torch.zeros(rs, pin_memory=self.pin_memory)
@@ -85,7 +91,7 @@ class ProducerThread(Thread):
                         self._queue.put(data, timeout=1)
                         data = None
                     except Full:
-                        pass
+                        print("F", end='', flush=True)
         except BaseException as e:
             self._exception = e
             raise e
@@ -123,8 +129,8 @@ class Producer:
 
         self._queue = Queue(window)
 
-        self._states = torch.zeros((0, ) + game_shape()[1:])
-        self._expectations = torch.empty((0, ) + result_shape()[1:])
+        self._states = torch.zeros((0, ) + _cxx.game_shape()[1:])
+        self._expectations = torch.empty((0, ) + _cxx.result_shape()[1:])
 
         self._producer = ProducerThread(self._queue, prod_rounds, gen_func)
         self._producer.start()
