@@ -93,6 +93,7 @@ class DroppingNN(nn.Module):
 
 
 def suite_shuffle(input, expect):
+    assert input.size(0) == input.size(0), "Size mismatch between tensors"
     input = input.view(-1, 9, 4, 8)
     expect = expect.view(-1, 4, 8)
     res_in = []
@@ -133,6 +134,7 @@ class ProducerThread(Thread):
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
 
                 data = suite_shuffle(states, expectations)
+                assert data[0].size(0) == data[1].size(0), "Size mismatch between tensors"
                 while data is not None and not self._stop_requested:
                     try:
                         self._queue.put(data, timeout=1)
@@ -216,6 +218,7 @@ class Producer:
                       flush=True)
         states = torch.cat(states).detach()
         expectations = torch.cat(expectations).detach()
+        assert states.size(0) == expectations.size(0), "Size mismatch between tensors"
         return TensorDataset(states, expectations)
 
     def stop(self, wait=True):
