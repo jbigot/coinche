@@ -175,48 +175,43 @@ class Producer:
 
         self._queue = Queue(window)
 
-        self._states = torch.zeros((0, ) + _cxx.game_shape()[1:])
-        self._expectations = torch.empty((0, ) + _cxx.result_shape()[1:])
-
         self._producer = ProducerThread(self._queue, prod_rounds, gen_func)
         self._producer.start()
 
-    def _get(self):
+    def _get(self, device=DEVICE):
         cursor = 0
         print(f'_', end='', flush=True)
         while True:
             self._producer.health_check()
             try:
-                result = self._queue.get(timeout=1)
+                states, expect = self._queue.get(timeout=1)
                 print(f'\033[1D \033[1D', end='', flush=True)
-                return result
+                states = states.detach().to(device, non_blocking=True)
+                expect = expect.detach().to(device, non_blocking=True)
+                return states, expect
             except Empty:
                 print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
                 cursor = (cursor+1) % len(self.CURSOR)
 
-    def __call__(self, size, device=DEVICE):
+    def __call__(self, size, batch_size=size, device=DEVICE):
         consumed = 0
-        states = torch.empty((size, ) + _cxx.game_shape()[1:], device=device)
-        expectations = torch.empty((size, ) + _cxx.result_shape()[1:],
-                                   device=device)
+        states, expect = [], []
         while consumed < size:
-            if self._states.shape[0] == 0:
-                self._states, self._expectations = self._get()
-                self._states = self._states.detach().to(device, non_blocking=True)
-                self._expectations = self._expectations.detach().to(device, non_blocking=True)
-            consumable = min(self._states.shape[0], size-consumed)
-            states[consumed:consumed +
-                   consumable] = self._states[:consumable].detach()
-            self._states = self._states[consumable:]
-            expectations[consumed:consumed +
-                         consumable] = self._expectations[:consumable].detach()
-            self._expectations = self._expectations[consumable:]
-            consumed += consumable
+            new_states, new_expect = self._get(device)
+            new_states = new_states.split(batch_size)
+            new_expect = new_expect.split(batch_size)
+            if new_states[-1].size[0] < batch_size:
+                new_states.pop()
+                expect.pop()
+            while consumed < size and len(new_states) > 0:
+                states.append(new_states.pop())
+                expect.append(new_expect.pop())
+                consumed += batch_size
             if self._queue.empty() or consumed == size:
                 print(f'({ufmt(consumed)}h/{ufmt(size)}h) ',
                       end='',
                       flush=True)
-        return TensorDataset(states, expectations)
+        return zip(states, expect)
 
     def stop(self, wait=True):
         if self._producer is not None:
@@ -338,23 +333,14 @@ def full_train(datagen,
     while test_mb_size > test_size:
         test_mb_size //= 2
 
-    hypertest_data = DataLoader(datagen(test_size, device=device),
-                                test_mb_size,
-                                drop_last=True,
-                                )
+    hypertest_data = datagen(test_size, test_mb_size, device=device)
     print()
     best_loss = math.inf
     num_inc = 0
     for dset_id in range(max_dsets):
         print(f"Dset {dset_id+1} ", end='', flush=True)
-        train_data = DataLoader(datagen(train_size, device=device),
-                                mb_size,
-                                drop_last=True,
-                                )
-        test_data = DataLoader(datagen(test_size, device=device),
-                               test_mb_size,
-                               drop_last=True,
-                               )
+        train_data = datagen(train_size, mb_size, device=device)
+        test_data = datagen(test_size, test_mb_size, device=device)
         model = dset_train(train_data,
                            test_data,
                            model,
