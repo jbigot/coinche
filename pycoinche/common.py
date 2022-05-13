@@ -177,7 +177,7 @@ class Producer:
             self._producer.health_check()
             try:
                 result = self._queue.get(timeout=1)
-                print(f'\033[1D ', end='', flush=True)
+                print(f'\033[1D \033[1D', end='', flush=True)
                 return result
             except Empty:
                 print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
