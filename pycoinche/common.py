@@ -96,12 +96,17 @@ def suite_shuffle(input, expect):
     assert input.size(0) == input.size(0), "Size mismatch between tensors"
     input = input.view(-1, 9, 4, 8)
     expect = expect.view(-1, 4, 8)
+    assert input.size(0) == input.size(0), "Size mismatch between tensors"
     res_in = []
     res_exp = []
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
     for shuf in SHUFS:
-        res_in.append(input[..., (0,)+shuf, :].view(-1, 9, 32))
-        res_exp.append(expect[..., (0,)+shuf, :].view(-1, 32))
+        new_in = input[..., (0,)+shuf, :]
+        new_exp = expect[..., (0,)+shuf, :]
+        new_in = new_in.view(-1, 9, 32)
+        new_exp = new_exp.view(-1, 32)
+        res_in.append(new_in)
+        res_exp.append(new_exp)
     return torch.cat(res_in), torch.cat(res_exp)
 
 
