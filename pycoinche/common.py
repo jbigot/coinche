@@ -198,8 +198,8 @@ class Producer:
         states, expect = [], []
         while consumed < size:
             new_states, new_expect = self._get(device)
-            new_states = new_states.split(batch_size)
-            new_expect = new_expect.split(batch_size)
+            new_states = list(new_states.split(batch_size))
+            new_expect = list(new_expect.split(batch_size))
             if new_states[-1].shape[0] < batch_size:
                 new_states.pop()
                 new_expect.pop()
