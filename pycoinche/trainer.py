@@ -83,7 +83,7 @@ def main():
         with Producer(
             window=WINDOW_SIZE+4,
             prod_rounds=TRAIN_SIZE//(WINDOW_SIZE*16),
-            gen_func=gengames_nn(model, torch.device(CPU))
+            gen_func=gengames_nn(model, torch.device("cpu"))
         ) as producer:
             print("...\n", flush=True)
             model = do_train(producer, model, f"{hepoch:0>2d}")
