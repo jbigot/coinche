@@ -328,7 +328,6 @@ def full_train(datagen,
                                 test_mb_size,
                                 drop_last=True,
                                 pin_memory=pin_memory,
-                                num_workers=2,
                                 )
     print()
     best_loss = math.inf
@@ -339,13 +338,11 @@ def full_train(datagen,
                                 mb_size,
                                 drop_last=True,
                                 pin_memory=pin_memory,
-                                num_workers=2,
                                 )
         test_data = DataLoader(datagen(test_size, device=device),
                                test_mb_size,
                                drop_last=True,
                                pin_memory=pin_memory,
-                               num_workers=2,
                                )
         model = dset_train(train_data,
                            test_data,
