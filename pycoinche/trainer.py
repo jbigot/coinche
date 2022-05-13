@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
 
-import itertools
-import math
-import statistics
 import torch
-from pycoinche.common import DroppingNN, Producer, eval_nn, gengames_nn, full_train, test
-from random import shuffle
+from pycoinche.common import DroppingNN, Producer, eval_nn, full_train, gengames_nn
 from torch import nn
-from torch.utils.data import DataLoader
 
 
 # parameters
@@ -18,7 +13,7 @@ DEVICE = torch.device(DEVICE)
 TRAIN_SIZE = 4*1024*1024
 TEST_SIZE = 128*1024
 EVAL_SIZE = 16*1024
-MB_SIZE = 64
+MB_SIZE = 4096
 # => training params
 LOSS_FN = nn.L1Loss()
 MAX_EPOCHS = 5
@@ -93,15 +88,15 @@ def main():
                 new_model.to(DEVICE)
                 new_model = do_train(producer, new_model, f"bis-{hepoch:0>2d}")
 
-        eval = do_eval(model, f"{hepoch:0>2d}")
+        eval = do_eval(model, f"{hepoch+1}")
         if new_model is not None:
-            new_eval = do_eval(new_model, f"bis-{hepoch:0>2d}")
+            new_eval = do_eval(new_model, f"{hepoch+1}-bis")
             if new_eval > eval:
                 model = new_model
                 new_model = None
                 print("\n ## Update model = modelbis\n", flush=True)
 
-        torch.save(model.state_dict(), f"model-{hepoch:0>2d}.pth")
+        torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
 
 if __name__ == '__main__':
