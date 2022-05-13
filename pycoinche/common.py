@@ -135,8 +135,6 @@ class ProducerThread(Thread):
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
 
                 data = suite_shuffle(states, expectations)
-                assert data[0].size(0) == data[1].size(
-                    0), "Size mismatch between tensors"
                 while data is not None and not self._stop_requested:
                     try:
                         self._queue.put(data, timeout=1)
@@ -198,27 +196,26 @@ class Producer:
 
     def __call__(self, size, device=DEVICE):
         consumed = 0
-        states = []
-        expectations = []
+        states = torch.empty((size, ) + _cxx.game_shape()[1:], device=device)
+        expectations = torch.empty((size, ) + _cxx.result_shape()[1:],
+                                   device=device)
         while consumed < size:
             if self._states.shape[0] == 0:
                 self._states, self._expectations = self._get()
                 self._states = self._states.detach().to(device, non_blocking=True)
                 self._expectations = self._expectations.detach().to(device, non_blocking=True)
             consumable = min(self._states.shape[0], size-consumed)
-            states.append(self._states[:consumable])
+            states[consumed:consumed +
+                   consumable] = self._states[:consumable].detach()
             self._states = self._states[consumable:]
-            expectations.append(self._expectations[:consumable])
+            expectations[consumed:consumed +
+                         consumable] = self._expectations[:consumable].detach()
             self._expectations = self._expectations[consumable:]
             consumed += consumable
             if self._queue.empty() or consumed == size:
                 print(f'({ufmt(consumed)}h/{ufmt(size)}h) ',
                       end='',
                       flush=True)
-        states = torch.cat(states).detach()
-        expectations = torch.cat(expectations).detach()
-        assert states.size(0) == expectations.size(
-            0), "Size mismatch between tensors"
         return TensorDataset(states, expectations)
 
     def stop(self, wait=True):
