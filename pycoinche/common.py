@@ -92,6 +92,18 @@ class DroppingNN(nn.Module):
         return self.stack(x)
 
 
+def suite_shuffle(input, expect):
+    input = input.view(-1, 32, 4, 8)
+    expect = expect.view(-1, 4, 8)
+    res_in = []
+    res_exp = []
+    SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
+    for shuf in SHUFS:
+        res_in.append(input[..., (0,)+shuf, :].view(-1, -1, 32))
+        res_exp.append(expect[..., (0,)+shuf, :].view(-1, 32))
+    return torch.cat(res_in), torch.cat(res_exp)
+
+
 class ProducerThread(Thread):
 
     def __init__(self, queue, prod_rounds, gen_func):
@@ -120,7 +132,7 @@ class ProducerThread(Thread):
                 states = states.view(gs[0]*gs[1], *gs[2:])
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
 
-                data = (states, expectations)
+                data = suite_shuffle(states, expectations)
                 while data is not None and not self._stop_requested:
                     try:
                         self._queue.put(data, timeout=1)
@@ -145,19 +157,6 @@ class ProducerThread(Thread):
             self.join(timeout=1)
             while not self._queue.empty():
                 self._queue.get_nowait()
-
-
-def suite_shuffle(dat):
-    input, expect = dat
-    input = input.view(-1, -1, 4, 8)
-    expect = expect.view(-1, 4, 8)
-    res_in = []
-    res_exp = []
-    SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
-    for shuf in SHUFS:
-        res_in.append(input[..., (0,)+shuf, :].view(-1, -1, 32))
-        res_exp.append(expect[..., (0,)+shuf, :].view(-1, 32))
-    return torch.cat(res_in), torch.cat(res_exp)
 
 
 class Producer:
@@ -202,7 +201,7 @@ class Producer:
         expectations = []
         while consumed < size:
             if self._states.shape[0] == 0:
-                self._states, self._expectations = suite_shuffle(self._get())
+                self._states, self._expectations = self._get()
                 self._states = self._states.detach().to(device, non_blocking=True)
                 self._expectations = self._expectations.detach().to(device, non_blocking=True)
             consumable = min(self._states.shape[0], size-consumed)
