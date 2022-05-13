@@ -4,11 +4,9 @@ import gc
 import math
 import torch
 
-from copy import deepcopy
 from queue import Queue, Full, Empty
 from threading import Thread
 from torch import nn
-from torch.utils.data import DataLoader, TensorDataset
 
 from . import _cxx
 from ._cxx import gengames
@@ -53,6 +51,7 @@ def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL):
     model.to(device)
     model = torch.jit.optimize_for_inference(model)
     model = model._c
+
     eval = torch.empty((nb_subeval))
     for evid in range(nb_subeval):
         eval[evid] = _cxx.eval_nn(eval_size, model, device)
