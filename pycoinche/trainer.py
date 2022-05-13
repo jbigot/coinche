@@ -10,6 +10,7 @@ from torch import nn
 # => Device used for training
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
+PROD_DEVICE = torch.device("cpu")
 # => data sizes
 TRAIN_SIZE = 4*1024*1024
 TEST_SIZE = 256*1024
@@ -69,17 +70,15 @@ def main():
 
     prod_rounds = max((2**((TEST_SIZE+5)//6-1).bit_length())//32,
                       (2**(cpu_count()*16-1).bit_length()))
-    window = 2+(TRAIN_SIZE + prod_rounds-1) // prod_rounds
+    window = TRAIN_SIZE // prod_rounds
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
     model.to(DEVICE)
     new_model = None
     for hepoch in range(NB_HYPER_EPOCHS):
-        print(f"\n\n # Hyper epoch {hepoch+1}", end='', flush=True)
         with Producer(window=window,
                       prod_rounds=prod_rounds,
-                      gen_func=gengames_nn(model, torch.device("cpu"))) as producer:
-            print("...\n", flush=True)
+                      gen_func=gengames_nn(model, PROD_DEVICE)) as producer:
 
             if hepoch > 0:
                 eval = do_eval(model, f"{hepoch}")
@@ -92,6 +91,7 @@ def main():
 
                 torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
+            print(f"\n\n # Hyper epoch {hepoch+1}...\n")
             print(f" ## Training", flush=True)
             model = do_train(producer, model, f"{hepoch:0>2d}")
 
