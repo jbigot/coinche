@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import torch
+from multiprocessing import cpu_count
 from pycoinche.common import DroppingNN, Producer, eval_nn, full_train, gengames_nn
 from torch import nn
 
@@ -66,7 +67,8 @@ def main():
     print(f"L1_SIZE = {L1_SIZE}")
     print(f"L2_SIZE = {L2_SIZE}")
 
-    prod_rounds = max(2**(TEST_SIZE-1).bit_length(), 512)
+    prod_rounds = max((2**(TEST_SIZE-1).bit_length())//32,
+                      (2**(cpu_count()*16-1).bit_length()))
     window = 2+(TRAIN_SIZE + prod_rounds-1) // prod_rounds
 
     model = DroppingNN(L1_SIZE, L2_SIZE)
@@ -101,4 +103,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
