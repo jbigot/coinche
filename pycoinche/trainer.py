@@ -17,13 +17,13 @@ EVAL_SIZE = 16*1024
 MB_SIZE = 512
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_EPOCHS = 20
+MAX_EPOCHS = 3
 MAX_EPOCH_INC = 0
 MAX_DSETS = 50
 MAX_DSET_INC = 6
 # => hyper_params
 L1_SIZE = 256
-L2_SIZE = 2048
+L2_SIZE = 4096
 
 
 def do_train(producer, model, id):
