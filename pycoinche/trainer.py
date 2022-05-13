@@ -12,12 +12,12 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 # => data sizes
 TRAIN_SIZE = 8*1024*1024
-TEST_SIZE = 128*1024
+TEST_SIZE = 256*1024
 EVAL_SIZE = 16*1024
-MB_SIZE = 256
+MB_SIZE = 128
 # => training params
 LOSS_FN = nn.L1Loss()
-MAX_EPOCHS = 10
+MAX_EPOCHS = 20
 MAX_EPOCH_INC = 0
 MAX_DSETS = 50
 MAX_DSET_INC = 6
@@ -27,7 +27,6 @@ L2_SIZE = 2048
 
 
 def do_train(producer, model, id):
-    print(f" ## Training(#{id})", flush=True)
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
@@ -82,12 +81,14 @@ def main():
             gen_func=gengames_nn(model, torch.device("cpu"))
         ) as producer:
             print("...\n", flush=True)
+            print(f" ## Training", flush=True)
             model = do_train(producer, model, f"{hepoch:0>2d}")
 
             if hepoch % 3 == 2:
                 print()
                 new_model = DroppingNN(L1_SIZE, L2_SIZE)
                 new_model.to(DEVICE)
+                print(f" ## Training (bis)", flush=True)
                 new_model = do_train(producer, new_model, f"bis-{hepoch:0>2d}")
 
         eval = do_eval(model, f"{hepoch+1}")
