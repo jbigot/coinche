@@ -75,11 +75,9 @@ def main():
     new_model = None
     for hepoch in range(100):
         print(f"\n\n # Hyper epoch {hepoch+1}", end='', flush=True)
-        with Producer(
-            window=window,
-            prod_rounds=prod_rounds,
-            gen_func=gengames_nn(model, torch.device("cpu"))
-        ) as producer:
+        with Producer(window=window,
+                      prod_rounds=prod_rounds,
+                      gen_func=gengames_nn(model, DEVICE)) as producer:
             print("...\n", flush=True)
             print(f" ## Training", flush=True)
             model = do_train(producer, model, f"{hepoch:0>2d}")
