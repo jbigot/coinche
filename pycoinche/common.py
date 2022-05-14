@@ -100,13 +100,13 @@ class CamiNN(nn.Module):
         self.stack = nn.Sequential(
             nn.Flatten(),
             nn.Linear(9*32, 256),
-            nn.ReLU(),
+            nn.Sigmoid(),
             nn.Linear(256, 256),
-            nn.ReLU(),
+            nn.Sigmoid(),
             nn.Linear(256, 256),
-            nn.ReLU(),
+            nn.Sigmoid(),
             nn.Linear(256, 256),
-            nn.ReLU(),
+            nn.Sigmoid(),
             nn.Linear(256, 2),
             nn.Flatten(),
         )
