@@ -19,9 +19,8 @@ NB_SUBEVAL = 8
 MB_SIZE = 512
 # => training params
 LOSS_FN = nn.MSELoss()
-LEARNING_RATE = 5e-4
-MAX_EPOCHS = 5
-MAX_EPOCH_INC = 0
+MAX_EPOCHS = 9
+MAX_EPOCH_INC = 1
 MAX_DSETS = 100
 MAX_DSET_INC = 6
 NB_HYPER_EPOCHS = 100
@@ -34,8 +33,6 @@ def do_train(producer, model, id, factor=1,):
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
-                       optimizer=torch.optim.SGD(model.parameters(),
-                                                 lr=LEARNING_RATE),
                        train_size=TRAIN_SIZE,
                        test_size=TEST_SIZE,
                        mb_size=MB_SIZE,
@@ -43,7 +40,6 @@ def do_train(producer, model, id, factor=1,):
                        max_dset_inc=MAX_DSET_INC*factor,
                        max_epochs=MAX_EPOCHS,
                        max_epoch_inc=MAX_EPOCH_INC,
-                       device=DEVICE,
                        save=f"model{id}",
                        )
     print()
@@ -66,7 +62,6 @@ def main():
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
     print(f"MB_SIZE = {MB_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
-    print(f"LEARNING_RATE = {LEARNING_RATE}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"MAX_EPOCH_INC = {MAX_EPOCH_INC}")
     print(f"MAX_DSETS = {MAX_DSETS}")
@@ -75,8 +70,7 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
 
     prod_rounds = cpu_count()*16
-    prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1) //
-                   (prod_rounds*6*32))*prod_rounds
+    prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1)//(prod_rounds*6*32))*prod_rounds
     window = (TRAIN_SIZE + prod_rounds*32*6-1) // (prod_rounds*32*6)
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")

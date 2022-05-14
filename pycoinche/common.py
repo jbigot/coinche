@@ -85,8 +85,8 @@ class DroppingNN(nn.Module):
             nn.Linear(l1s, l2s),
             nn.ReLU(),
             nn.Dropout(p=.1),
-            nn.Linear(l2s, 1),
-            nn.Flatten(0),
+            nn.Linear(l2s, 2),
+            nn.Flatten(),
         )
 
     def forward(self, x):
@@ -123,7 +123,7 @@ def suite_shuffle(input, expect):
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
     for shuf in SHUFS:
         res_in.append(input[:, :, (0,)+shuf, :].view(-1, 9, 32))
-    expect = expect[None, ...].expand(6, -1).reshape(-1)
+    expect = expect[None, ...].expand(6, -1, -1).reshape(-1, 2)
     return torch.cat(res_in).to(DEVICE, non_blocking=True), expect.to(DEVICE, non_blocking=True)
 
 

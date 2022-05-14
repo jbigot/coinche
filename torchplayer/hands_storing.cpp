@@ -28,12 +28,8 @@ void HandsStoring::on_round_played(std::array<CardList, 2>, std::array<int, 2> r
 		std::array<int, 2>)
 {
 	++m_round_id;
-	auto score = round_score[m_id.team().id()] - round_score[(m_id.team() + 1).id()];
-	if (score > 0) {
-		score += 162;
-	} else {
-		score -= 162;
+	for (auto const tt: views::iota(0, static_cast<int>(Team::ALL.size()))) {
+		m_round_expectations.index_put_({ti::Slice(), tt}, round_score[(m_id.team() + tt).id()]);
 	}
-	auto const& val = (m_id.team().id() * 2 - 1) * score;
-	m_round_expectations.index_put_({ti::Slice()}, score);
 }
+
