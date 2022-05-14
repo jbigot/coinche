@@ -209,7 +209,8 @@ class Producer:
         while True:
             self._producer.health_check()
             try:
-                states, expect = suite_shuffle(self._queue.get(timeout=1))
+                states, expect = self._queue.get(timeout=1)
+                states, expect = suite_shuffle(states, expect)
                 print(f'\033[1D \033[1D', end='', flush=True)
                 states = states.detach().to(device, non_blocking=True)
                 expect = expect.detach().to(device, non_blocking=True)
