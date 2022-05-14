@@ -20,7 +20,7 @@ static py::tuple game_shape()
 
 static py::tuple result_shape()
 {
-	return py::make_tuple(NB_CARDS, Team::ALL.size());
+	return py::make_tuple(NB_CARDS);
 }
 
 }} // namespace ::py_c

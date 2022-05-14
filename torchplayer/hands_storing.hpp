@@ -22,14 +22,14 @@ private:
 	/// a Tensor[NB_CARDS][NB_CARDSETS][NB_CARDS]
 	torch::Tensor m_round_hands;
 
-	/// a Tensor[NB_CARDS][NB_TEAMS]
+	/// a Tensor[NB_CARDS]
 	torch::Tensor m_round_expectations;
 
 public:
 	/// a Tensor[NB_ROUNDS][NB_CARDS][NB_CARDSETS][NB_CARDS]
 	torch::Tensor m_hand_batches;
 
-	/// a Tensor[NB_ROUNDS][NB_CARDS][NB_TEAMS]
+	/// a Tensor[NB_ROUNDS][NB_CARDS]
 	torch::Tensor m_expectation_batches;
 
 	HandsStoring(PlayerId id): Player(id), m_id(id) {}
