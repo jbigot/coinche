@@ -65,7 +65,7 @@ def main():
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
     print(f"MB_SIZE = {MB_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
-    print(f"LOSS_FN = {LOSS_FN}")
+    print(f"LEARNING_RATE = {LEARNING_RATE}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"MAX_EPOCH_INC = {MAX_EPOCH_INC}")
     print(f"MAX_DSETS = {MAX_DSETS}")
