@@ -19,7 +19,7 @@ NB_SUBEVAL = 8
 MB_SIZE = 512
 # => training params
 LOSS_FN = nn.MSELoss()
-LEARNING_RATE = 1e-4
+LEARNING_RATE = 1e-3
 MAX_EPOCHS = 5
 MAX_EPOCH_INC = 0
 MAX_DSETS = 100
@@ -64,6 +64,7 @@ def main():
     print(f"EVAL_SIZE = {EVAL_SIZE}")
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
     print(f"MB_SIZE = {MB_SIZE}")
+    print(f"LOSS_FN = {LOSS_FN}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"MAX_EPOCH_INC = {MAX_EPOCH_INC}")
