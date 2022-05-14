@@ -117,7 +117,7 @@ class CamiNN(nn.Module):
         return self.stack(x)
 
 
-def suite_shuffle(input, expect):
+def suite_shuffle(input, expect, device=DEVICE):
     assert input.size(0) == expect.size(0), "Size mismatch between tensors"
     input = input.view(-1, 9, 4, 8)
     assert input.size(0) == expect.size(0), "Size mismatch between tensors"
@@ -126,7 +126,7 @@ def suite_shuffle(input, expect):
     for shuf in SHUFS:
         res_in.append(input[:, :, (0,)+shuf, :].view(-1, 9, 32))
     expect = expect[None, ...].expand(6, -1, -1).reshape(-1, 2)
-    return torch.cat(res_in).to(DEVICE, non_blocking=True), expect.to(DEVICE, non_blocking=True)
+    return torch.cat(res_in).to(device, non_blocking=True), expect.to(device, non_blocking=True)
 
 
 class ProducerThread(Thread):
@@ -210,7 +210,7 @@ class Producer:
             self._producer.health_check()
             try:
                 states, expect = self._queue.get(timeout=1)
-                states, expect = suite_shuffle(states, expect)
+                states, expect = suite_shuffle(states, expect, device=device)
                 print(f'\033[1D \033[1D', end='', flush=True)
                 states = states.detach().to(device, non_blocking=True)
                 expect = expect.detach().to(device, non_blocking=True)
