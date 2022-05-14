@@ -18,7 +18,7 @@ EVAL_SIZE = 8*1024
 NB_SUBEVAL = 8
 MB_SIZE = 512
 # => training params
-LOSS_FN = nn.L1Loss()
+LOSS_FN = nn.MSELoss()
 MAX_EPOCHS = 9
 MAX_EPOCH_INC = 1
 MAX_DSETS = 100
@@ -90,8 +90,8 @@ def main():
                     new_eval = do_eval(new_model, f"{hepoch}-bis")
                     if new_eval > eval:
                         model = new_model
-                        new_model = None
                         print("\n ## Update model = modelbis", flush=True)
+                    new_model = None
 
                 torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
