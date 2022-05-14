@@ -99,19 +99,17 @@ class CamiNN(nn.Module):
         super(CamiNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
-            nn.Linear(9*32, 1024),
+            nn.Linear(9*32, 512),
             nn.Sigmoid(),
-            nn.Linear(1024, 256),
+            nn.Linear(512, 512),
             nn.Sigmoid(),
-            nn.Linear(256, 256),
+            nn.Linear(512, 512),
             nn.Sigmoid(),
-            nn.Linear(256, 128),
+            nn.Linear(512, 2048),
             nn.Sigmoid(),
-            nn.Linear(128, 64),
+            nn.Linear(2048, 2048),
             nn.Sigmoid(),
-            nn.Linear(64, 32),
-            nn.Sigmoid(),
-            nn.Linear(32, 2),
+            nn.Linear(2048, 2),
             nn.Flatten(),
         )
 
@@ -161,7 +159,7 @@ class ProducerThread(Thread):
                 states = states.view(gs[0]*gs[1], *gs[2:])
                 expectations = expectations.view(rs[0]*rs[1], *rs[2:])
 
-                data = suite_shuffle(states, expectations)
+                data = (states, expectations)
                 while data is not None and not self._stop_requested:
                     try:
                         self._queue.put(data, timeout=1)
@@ -211,7 +209,7 @@ class Producer:
         while True:
             self._producer.health_check()
             try:
-                states, expect = self._queue.get(timeout=1)
+                states, expect = suite_shuffle(self._queue.get(timeout=1))
                 print(f'\033[1D \033[1D', end='', flush=True)
                 states = states.detach().to(device, non_blocking=True)
                 expect = expect.detach().to(device, non_blocking=True)
