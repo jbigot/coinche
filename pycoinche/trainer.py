@@ -2,7 +2,7 @@
 
 import torch
 from multiprocessing import cpu_count
-from pycoinche.common import DroppingNN, Producer, eval_nn, full_train, gengames_nn
+from pycoinche.common import CamiNN, Producer, eval_nn, full_train, gengames_nn
 from torch import nn
 
 
@@ -75,7 +75,7 @@ def main():
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
-    model = DroppingNN(L1_SIZE, L2_SIZE)
+    model = CamiNN()
     model.to(DEVICE)
     new_model = None
     for hepoch in range(NB_HYPER_EPOCHS):
@@ -101,7 +101,7 @@ def main():
 
             if hepoch % 3 == 2:
                 print()
-                new_model = DroppingNN(L1_SIZE, L2_SIZE)
+                new_model = CamiNN()
                 new_model.to(DEVICE)
                 print(f" ## Training (bis)", flush=True)
                 new_model = do_train(producer,

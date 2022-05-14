@@ -93,6 +93,28 @@ class DroppingNN(nn.Module):
         return self.stack(x)
 
 
+class CamiNN(nn.Module):
+
+    def __init__(self):
+        super(DroppingNN, self).__init__()
+        self.stack = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(9*32, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, 2),
+            nn.Flatten(),
+        )
+
+    def forward(self, x):
+        return self.stack(x)
+
+
 def suite_shuffle(input, expect):
     assert input.size(0) == expect.size(0), "Size mismatch between tensors"
     input = input.view(-1, 9, 4, 8)
