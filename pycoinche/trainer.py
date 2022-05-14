@@ -19,10 +19,11 @@ NB_SUBEVAL = 8
 MB_SIZE = 512
 # => training params
 LOSS_FN = nn.MSELoss()
-MAX_EPOCHS = 9
+LEARNING_RATE = 1e-4
+MAX_EPOCHS = 5
 MAX_EPOCH_INC = 0
 MAX_DSETS = 100
-MAX_DSET_INC = 6
+MAX_DSET_INC = 4
 NB_HYPER_EPOCHS = 100
 # => hyper_params
 L1_SIZE = 256
@@ -33,6 +34,8 @@ def do_train(producer, model, id, factor=1,):
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
+                       optimizer=torch.optim.SGD(
+                           model.parameters(), lr=LEARNING_RATE),
                        train_size=TRAIN_SIZE,
                        test_size=TEST_SIZE,
                        mb_size=MB_SIZE,
@@ -70,7 +73,8 @@ def main():
     print(f"L2_SIZE = {L2_SIZE}")
 
     prod_rounds = cpu_count()*16
-    prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1)//(prod_rounds*6*32))*prod_rounds
+    prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1) //
+                   (prod_rounds*6*32))*prod_rounds
     window = (TRAIN_SIZE + prod_rounds*32*6-1) // (prod_rounds*32*6)
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
