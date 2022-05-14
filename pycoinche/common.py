@@ -394,9 +394,9 @@ def full_train(datagen,
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_dset_inc:
+            num_inc = num_inc + 1
             print(
                 f"\033[33m{loss_change:<+8.2g}% :|\033[0m ({num_inc})", flush=True)
-            num_inc = num_inc + 1
         else:
             print(
                 f"\033[31m{loss_change:<+8.2g}% :(\033[0m ok, done!", flush=True)
