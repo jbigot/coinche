@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 
-import gc
-import math
 import torch
 
+from gc import collect as gc_collect
 from queue import Queue, Full, Empty
 from threading import Thread
 from torch import nn
@@ -286,7 +285,7 @@ def dset_train(train_data,
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
-    best_loss = math.inf
+    best_loss = test(test_data, model, loss_fn=loss_fn)
     num_inc = 0
     for epoch in range(max_epochs):
         print(f"\n E{epoch+1:<3d} ", end='', flush=True)
@@ -296,14 +295,17 @@ def dset_train(train_data,
                             optimizer=optimizer)
         new_loss = test(test_data, model, loss_fn=loss_fn)
         if new_loss < best_loss:
-            print(f" (\033[92m{new_loss:<5.4g}\033[0m)", end='', flush=True)
+            print(
+                f" (\033[92m{new_loss-best_loss:<5.4g}\033[0m)", end='', flush=True)
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_epoch_inc:
-            print(f" (\033[33m{new_loss:<5.4g}\033[0m)", end='', flush=True)
+            print(
+                f" (\033[33m{new_loss-best_loss:<5.4g}\033[0m)", end='', flush=True)
             num_inc = num_inc + 1
         else:
-            print(f" (\033[31m{new_loss:<5.4g}\033[0m)", end='', flush=True)
+            print(
+                f" (\033[31m{new_loss-best_loss:<5.4g}\033[0m)", end='', flush=True)
             break
     return model
 
@@ -336,8 +338,8 @@ def full_train(datagen,
         test_mb_size //= 2
 
     hypertest_data = datagen(test_size, test_mb_size, device=device)
+    best_loss = test(hypertest_data, model, loss_fn=loss_fn)
     print()
-    best_loss = math.inf
     num_inc = 0
     for dset_id in range(max_dsets):
         print(f"Dset {dset_id+1} ", end='', flush=True)
@@ -354,7 +356,7 @@ def full_train(datagen,
 
         del train_data
         del test_data
-        gc.collect()
+        gc_collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
@@ -364,16 +366,16 @@ def full_train(datagen,
         new_loss = test(hypertest_data, model, loss_fn=loss_fn)
         print(" => ", end='')
         if new_loss < best_loss:
-            print(f"\033[92m{new_loss:<5.4g} :)\033[0m", flush=True)
+            print(f"\033[92m{new_loss-best_loss:<5.4g} :)\033[0m", flush=True)
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_dset_inc:
             print(
-                f"\033[33m{new_loss:<5.4g} :|\033[0m ({num_inc})", flush=True)
+                f"\033[33m{new_loss-best_loss:<5.4g} :|\033[0m ({num_inc})", flush=True)
             num_inc = num_inc + 1
         else:
             print(
-                f"\033[31m{new_loss:<5.4g} :(\033[0m ok, done!", flush=True)
+                f"\033[31m{new_loss-best_loss:<5.4g} :(\033[0m ok, done!", flush=True)
             break
 
     return model
