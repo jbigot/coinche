@@ -316,7 +316,7 @@ def dset_train(train_data,
                             loss_fn=loss_fn,
                             optimizer=optimizer)
         new_loss = test(test_data, model, loss_fn=loss_fn)
-        loss_change = (new_loss-best_loss)*100/best_loss
+        loss_change = (new_loss-best_loss)*200/(best_loss+new_loss)
         if new_loss < best_loss:
             print(
                 f" (\033[92m{loss_change:<+5.2g}%\033[0m)", end='', flush=True)
@@ -388,7 +388,7 @@ def full_train(datagen,
 
         new_loss = test(hypertest_data, model, loss_fn=loss_fn)
         print(" => ", end='')
-        loss_change = (new_loss-best_loss)*100/best_loss
+        loss_change = (new_loss-best_loss)*200/(best_loss+new_loss)
         if new_loss < best_loss:
             print(f"\033[92m{loss_change:<+5.2g}% :)\033[0m", flush=True)
             best_loss = new_loss
