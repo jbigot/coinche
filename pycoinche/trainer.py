@@ -25,7 +25,7 @@ MAX_EPOCH_INC = 0
 MAX_DSETS = 15
 MAX_DSET_INC = 3
 NB_HYPER_EPOCHS = 200
-REPLACE_PERIOD = 10
+REPLACE_PERIOD = 15
 
 
 def do_train(producer, model, id, factor=1,):
