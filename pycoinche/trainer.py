@@ -11,7 +11,7 @@ from torchinfo import summary
 # => Device used for training
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
-PROD_DEVICE = DEVICE
+PROD_DEVICE = torch.device("cpu")
 # => data sizes
 TRAIN_SIZE = 6*1024*1024
 TEST_SIZE = 768*1024
@@ -53,9 +53,9 @@ def do_init(datagen):
     model = DeepNN()
     model.to(DEVICE)
     print(f"Init dset ", end='', flush=True)
-    train_data = datagen(2*TRAIN_SIZE, 2*MB_SIZE, device=DEVICE)
+    train_data = datagen(2*TRAIN_SIZE, MB_SIZE//2, device=DEVICE)
     test_data = datagen(TEST_SIZE, MB_SIZE, device=DEVICE)
-    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE/1000)
+    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE/500)
     model = dset_train(train_data,
                        test_data,
                        model,
@@ -68,7 +68,7 @@ def do_init(datagen):
 
 
 def do_eval(model, id):
-    print(f" ## Eval(#{id})", end='', flush=True)
+    print(f" ## Eval({id})", end='', flush=True)
     eval_mean, eval_std = eval_nn(
         EVAL_SIZE, model, nb_subeval=NB_SUBEVAL, device=DEVICE)
     print(f" {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})", flush=True)
@@ -105,10 +105,12 @@ def main():
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
         model = do_init(datagen)
 
+    prod_model = model
+    best_win_rate = 0
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=window,
                       prod_rounds=prod_rounds,
-                      gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
+                      gen_func=gengames_nn(prod_model, PROD_DEVICE)) as datagen:
 
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
 
@@ -117,20 +119,22 @@ def main():
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
                 print(f"\n ## Training (bis)", flush=True)
-                new_model = do_init(datagen)
-                new_model = do_train(datagen,
-                                     new_model,
+                model_bis = do_train(datagen,
+                                     do_init(datagen),
                                      f"bis-{hepoch:0>2d}",
                                      2)
 
-        eval = do_eval(model, f"{hepoch}")
-        if new_model is not None:
+        win_rate = do_eval(model, f"{hepoch}")
+        if model_bis is not None:
             print()
-            new_eval = do_eval(new_model, f"{hepoch}-bis")
-            if new_eval > eval:
-                model = new_model
+            win_rate_bis = do_eval(model_bis, f"{hepoch}-bis")
+            if win_rate_bis > win_rate:
+                model = model_bis
+                win_rate = win_rate_bis
                 print("\n ## Update model = modelbis", flush=True)
-            new_model = None
+            model_bis = None
+        if win_rate > best_win_rate:
+            best_win_rate = win_rate
 
         torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
