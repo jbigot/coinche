@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 
 import torch
+
 from multiprocessing import cpu_count
-from pycoinche.common import (DeepNN, Producer, dset_train, eval_nn, full_train, gengames,
-                              gengames_nn,)
-from torch import nn
+from pycoinche.data import Producer, gengames, gengames_nn
+from pycoinche.nets import DeepNN
+from pycoinche.optim import dset_train, eval_nn, full_train
 from torchinfo import summary
 
 # parameters
@@ -19,7 +20,7 @@ EVAL_SIZE = 512
 NB_SUBEVAL = 5
 MB_SIZE = 512
 # => training params
-LOSS_FN = nn.MSELoss()
+LOSS_FN = torch.nn.MSELoss()
 LEARNING_RATE = 15e-5
 MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
@@ -110,6 +111,7 @@ def main():
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
         model = do_init(datagen)
 
+    model_bis = None
     prod_model = model
     best_win_rate = 0
     for hepoch in range(NB_HYPER_EPOCHS):
