@@ -7,7 +7,7 @@ from multiprocessing import cpu_count
 from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
-from pycoinche.nets import SkinnyNN as CoincheNN
+from pycoinche.nets import SkinnyNN2 as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train
 
 # parameters
