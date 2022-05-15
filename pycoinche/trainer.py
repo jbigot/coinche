@@ -55,7 +55,7 @@ def do_init(datagen):
     print(f"Init dset ", end='', flush=True)
     train_data = datagen(2*TRAIN_SIZE, MB_SIZE//2, device=DEVICE)
     test_data = datagen(TEST_SIZE, MB_SIZE, device=DEVICE)
-    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE/500)
+    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-4)
     model = dset_train(train_data,
                        test_data,
                        model,
@@ -69,8 +69,10 @@ def do_init(datagen):
 
 def do_eval(model, id):
     print(f" ## Eval({id})", end='', flush=True)
-    eval_mean, eval_std = eval_nn(
-        EVAL_SIZE, model, nb_subeval=NB_SUBEVAL, device=DEVICE)
+    eval_mean, eval_std = eval_nn(EVAL_SIZE,
+                                  model,
+                                  nb_subeval=NB_SUBEVAL,
+                                  device=DEVICE)
     print(f" {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})", flush=True)
     return eval_mean
 
@@ -135,6 +137,7 @@ def main():
             model_bis = None
         if win_rate > best_win_rate:
             best_win_rate = win_rate
+            prod_model = model
 
         torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
