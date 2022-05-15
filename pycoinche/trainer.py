@@ -107,7 +107,7 @@ def main():
     print(f"window = {window}")
 
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
-        print(f"\n\n # Initialization ...\n")
+        print(f"\n\n # Initialization...\n")
         model = do_init(datagen)
     best_win_rate = do_eval(model, f"{hepoch}")
 
