@@ -110,10 +110,10 @@ def main():
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
         print(f"\n\n # Initialization ...\n")
         model = do_init(datagen)
+    best_win_rate = do_eval(model, f"{hepoch}")
 
     model_bis = None
     prod_model = model
-    best_win_rate = 0
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=window,
                       prod_rounds=prod_rounds,
