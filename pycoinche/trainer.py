@@ -53,7 +53,7 @@ def do_train(datagen, model, id, factor=1,):
 
 
 def do_init(datagen):
-    model = DeepNN()
+    model = NN_TYPE()
     model.to(DEVICE)
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-4)
     model = full_train(datagen,
@@ -106,10 +106,8 @@ def main():
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
-    print()
-    print()
-
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
+        print(f"\n\n # Initialization {hepoch+1}...\n")
         model = do_init(datagen)
 
     model_bis = None
