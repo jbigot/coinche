@@ -141,15 +141,15 @@ class DeepNN(nn.Module):
 
 
 def suite_shuffle(input, expect, device=DEVICE):
-    assert input.size(0) == expect.size(0), "Size mismatch between tensors"
-    input = input.view(-1, 9, 4, 8)
-    assert input.size(0) == expect.size(0), "Size mismatch between tensors"
-    res_in = []
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
+    input = input.view(-1, 9, 4, 8)
+    res_in = []
     for shuf in SHUFS:
         res_in.append(input[:, :, (0,)+shuf, :].view(-1, 9, 32))
     expect = expect[None, ...].expand(6, -1, -1).reshape(-1, 2)
-    return torch.cat(res_in).to(device, non_blocking=True), expect.to(device, non_blocking=True)
+    res_in = torch.cat(res_in).detach().to(device, non_blocking=True)
+    expect = expect.detach().to(device, non_blocking=True)
+    return res_in, expect
 
 
 class ProducerThread(Thread):
@@ -197,6 +197,8 @@ class ProducerThread(Thread):
         if self._exception is not None:
             raise self._exception
         if not self.is_alive():
+            if self._exception is not None:
+                raise self._exception
             raise RuntimeError("dead thread")
 
     def stop(self, wait=True):
