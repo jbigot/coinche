@@ -2,6 +2,7 @@
 
 import torch
 
+from copy import deepcopy
 from multiprocessing import cpu_count
 from torchinfo import summary
 
@@ -141,7 +142,7 @@ def main():
             model_bis = None
         if win_rate > best_win_rate:
             best_win_rate = win_rate
-            prod_model = model
+            prod_model = deepcopy(model)
 
         torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
