@@ -26,11 +26,12 @@ MAX_DSETS = 15
 MAX_DSET_INC = 3
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 15
+NN_TYPE = DeepNN
 
 
-def do_train(producer, model, id, factor=1,):
+def do_train(datagen, model, id, factor=1,):
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE)
-    model = full_train(producer,
+    model = full_train(datagen,
                        model,
                        loss_fn=LOSS_FN,
                        optimizer=optimizer,
@@ -42,6 +43,24 @@ def do_train(producer, model, id, factor=1,):
                        max_epochs=MAX_EPOCHS,
                        max_epoch_inc=MAX_EPOCH_INC,
                        save=f"model{id}",
+                       )
+    print()
+    return model
+
+
+def do_init(datagen):
+    model = DeepNN()
+    model.to(DEVICE)
+    print(f"Init dset ", end='', flush=True)
+    train_data = datagen(2*TRAIN_SIZE, MB_SIZE, device=DEVICE)
+    test_data = datagen(TEST_SIZE, MB_SIZE, device=DEVICE)
+    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE/100)
+    model = dset_train(train_data,
+                       test_data,
+                       model,
+                       loss_fn=LOSS_FN,
+                       optimizer=optimizer,
+                       max_epochs=1,
                        )
     print()
     return model
@@ -70,6 +89,7 @@ def main():
     print(f"MAX_DSET_INC = {MAX_DSET_INC}")
     print(f"NB_HYPER_EPOCHS = {NB_HYPER_EPOCHS}")
     print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
+    summary(NN_TYPE())
 
     prod_rounds = cpu_count()*16
     prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1) //
@@ -78,42 +98,25 @@ def main():
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
-    model = DeepNN()
-    summary(model)
-    model.to(DEVICE)
-    new_model = None
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=window,
                       prod_rounds=prod_rounds,
                       gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
-
-            if hepoch == 0:
-                print(f"Dset 0 ", end='', flush=True)
-                train_data = datagen(2*TRAIN_SIZE, MB_SIZE, device=DEVICE)
-                test_data = datagen(TEST_SIZE, MB_SIZE, device=DEVICE)
-                optimizer = torch.optim.SGD(model.parameters(),
-                                            lr=LEARNING_RATE/100)
-                model = dset_train(train_data,
-                                   test_data,
-                                   model,
-                                   loss_fn=LOSS_FN,
-                                   optimizer=optimizer,
-                                   max_epochs=1,
-                                   )
-
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
             print(f" ## Training", flush=True)
+
+            if hepoch == 0:
+                model = do_init(datagen)
             model = do_train(datagen, model, f"{hepoch:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
-                print()
-                new_model = DeepNN()
-                new_model.to(DEVICE)
-                print(f" ## Training (bis)", flush=True)
+                print(f"\n ## Training (bis)", flush=True)
+                new_model = do_init(datagen)
                 new_model = do_train(datagen,
                                      new_model,
                                      f"bis-{hepoch:0>2d}",
                                      2)
+
         eval = do_eval(model, f"{hepoch}")
         if new_model is not None:
             print()
