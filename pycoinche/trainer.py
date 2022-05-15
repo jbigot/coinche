@@ -23,14 +23,14 @@ NB_SUBEVAL = 5
 MB_SIZE = 512
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-4
+LEARNING_RATE = 2e-2
 MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
-MAX_DSETS = 15
+MAX_DSETS = 7
 MAX_DSET_INC = 3
 MAX_PRE_DSETS = MAX_DSETS
 NB_HYPER_EPOCHS = 200
-REPLACE_PERIOD = 15
+REPLACE_PERIOD = 20
 
 
 def do_train(datagen, model, id, factor=1,):
