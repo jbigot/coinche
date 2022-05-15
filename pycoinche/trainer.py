@@ -7,7 +7,7 @@ from multiprocessing import cpu_count
 from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
-from pycoinche.nets import DeepNN as CoincheNN
+from pycoinche.nets import CamiNN as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train
 
 # parameters
@@ -23,7 +23,7 @@ NB_SUBEVAL = 5
 MB_SIZE = 512
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 5e-5
+LEARNING_RATE = 1e-3
 MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
 MAX_DSETS = 15
