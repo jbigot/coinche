@@ -74,3 +74,32 @@ class DeepNN(nn.Module):
 
     def forward(self, x):
         return self.stack(x)
+
+
+class SkinNN(nn.Module):
+
+    def __init__(self):
+        super(SkinNN, self).__init__()
+        self.stack = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(INPUT_FEATURES, 512),
+            nn.Dropout(p=.1),
+            nn.Sigmoid(),
+            nn.Linear(512, 128),
+            nn.Dropout(p=.1),
+            nn.Sigmoid(),
+            nn.Linear(128, 128),
+            nn.Dropout(p=.1),
+            nn.Sigmoid(),
+            nn.Linear(128, 128),
+            nn.Dropout(p=.1),
+            nn.Sigmoid(),
+            nn.Linear(128, 1024),
+            nn.Dropout(p=.1),
+            nn.Sigmoid(),
+            nn.Linear(1024, OUTPUT_FEATURES),
+            nn.Flatten(),
+        )
+
+    def forward(self, x):
+        return self.stack(x)
