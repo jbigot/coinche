@@ -5,5 +5,6 @@
 
 watch() {
    clear \
-&& tail -n+1 -f wk/*$(squeue -u $USER -h -SS -o%i | sed "$1q;d")*/trainer.out
+&& while [[ $(squeue -h -t R -u $USER|wc -l)  -lt $1 ]]; do sleep 1; done
+&& tail -n+1 -f wk/*$(squeue -h -t R -u $USER -SS -o%i | sed "$1q;d")*/trainer.out
 }
