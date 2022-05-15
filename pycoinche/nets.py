@@ -152,3 +152,29 @@ class SkinnyNN2(nn.Module):
 
     def forward(self, x):
         return self.stack(x)
+
+
+class SkinnyNN3(nn.Module):
+
+    def __init__(self):
+        super(SkinnyNN2, self).__init__()
+        self.stack = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(INPUT_FEATURES, 512),
+            nn.Sigmoid(),
+            nn.Linear(512, 512),
+            nn.Sigmoid(),
+            nn.Linear(512, 128),
+            nn.Sigmoid(),
+            nn.Linear(128, 128),
+            nn.LeakyReLU(),
+            nn.Linear(128, 128),
+            nn.LeakyReLU(),
+            nn.Linear(128, OUTPUT_FEATURES),
+            nn.Sigmoid(),
+            nn.Linear(OUTPUT_FEATURES, OUTPUT_FEATURES),
+            nn.Flatten(),
+        )
+
+    def forward(self, x):
+        return self.stack(x)
