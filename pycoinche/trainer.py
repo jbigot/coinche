@@ -121,19 +121,19 @@ def main():
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
 
             print(f" ## Training", flush=True)
-            model = do_train(datagen, model, f"{hepoch:0>2d}")
+            model = do_train(datagen, model, f"{hepoch+1:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
                 print(f"\n ## Training (bis)", flush=True)
                 model_bis = do_train(datagen,
                                      do_init(datagen),
-                                     f"bis-{hepoch:0>2d}",
+                                     f"bis-{hepoch+1:0>2d}",
                                      2)
 
-        win_rate = do_eval(model, f"{hepoch}")
+        win_rate = do_eval(model, f"{hepoch+1}")
         if model_bis is not None:
             print()
-            win_rate_bis = do_eval(model_bis, f"{hepoch}-bis")
+            win_rate_bis = do_eval(model_bis, f"{hepoch+1}-bis")
             if win_rate_bis > win_rate:
                 model = model_bis
                 win_rate = win_rate_bis
@@ -143,7 +143,7 @@ def main():
             best_win_rate = win_rate
             prod_model = deepcopy(model)
 
-        torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
+        torch.save(model.state_dict(), f"model-{hepoch+1:0>3d}.pth")
 
 
 if __name__ == '__main__':
