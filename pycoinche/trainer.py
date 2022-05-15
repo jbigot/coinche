@@ -26,8 +26,8 @@ LEARNING_RATE = 5e-5
 MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
 MAX_DSETS = 15
-MAX_PRE_DSETS = 4
 MAX_DSET_INC = 3
+MAX_PRE_DSETS = MAX_DSETS
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 15
 NN_TYPE = DeepNN
@@ -107,7 +107,7 @@ def main():
     print(f"window = {window}")
 
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
-        print(f"\n\n # Initialization {hepoch+1}...\n")
+        print(f"\n\n # Initialization ...\n")
         model = do_init(datagen)
 
     model_bis = None
