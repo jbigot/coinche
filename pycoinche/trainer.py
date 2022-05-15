@@ -4,6 +4,7 @@ import torch
 
 from copy import deepcopy
 from multiprocessing import cpu_count
+from pathlib import Path
 from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
@@ -32,6 +33,11 @@ MAX_PRE_DSETS = MAX_DSETS
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 20
 
+prod_rounds = cpu_count()*16
+prod_rounds = ((((TEST_SIZE+6*32*prod_rounds-1) // (prod_rounds*6*32)))
+               * prod_rounds)
+window = (TRAIN_SIZE + prod_rounds*32*6-1) // (prod_rounds*32*6)
+
 
 def do_train(datagen, model, id, factor=1,):
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE)
@@ -52,23 +58,28 @@ def do_train(datagen, model, id, factor=1,):
     return model
 
 
-def do_init(datagen):
-    model = CoincheNN()
-    model.to(DEVICE)
-    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-4)
-    model = full_train(datagen,
-                       model,
-                       loss_fn=LOSS_FN,
-                       optimizer=optimizer,
-                       train_size=2*TRAIN_SIZE,
-                       test_size=TEST_SIZE,
-                       mb_size=MB_SIZE//2,
-                       max_dsets=MAX_PRE_DSETS,
-                       max_dset_inc=0,
-                       max_epochs=1,
-                       save=f"model0-pre",
-                       )
-    print()
+def do_init(datagen, file=None):
+    if file is not None:
+        file = Path(file)
+        if file.is_file():
+            model = CoincheNN()
+            model.load_state_dict(torch.load(file))
+    with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
+        model = CoincheNN()
+        model.to(DEVICE)
+        optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-4)
+        model = full_train(datagen,
+                           model,
+                           loss_fn=LOSS_FN,
+                           optimizer=optimizer,
+                           train_size=2*TRAIN_SIZE,
+                           test_size=TEST_SIZE,
+                           mb_size=MB_SIZE//2,
+                           max_dsets=MAX_PRE_DSETS,
+                           max_dset_inc=0,
+                           max_epochs=1,
+                           save=f"model0-pre",
+                           )
     return model
 
 
@@ -98,18 +109,13 @@ def main():
     print(f"NB_HYPER_EPOCHS = {NB_HYPER_EPOCHS}")
     print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
     summary(CoincheNN())
-
-    prod_rounds = cpu_count()*16
-    prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1) //
-                   (prod_rounds*6*32))*prod_rounds
-    window = (TRAIN_SIZE + prod_rounds*32*6-1) // (prod_rounds*32*6)
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
-    with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
-        print(f"\n\n # Initialization...\n")
-        model = do_init(datagen)
+    print(f"\n\n # Initialization...\n")
+    model = do_init(datagen)
     best_win_rate = do_eval(model, "pre")
+    print()
 
     model_bis = None
     prod_model = model
@@ -148,4 +154,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
