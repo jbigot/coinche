@@ -52,16 +52,18 @@ def do_train(datagen, model, id, factor=1,):
 def do_init(datagen):
     model = DeepNN()
     model.to(DEVICE)
-    print(f"Init dset ", end='', flush=True)
-    train_data = datagen(2*TRAIN_SIZE, MB_SIZE//2, device=DEVICE)
-    test_data = datagen(TEST_SIZE, MB_SIZE, device=DEVICE)
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-4)
-    model = dset_train(train_data,
-                       test_data,
+    model = full_train(datagen,
                        model,
                        loss_fn=LOSS_FN,
                        optimizer=optimizer,
+                       train_size=2*TRAIN_SIZE,
+                       test_size=TEST_SIZE,
+                       mb_size=MB_SIZE//2,
+                       max_dsets=MAX_DSETS,
+                       max_dset_inc=0,
                        max_epochs=1,
+                       save=f"model0-pre",
                        )
     print()
     return model
