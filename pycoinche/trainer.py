@@ -7,7 +7,7 @@ from multiprocessing import cpu_count
 from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
-from pycoinche.nets import CamiNN as CoincheNN
+from pycoinche.nets import DeepNN as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train
 
 # parameters
@@ -148,3 +148,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
