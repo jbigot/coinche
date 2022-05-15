@@ -18,7 +18,7 @@ PROD_DEVICE = torch.device("cpu")
 # => data sizes
 TRAIN_SIZE = 6*1024*1024
 TEST_SIZE = 768*1024
-EVAL_SIZE = 512
+EVAL_SIZE = 1024
 NB_SUBEVAL = 5
 MB_SIZE = 512
 # => training params
@@ -78,7 +78,7 @@ def do_eval(model, id):
     eval_mean, eval_std = eval_nn(EVAL_SIZE,
                                   model,
                                   nb_subeval=NB_SUBEVAL,
-                                  device=DEVICE)
+                                  device=PROD_DEVICE)
     print(f" {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})", flush=True)
     return eval_mean
 
