@@ -2,7 +2,7 @@
 
 import torch
 from multiprocessing import cpu_count
-from pycoinche.common import DeepNN, Producer, eval_nn, full_train, gengames_nn
+from pycoinche.common import DeepNN, Producer, dset_train, eval_nn, full_train, gengames_nn
 from torch import nn
 from torchinfo import summary
 
@@ -19,7 +19,7 @@ NB_SUBEVAL = 5
 MB_SIZE = 512
 # => training params
 LOSS_FN = nn.MSELoss()
-LEARNING_RATE = 1e-5
+LEARNING_RATE = 5e-4
 MAX_EPOCHS = 3
 MAX_EPOCH_INC = 0
 MAX_DSETS = 15
@@ -85,35 +85,45 @@ def main():
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=window,
                       prod_rounds=prod_rounds,
-                      gen_func=gengames_nn(model, PROD_DEVICE)) as producer:
+                      gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
 
-            if hepoch > 0:
-                eval = do_eval(model, f"{hepoch}")
-                if new_model is not None:
-                    print()
-                    new_eval = do_eval(new_model, f"{hepoch}-bis")
-                    if new_eval > eval:
-                        model = new_model
-                        print("\n ## Update model = modelbis", flush=True)
-                    new_model = None
-
-                torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
+            if hepoch == 0:
+                print(f"Dset 0 ", end='', flush=True)
+                train_data = datagen(2*TRAIN_SIZE, MB_SIZE, device=DEVICE)
+                test_data = datagen(TEST_SIZE, MB_SIZE, device=DEVICE)
+                optimizer = torch.optim.SGD(model.parameters(),
+                                            lr=LEARNING_RATE/100)
+                model = dset_train(train_data,
+                                   test_data,
+                                   model,
+                                   loss_fn=LOSS_FN,
+                                   optimizer=optimizer,
+                                   max_epochs=1,
+                                   )
 
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
             print(f" ## Training", flush=True)
-            model = do_train(producer, model, f"{hepoch:0>2d}")
+            model = do_train(datagen, model, f"{hepoch:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
                 print()
                 new_model = DeepNN()
                 new_model.to(DEVICE)
                 print(f" ## Training (bis)", flush=True)
-                new_model = do_train(producer,
+                new_model = do_train(datagen,
                                      new_model,
                                      f"bis-{hepoch:0>2d}",
                                      2)
+        eval = do_eval(model, f"{hepoch}")
+        if new_model is not None:
+            print()
+            new_eval = do_eval(new_model, f"{hepoch}-bis")
+            if new_eval > eval:
+                model = new_model
+                print("\n ## Update model = modelbis", flush=True)
+            new_model = None
 
-    torch.save(model.state_dict(), f"model-{NB_HYPER_EPOCHS:0>3d}.pth")
+        torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
 
 
 if __name__ == '__main__':
