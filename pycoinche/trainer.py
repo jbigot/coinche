@@ -20,7 +20,7 @@ MB_SIZE = 512
 # => training params
 LOSS_FN = nn.MSELoss()
 LEARNING_RATE = 1e-4
-MAX_EPOCHS = 4
+MAX_EPOCHS = 3
 MAX_EPOCH_INC = 0
 MAX_DSETS = 15
 MAX_DSET_INC = 3
@@ -98,18 +98,6 @@ def main():
                     new_model = None
 
                 torch.save(model.state_dict(), f"model-{hepoch:0>3d}.pth")
-            else:
-                optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE/10)
-                train_data = producer(TRAIN_SIZE, MB_SIZE, device=DEVICE)
-                test_data = producer(TEST_SIZE, MB_SIZE, device=DEVICE)
-                model = dset_train(train_data,
-                                   test_data,
-                                   model,
-                                   loss_fn=LOSS_FN,
-                                   optimizer=optimizer,
-                                   max_epochs=MAX_EPOCHS//2,
-                                   max_epoch_inc=0,
-                                   )
 
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
             print(f" ## Training", flush=True)
