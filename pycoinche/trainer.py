@@ -98,15 +98,20 @@ def main():
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
+    print()
+    print()
+    
+    with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
+        model = do_init(datagen)
+
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=window,
                       prod_rounds=prod_rounds,
                       gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
-            print(f"\n\n # Hyper epoch {hepoch+1}...\n")
-            print(f" ## Training", flush=True)
 
-            if hepoch == 0:
-                model = do_init(datagen)
+            print(f"\n\n # Hyper epoch {hepoch+1}...\n")
+
+            print(f" ## Training", flush=True)
             model = do_train(datagen, model, f"{hepoch:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
