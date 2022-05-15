@@ -107,7 +107,7 @@ def main():
                                    model,
                                    loss_fn=LOSS_FN,
                                    optimizer=optimizer,
-                                   max_epochs=MAX_EPOCHS,
+                                   max_epochs=MAX_EPOCHS//2,
                                    max_epoch_inc=0,
                                    )
 
