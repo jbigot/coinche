@@ -11,7 +11,7 @@ from torchinfo import summary
 # => Device used for training
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
-PROD_DEVICE = torch.device("cpu")
+PROD_DEVICE = DEVICE
 # => data sizes
 TRAIN_SIZE = 6*1024*1024
 TEST_SIZE = 768*1024
@@ -53,9 +53,9 @@ def do_init(datagen):
     model = DeepNN()
     model.to(DEVICE)
     print(f"Init dset ", end='', flush=True)
-    train_data = datagen(2*TRAIN_SIZE, MB_SIZE, device=DEVICE)
+    train_data = datagen(2*TRAIN_SIZE, 2*MB_SIZE, device=DEVICE)
     test_data = datagen(TEST_SIZE, MB_SIZE, device=DEVICE)
-    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE/100)
+    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE/1000)
     model = dset_train(train_data,
                        test_data,
                        model,

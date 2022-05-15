@@ -142,13 +142,13 @@ class DeepNN(nn.Module):
 
 def suite_shuffle(input, expect, device=DEVICE):
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
-    input = input.view(-1, 9, 4, 8)
+    expect = expect[None, ...].expand(6, -1, -1).reshape(-1, 2)
+    expect = expect.detach().to(device, non_blocking=True)
+    input = input.view(-1, 9, 4, 8).detach().to(device)
     res_in = []
     for shuf in SHUFS:
         res_in.append(input[:, :, (0,)+shuf, :].view(-1, 9, 32))
-    expect = expect[None, ...].expand(6, -1, -1).reshape(-1, 2)
-    res_in = torch.cat(res_in).detach().to(device, non_blocking=True)
-    expect = expect.detach().to(device, non_blocking=True)
+    res_in = torch.cat(res_in).detach().to(device)
     return res_in, expect
 
 
