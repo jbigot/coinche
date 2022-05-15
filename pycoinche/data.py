@@ -28,8 +28,8 @@ def gengames_nn(model, device=DEVICE):
 
 
 def suite_shuffle(input, expect, device=DEVICE):
-    gs = game_shape()
-    rs = result_shape()
+    gs = game_shape
+    rs = result_shape
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
     expect = expect[None, ...].expand(6, -1, *rs[1:]).reshape(-1, *rs[1:])
     expect = expect.detach().to(device, non_blocking=True)
@@ -58,8 +58,8 @@ class ProducerThread(threading.Thread):
 
     def run(self):
         try:
-            gs = (self.prod_rounds,) + game_shape()
-            rs = (self.prod_rounds,) + result_shape()
+            gs = (self.prod_rounds,) + game_shape
+            rs = (self.prod_rounds,) + result_shape
             while not self._stop_requested:
                 states = torch.zeros(
                     gs, pin_memory=self.pin_memory, dtype=torch.float32)

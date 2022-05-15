@@ -5,8 +5,8 @@ from torch import nn
 from . import data
 
 
-INPUT_FEATURES = math.prod(data.game_shape()[1:])
-OUTPUT_FEATURES = math.prod(data.result_shape()[1:])
+INPUT_FEATURES = math.prod(data.game_shape[1:])
+OUTPUT_FEATURES = math.prod(data.result_shape[1:])
 
 
 class DroppingNN(nn.Module):
@@ -95,6 +95,32 @@ class SkinNN(nn.Module):
             nn.Dropout(p=.1),
             nn.Sigmoid(),
             nn.Linear(64, OUTPUT_FEATURES),
+            nn.Flatten(),
+        )
+
+    def forward(self, x):
+        return self.stack(x)
+
+
+class SkinnyNN(nn.Module):
+
+    def __init__(self):
+        super(SkinnyNN, self).__init__()
+        self.stack = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(INPUT_FEATURES, 512),
+            nn.LeakyReLU(),
+            nn.Linear(512, 512),
+            nn.LeakyReLU(),
+            nn.Linear(512, 128),
+            nn.LeakyReLU(),
+            nn.Linear(128, 128),
+            nn.Sigmoid(),
+            nn.Linear(128, 128),
+            nn.Sigmoid(),
+            nn.Linear(128, 128),
+            nn.Sigmoid(),
+            nn.Linear(128, OUTPUT_FEATURES),
             nn.Flatten(),
         )
 
