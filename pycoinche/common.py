@@ -129,10 +129,10 @@ class DeepNN(nn.Module):
             nn.Linear(512, 512),
             nn.Dropout(p=.08),
             nn.Sigmoid(),
-            nn.Linear(512, 512),
+            nn.Linear(512, 2048),
             nn.Dropout(p=.02),
             nn.Sigmoid(),
-            nn.Linear(512, 2),
+            nn.Linear(2048, 2),
             nn.Flatten(),
         )
 
