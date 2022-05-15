@@ -2,9 +2,9 @@
 
 import torch
 from multiprocessing import cpu_count
-from pycoinche.common import CamiNN, Producer, eval_nn, full_train, gengames_nn
+from pycoinche.common import DeepNN, Producer, eval_nn, full_train, gengames_nn
 from torch import nn
-
+from torchinfo import summary
 
 # parameters
 # => Device used for training
@@ -25,6 +25,7 @@ MAX_EPOCH_INC = 0
 MAX_DSETS = 15
 MAX_DSET_INC = 5
 NB_HYPER_EPOCHS = 200
+REPLACE_PERIOD = 6
 
 
 def do_train(producer, model, id, factor=1,):
@@ -67,6 +68,8 @@ def main():
     print(f"MAX_EPOCH_INC = {MAX_EPOCH_INC}")
     print(f"MAX_DSETS = {MAX_DSETS}")
     print(f"MAX_DSET_INC = {MAX_DSET_INC}")
+    print(f"NB_HYPER_EPOCHS = {NB_HYPER_EPOCHS}")
+    print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
 
     prod_rounds = cpu_count()*16
     prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1) //
@@ -75,7 +78,8 @@ def main():
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
 
-    model = CamiNN()
+    model = DeepNN()
+    summary(model)
     model.to(DEVICE)
     new_model = None
     for hepoch in range(NB_HYPER_EPOCHS):
@@ -99,9 +103,9 @@ def main():
             print(f" ## Training", flush=True)
             model = do_train(producer, model, f"{hepoch:0>2d}")
 
-            if hepoch % 3 == 2:
+            if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
                 print()
-                new_model = CamiNN()
+                new_model = DeepNN()
                 new_model.to(DEVICE)
                 print(f" ## Training (bis)", flush=True)
                 new_model = do_train(producer,

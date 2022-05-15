@@ -32,5 +32,6 @@ setup(
             'coinche_trainer=pycoinche.trainer:main',
         ]
     },
-    cmdclass={'build_ext': cpp_extension.BuildExtension}
+    cmdclass={'build_ext': cpp_extension.BuildExtension},
+    install_requires=['torchinfo'],
 )

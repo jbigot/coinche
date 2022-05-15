@@ -96,20 +96,49 @@ class DroppingNN(nn.Module):
 class CamiNN(nn.Module):
 
     def __init__(self):
-        super(CamiNN, self).__init__()
+        super(DroppingNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
-            nn.Linear(9*32, 512),
+            nn.Linear(9*32, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, 2),
+            nn.Flatten(),
+        )
+
+    def forward(self, x):
+        return self.stack(x)
+
+
+class DeepNN(nn.Module):
+
+    def __init__(self, *args, **kwargs):
+        super(DeepNN, self).__init__(*args, **kwargs)
+        self.stack = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(9*32, 256),
             nn.Sigmoid(),
-            nn.Linear(512, 512),
+            nn.Linear(256, 256),
+            nn.Dropout(p=.1),
             nn.Sigmoid(),
-            nn.Linear(512, 512),
+            nn.Linear(256, 128),
+            nn.Dropout(p=.08),
             nn.Sigmoid(),
-            nn.Linear(512, 2048),
+            nn.Linear(128, 128),
+            nn.Dropout(p=.06),
             nn.Sigmoid(),
-            nn.Linear(2048, 2048),
+            nn.Linear(128, 256),
+            nn.Dropout(p=.05),
             nn.Sigmoid(),
-            nn.Linear(2048, 2),
+            nn.Linear(256, 256),
+            nn.Dropout(p=.03),
+            nn.LeakyReLU(),
+            nn.Linear(256, 2),
             nn.Flatten(),
         )
 
