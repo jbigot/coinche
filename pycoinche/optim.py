@@ -149,7 +149,7 @@ def full_train(datagen,
     print()
     num_inc = 0
     for dset_id in range(max_dsets):
-        print(f"Dset {dset_id+1} ", end='', flush=True)
+        print(f"Dset {dset_id+1}   ", end='', flush=True)
         train_data = datagen(train_size, mb_size, device=device)
         test_data = datagen(test_size, test_mb_size, device=device)
         model = dset_train(train_data,
