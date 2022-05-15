@@ -58,29 +58,27 @@ def do_train(datagen, model, id, factor=1,):
     return model
 
 
-def do_init(datagen, file=None):
-    if file is not None:
-        file = Path(file)
-        if file.is_file():
-            model = CoincheNN()
-            model.load_state_dict(torch.load(file))
+def do_init(file=None):
+    model = CoincheNN()
+    model.to(DEVICE)
+    if file is not None and Path(file).is_file():
+        model.load_state_dict(torch.load(file))
+        return model
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
-        model = CoincheNN()
-        model.to(DEVICE)
-        optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-4)
+        optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-2)
         model = full_train(datagen,
                            model,
                            loss_fn=LOSS_FN,
                            optimizer=optimizer,
                            train_size=2*TRAIN_SIZE,
                            test_size=TEST_SIZE,
-                           mb_size=MB_SIZE//2,
+                           mb_size=MB_SIZE,
                            max_dsets=MAX_PRE_DSETS,
-                           max_dset_inc=0,
-                           max_epochs=1,
+                           max_dset_inc=MAX_DSET_INC//2,
+                           max_epochs=MAX_EPOCHS//2,
                            save=f"model0-pre",
                            )
-    return model
+        return model
 
 
 def do_eval(model, id):
@@ -108,12 +106,12 @@ def main():
     print(f"MAX_DSET_INC = {MAX_DSET_INC}")
     print(f"NB_HYPER_EPOCHS = {NB_HYPER_EPOCHS}")
     print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
-    summary(CoincheNN())
     print(f"prod_rounds = {prod_rounds}")
     print(f"window = {window}")
+    summary(CoincheNN())
 
     print(f"\n\n # Initialization...\n")
-    model = do_init(datagen)
+    model = do_init()
     best_win_rate = do_eval(model, "pre")
     print()
 
