@@ -3,10 +3,11 @@
 import torch
 
 from multiprocessing import cpu_count
+from torchinfo import summary
+
 from pycoinche.data import Producer, gengames, gengames_nn
 from pycoinche.nets import DeepNN
 from pycoinche.optim import dset_train, eval_nn, full_train
-from torchinfo import summary
 
 # parameters
 # => Device used for training

@@ -4,10 +4,14 @@ import itertools
 import math
 import statistics
 import torch
-from pycoinche.common import DroppingNN, Producer, optim, test
+
 from random import shuffle
 from torch import nn
 from torch.utils.data import DataLoader
+
+from pycoinche.data import Producer
+from pycoinche.optim import full_train, test
+from pycoinche.nets import DroppingNN
 
 
 # parameters
@@ -59,13 +63,13 @@ def main():
             for retry in range(BEST_OF):
                 print(f"DroppingNN({l1s}, {l2s}): try {retry+1}/{BEST_OF}",
                       flush=True)
-                model = optim(datagen,
-                              DroppingNN(l1s, l2s),
-                              train_size=TRAINING_SIZE,
-                              mb_size=MB_SIZE,
-                              max_epoch=MAX_EPOCHS,
-                              max_inc=MAX_INC,
-                              test_size=TEST_SIZE)
+                model = full_train(datagen,
+                                   DroppingNN(l1s, l2s),
+                                   train_size=TRAINING_SIZE,
+                                   mb_size=MB_SIZE,
+                                   max_epoch=MAX_EPOCHS,
+                                   max_inc=MAX_INC,
+                                   test_size=TEST_SIZE)
                 loss.append(test(nn.MSELoss(), model, test_loader))
                 print(f"DroppingNN({l1s}, {l2s}): try {retry+1}/{BEST_OF}"
                       f" => {loss}", flush=True)
