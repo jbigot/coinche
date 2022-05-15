@@ -7,7 +7,7 @@ from multiprocessing import cpu_count
 from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
-from pycoinche.nets import DeepNN
+from pycoinche.nets import DeepNN as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train
 
 # parameters
@@ -31,7 +31,6 @@ MAX_DSET_INC = 3
 MAX_PRE_DSETS = MAX_DSETS
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 15
-NN_TYPE = DeepNN
 
 
 def do_train(datagen, model, id, factor=1,):
@@ -54,7 +53,7 @@ def do_train(datagen, model, id, factor=1,):
 
 
 def do_init(datagen):
-    model = NN_TYPE()
+    model = CoincheNN()
     model.to(DEVICE)
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-4)
     model = full_train(datagen,
@@ -98,7 +97,7 @@ def main():
     print(f"MAX_DSET_INC = {MAX_DSET_INC}")
     print(f"NB_HYPER_EPOCHS = {NB_HYPER_EPOCHS}")
     print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
-    summary(NN_TYPE())
+    summary(CoincheNN())
 
     prod_rounds = cpu_count()*16
     prod_rounds = ((TEST_SIZE+6*32*prod_rounds-1) //
