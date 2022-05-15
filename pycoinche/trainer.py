@@ -14,7 +14,7 @@ PROD_DEVICE = torch.device("cpu")
 # => data sizes
 TRAIN_SIZE = 6*1024*1024
 TEST_SIZE = 768*1024
-EVAL_SIZE = 1024
+EVAL_SIZE = 256
 NB_SUBEVAL = 5
 MB_SIZE = 256
 # => training params
@@ -22,10 +22,10 @@ LOSS_FN = nn.MSELoss()
 LEARNING_RATE = 1e-3
 MAX_EPOCHS = 4
 MAX_EPOCH_INC = 0
-MAX_DSETS = 15
+MAX_DSETS = 20
 MAX_DSET_INC = 5
 NB_HYPER_EPOCHS = 200
-REPLACE_PERIOD = 6
+REPLACE_PERIOD = 10
 
 
 def do_train(producer, model, id, factor=1,):
