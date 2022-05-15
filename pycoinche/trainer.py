@@ -22,18 +22,18 @@ LOSS_FN = nn.MSELoss()
 LEARNING_RATE = 1e-3
 MAX_EPOCHS = 4
 MAX_EPOCH_INC = 0
-MAX_DSETS = 20
-MAX_DSET_INC = 5
+MAX_DSETS = 15
+MAX_DSET_INC = 3
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 10
 
 
 def do_train(producer, model, id, factor=1,):
+    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE)
     model = full_train(producer,
                        model,
                        loss_fn=LOSS_FN,
-                       optimizer=torch.optim.SGD(
-                           model.parameters(), lr=LEARNING_RATE),
+                       optimizer=optimizer,
                        train_size=TRAIN_SIZE,
                        test_size=TEST_SIZE,
                        mb_size=MB_SIZE,
