@@ -24,6 +24,7 @@ LEARNING_RATE = 15e-5
 MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
 MAX_DSETS = 15
+MAX_PRE_DSETS = 4
 MAX_DSET_INC = 3
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 15
@@ -60,7 +61,7 @@ def do_init(datagen):
                        train_size=2*TRAIN_SIZE,
                        test_size=TEST_SIZE,
                        mb_size=MB_SIZE//2,
-                       max_dsets=MAX_DSETS,
+                       max_dsets=MAX_PRE_DSETS,
                        max_dset_inc=0,
                        max_epochs=1,
                        save=f"model0-pre",
