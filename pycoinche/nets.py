@@ -32,7 +32,7 @@ class DroppingNN(nn.Module):
 class CamiNN(nn.Module):
 
     def __init__(self):
-        super(DroppingNN, self).__init__()
+        super(CamiNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
             nn.Linear(INPUT_FEATURES, 256),
