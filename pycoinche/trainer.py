@@ -2,7 +2,8 @@
 
 import torch
 from multiprocessing import cpu_count
-from pycoinche.common import DeepNN, Producer, dset_train, eval_nn, full_train, gengames_nn
+from pycoinche.common import (DeepNN, Producer, dset_train, eval_nn, full_train, gengames,
+                              gengames_nn,)
 from torch import nn
 from torchinfo import summary
 
@@ -100,7 +101,7 @@ def main():
 
     print()
     print()
-    
+
     with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
         model = do_init(datagen)
 
