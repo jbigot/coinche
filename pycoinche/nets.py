@@ -11,8 +11,8 @@ OUTPUT_FEATURES = math.prod(data.result_shape()[1:])
 
 class DroppingNN(nn.Module):
 
-    def __init__(self, l1s=2048, l2s=2048, *args, **kwargs):
-        super(DroppingNN, self).__init__(*args, **kwargs)
+    def __init__(self, l1s=2048, l2s=2048):
+        super(DroppingNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
             nn.Linear(INPUT_FEATURES, l1s),
@@ -31,8 +31,8 @@ class DroppingNN(nn.Module):
 
 class CamiNN(nn.Module):
 
-    def __init__(self, *args, **kwargs):
-        super(DroppingNN, self).__init__(*args, **kwargs)
+    def __init__(self):
+        super(DroppingNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
             nn.Linear(INPUT_FEATURES, 256),
@@ -53,8 +53,8 @@ class CamiNN(nn.Module):
 
 class DeepNN(nn.Module):
 
-    def __init__(self, *args, **kwargs):
-        super(DeepNN, self).__init__(*args, **kwargs)
+    def __init__(self):
+        super(DeepNN, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
             nn.Linear(INPUT_FEATURES, 512),
