@@ -25,6 +25,7 @@ MB_SIZE = 512
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 LEARNING_RATE = 1e-3
+MOMENTUM = .05
 MAX_EPOCHS = 5
 MAX_EPOCH_INC = 0
 MAX_DSETS = 10
@@ -40,7 +41,7 @@ WINDOW = (TRAIN_SIZE + PROD_ROUNDS*32*6-1) // (PROD_ROUNDS*32*6)
 
 
 def do_train(datagen, model, *, learning_rate=LEARNING_RATE, **kwargs):
-    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate)
+    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate, momentum=MOMENTUM)
     kwargs = dict({
         'loss_fn': LOSS_FN,
         'optimizer': optimizer,
@@ -95,6 +96,7 @@ def main():
     print(f"MB_SIZE = {MB_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"LEARNING_RATE = {LEARNING_RATE}")
+    print(f"MOMENTUM = {MOMENTUM}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"MAX_EPOCH_INC = {MAX_EPOCH_INC}")
     print(f"MAX_DSETS = {MAX_DSETS}")
