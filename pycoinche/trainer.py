@@ -70,7 +70,7 @@ def do_init(pre_train=True, file=None):
                             learning_rate=LEARNING_RATE*1e-4,
                             max_epochs=(MAX_EPOCHS+PRE_TRAIN_RATIO-1)//PRE_TRAIN_RATIO,
                             max_epoch_inc=0,
-                            max_dset=MAX_DSETS*PRE_TRAIN_RATIO,
+                            max_dsets=MAX_DSETS*PRE_TRAIN_RATIO,
                             max_dset_inc=MAX_DSETS*PRE_TRAIN_RATIO,
                             )
     return model
