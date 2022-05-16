@@ -3,7 +3,7 @@
 && cd ~/coinche/ \
 && source .venv/bin/activate
 
-watch() {
+wjb() {
    clear \
 && while [[ $(squeue -h -t R -u $USER|wc -l)  -lt $1 ]]; do sleep 1; done \
 && while [ ! -e wk/*$(squeue -h -t R -u $USER -SS -o%i | sed "$1q;d")*/trainer.out ]; do sleep 1; done \
