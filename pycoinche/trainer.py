@@ -8,7 +8,7 @@ from pathlib import Path
 from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
-from pycoinche.nets import CamiNN as CoincheNN
+from pycoinche.nets import SkinnyNN2 as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train
 
 # parameters
