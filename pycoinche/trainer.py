@@ -24,12 +24,11 @@ NB_SUBEVAL = 16
 MB_SIZE = 512
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-5
+LEARNING_RATE = 1e-4
 MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
 MAX_DSETS = 7
 MAX_DSET_INC = 3
-MAX_PRE_DSETS = MAX_DSETS
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 20
 
@@ -66,8 +65,13 @@ def do_init(pre_train=True, file=None):
     if pre_train:
         with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
             optimizer = torch.optim.SGD(model.parameters(),
-                                        lr=LEARNING_RATE)
-            return do_train(datagen, model, save="0-pre",)
+                                        lr=LEARNING_RATE*1e-2)
+            return do_train(datagen, model,
+                            save="0-pre",
+                            optimizer=optimizer,
+                            max_epochs=3,
+                            max_epoch_inc=0,
+                            )
     return model
 
 
