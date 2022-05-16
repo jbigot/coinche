@@ -39,7 +39,7 @@ PROD_ROUNDS = ((((TEST_SIZE+6*32*PROD_ROUNDS-1) // (PROD_ROUNDS*6*32)))
 WINDOW = (TRAIN_SIZE + PROD_ROUNDS*32*6-1) // (PROD_ROUNDS*32*6)
 
 
-def do_train(datagen, model, *, **kwargs):
+def do_train(datagen, model, **kwargs):
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE)
     kwargs = dict({
         'loss_fn': LOSS_FN,
