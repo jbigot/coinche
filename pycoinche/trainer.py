@@ -24,11 +24,12 @@ NB_SUBEVAL = 16
 MB_SIZE = 512
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-4
+LEARNING_RATE = 1e-3
 MAX_EPOCHS = 10
 MAX_EPOCH_INC = 0
 MAX_DSETS = 7
 MAX_DSET_INC = 3
+PRE_TRAIN_RATIO = 5
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 20
 
@@ -38,8 +39,8 @@ PROD_ROUNDS = ((((TEST_SIZE+6*32*PROD_ROUNDS-1) // (PROD_ROUNDS*6*32)))
 WINDOW = (TRAIN_SIZE + PROD_ROUNDS*32*6-1) // (PROD_ROUNDS*32*6)
 
 
-def do_train(datagen, model, **kwargs):
-    optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE)
+def do_train(datagen, model, *, learning_rate=LEARNING_RATE, **kwargs):
+    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate)
     kwargs = dict({
         'loss_fn': LOSS_FN,
         'optimizer': optimizer,
@@ -64,13 +65,13 @@ def do_init(pre_train=True, file=None):
         return model
     if pre_train:
         with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
-            optimizer = torch.optim.SGD(model.parameters(),
-                                        lr=LEARNING_RATE*1e-2)
             return do_train(datagen, model,
                             save="0-pre",
-                            optimizer=optimizer,
-                            max_epochs=3,
+                            learning_rate=LEARNING_RATE*1e-4,
+                            max_epochs=(MAX_EPOCHS+PRE_TRAIN_RATIO-1)//PRE_TRAIN_RATIO,
                             max_epoch_inc=0,
+                            max_dset=MAX_DSETS*PRE_TRAIN_RATIO,
+                            max_dset_inc=MAX_DSETS*PRE_TRAIN_RATIO,
                             )
     return model
 
