@@ -39,21 +39,20 @@ PROD_ROUNDS = ((((TEST_SIZE+6*32*PROD_ROUNDS-1) // (PROD_ROUNDS*6*32)))
 WINDOW = (TRAIN_SIZE + PROD_ROUNDS*32*6-1) // (PROD_ROUNDS*32*6)
 
 
-def do_train(datagen, model, id, factor=1,):
+def do_train(datagen, model, save):
     optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE)
-    model = full_train(datagen,
-                       model,
-                       loss_fn=LOSS_FN,
-                       optimizer=optimizer,
-                       train_size=TRAIN_SIZE,
-                       test_size=TEST_SIZE,
-                       mb_size=MB_SIZE,
-                       max_dsets=MAX_DSETS*factor,
-                       max_dset_inc=MAX_DSET_INC*factor,
-                       max_epochs=MAX_EPOCHS,
-                       max_epoch_inc=MAX_EPOCH_INC,
-                       save=f"model{id}",
-                       )
+    kwargs = dict({
+        'loss_fn': LOSS_FN,
+        'optimizer': optimizer,
+        'train_size': TRAIN_SIZE,
+        'test_size': TEST_SIZE,
+        'mb_size': MB_SIZE,
+        'max_dsets': MAX_DSETS,
+        'max_dset_inc': MAX_DSET_INC,
+        'max_epochs': MAX_EPOCHS,
+        'max_epoch_inc': MAX_EPOCH_INC,
+    }, **kwargs)
+    model = full_train(datagen, model, **kwargs)
     print()
     return model
 
@@ -116,14 +115,17 @@ def main():
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
 
             print(f" ## Training", flush=True)
-            model = do_train(datagen, model, f"{hepoch+1:0>2d}")
+            model = do_train(datagen, model, save=f"{hepoch+1:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
-                print(f"\n ## Training (bis)", flush=True)
+                print(f"\n ## Training (bis1)", flush=True)
                 model_bis = do_train(datagen,
                                      do_init(pre_train=False),
-                                     f"bis-{hepoch+1:0>2d}",
-                                     2)
+                                     save=f"modelbis-{hepoch+1:0>2d}-1")
+                print(f"\n ## Training (bis2)", flush=True)
+                model_bis = do_train(datagen,
+                                     model_bis,
+                                     save=f"modelbis-{hepoch+1:0>2d}-2")
 
         win_rate = do_eval(model, f"{hepoch+1}")
         if model_bis is not None:

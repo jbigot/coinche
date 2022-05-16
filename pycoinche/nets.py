@@ -151,7 +151,7 @@ class SkinnyNN2(nn.Module):
             nn.Sigmoid(),
             nn.Linear(128, 128),
             nn.Dropout(p=.07),
-            nn.LeakyReLU(),
+            nn.Sigmoid(),
             nn.Linear(128, OUTPUT_FEATURES),
             nn.Sigmoid(),
             nn.Linear(OUTPUT_FEATURES, OUTPUT_FEATURES),
