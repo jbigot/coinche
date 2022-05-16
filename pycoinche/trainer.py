@@ -67,7 +67,7 @@ def do_init(pre_train=True, file=None):
         with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
             optimizer = torch.optim.SGD(model.parameters(),
                                         lr=LEARNING_RATE)
-            return do_train(datagen, model, "0-pre",)
+            return do_train(datagen, model, save="0-pre",)
     return model
 
 
