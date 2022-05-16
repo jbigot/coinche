@@ -143,7 +143,7 @@ def main():
             model_bis = None
         if win_rate > best_win_rate:
             best_win_rate = win_rate
-            print("\n ## Update prod_model = model", flush=True)
+            print("\n\n # \033[92mUpdate prod_model = model\033[0m", flush=True)
             prod_model = deepcopy(model)
 
         torch.save(model.state_dict(), f"model-{hepoch+1:0>3d}.pth")
