@@ -9,7 +9,7 @@ from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
 from pycoinche.nets import SkinnyNN2 as CoincheNN
-from pycoinche.optim import dset_train, eval_nn, full_train
+from pycoinche.optim import dset_train, eval_nn, full_train, test
 
 # parameters
 # => Device used for training
@@ -41,7 +41,8 @@ WINDOW = MAX_DSETS*(TRAIN_SIZE + PROD_ROUNDS*32*6-1) // (PROD_ROUNDS*32*6)
 
 
 def do_train(datagen, model, *, learning_rate=LEARNING_RATE, **kwargs):
-    optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate, momentum=MOMENTUM)
+    optimizer = torch.optim.SGD(
+        model.parameters(), lr=learning_rate, momentum=MOMENTUM)
     kwargs = dict({
         'loss_fn': LOSS_FN,
         'optimizer': optimizer,
@@ -69,7 +70,8 @@ def do_init(pre_train=True, file=None):
             return do_train(datagen, model,
                             save="0-pre",
                             learning_rate=LEARNING_RATE*1e-4,
-                            max_epochs=(MAX_EPOCHS+PRE_TRAIN_RATIO-1)//PRE_TRAIN_RATIO,
+                            max_epochs=(MAX_EPOCHS+PRE_TRAIN_RATIO -
+                                        1)//PRE_TRAIN_RATIO,
                             max_epoch_inc=0,
                             max_dsets=MAX_DSETS*PRE_TRAIN_RATIO,
                             max_dset_inc=MAX_DSETS*PRE_TRAIN_RATIO,
@@ -78,12 +80,27 @@ def do_init(pre_train=True, file=None):
 
 
 def do_eval(model, id):
+    model = torch.jit.script(model)
+    model.eval()
+    model.to(DEVICE)
+    model = torch.jit.optimize_for_inference(model)
+
     print(f" ## Eval({id})", end='', flush=True)
     eval_mean, eval_std = eval_nn(EVAL_SIZE,
                                   model,
                                   nb_subeval=NB_SUBEVAL,
                                   device=PROD_DEVICE)
-    print(f" {eval_mean*100:5.4g}% (±{eval_std*100:4.3g})", flush=True)
+    print(f" {eval_mean*100:.4g}% (±{eval_std*100:.3g})  ", flush=True)
+
+    print(f" ## Loss({id}) ", end='', flush=True)
+    with Producer(window=WINDOW,
+                  prod_rounds=PROD_ROUNDS,
+                  gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
+        eval = torch.empty((NB_SUBEVAL))
+        for evid in range(NB_SUBEVAL):
+            eval[evid] = test(datagen(TEST_SIZE, TEST_SIZE, device=DEVICE),
+                              model)
+    print(f": {torch.mean(eval):.3g} (±{torch.std(eval):.2g})", flush=True)
     return eval_mean
 
 
@@ -145,7 +162,8 @@ def main():
             model_bis = None
         if win_rate > best_win_rate:
             best_win_rate = win_rate
-            print("\n\n # \033[92mUpdate prod_model = model\033[0m", flush=True)
+            print(
+                "\n\n # \033[92mUpdate prod_model = model\033[0m", flush=True)
             prod_model = deepcopy(model)
 
         torch.save(model.state_dict(), f"model-{hepoch+1:0>3d}.pth")
