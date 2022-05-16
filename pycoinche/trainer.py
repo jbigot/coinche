@@ -33,10 +33,10 @@ MAX_PRE_DSETS = MAX_DSETS
 NB_HYPER_EPOCHS = 200
 REPLACE_PERIOD = 20
 
-prod_rounds = cpu_count()*16
-prod_rounds = ((((TEST_SIZE+6*32*prod_rounds-1) // (prod_rounds*6*32)))
-               * prod_rounds)
-window = (TRAIN_SIZE + prod_rounds*32*6-1) // (prod_rounds*32*6)
+PROD_ROUNDS = cpu_count()*16
+PROD_ROUNDS = ((((TEST_SIZE+6*32*PROD_ROUNDS-1) // (PROD_ROUNDS*6*32)))
+               * PROD_ROUNDS)
+WINDOW = (TRAIN_SIZE + PROD_ROUNDS*32*6-1) // (PROD_ROUNDS*32*6)
 
 
 def do_train(datagen, model, id, factor=1,):
@@ -58,27 +58,18 @@ def do_train(datagen, model, id, factor=1,):
     return model
 
 
-def do_init(file=None):
+def do_init(pre_train=True, file=None):
     model = CoincheNN()
     model.to(DEVICE)
     if file is not None and Path(file).is_file():
         model.load_state_dict(torch.load(file))
         return model
-    with Producer(window=window, prod_rounds=prod_rounds, gen_func=gengames) as datagen:
-        optimizer = torch.optim.SGD(model.parameters(), lr=LEARNING_RATE*1e-2)
-        model = full_train(datagen,
-                           model,
-                           loss_fn=LOSS_FN,
-                           optimizer=optimizer,
-                           train_size=2*TRAIN_SIZE,
-                           test_size=TEST_SIZE,
-                           mb_size=MB_SIZE,
-                           max_dsets=MAX_PRE_DSETS,
-                           max_dset_inc=MAX_DSET_INC//2,
-                           max_epochs=MAX_EPOCHS//2,
-                           save=f"model0-pre",
-                           )
-        return model
+    if pre_train:
+        with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
+            optimizer = torch.optim.SGD(model.parameters(),
+                                        lr=LEARNING_RATE)
+            return do_train(datagen, model, "0-pre",)
+    return model
 
 
 def do_eval(model, id):
@@ -106,8 +97,8 @@ def main():
     print(f"MAX_DSET_INC = {MAX_DSET_INC}")
     print(f"NB_HYPER_EPOCHS = {NB_HYPER_EPOCHS}")
     print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
-    print(f"prod_rounds = {prod_rounds}")
-    print(f"window = {window}")
+    print(f"PROD_ROUNDS = {PROD_ROUNDS}")
+    print(f"WINDOW = {WINDOW}")
     summary(CoincheNN())
 
     print(f"\n\n # Initialization...\n")
@@ -118,8 +109,8 @@ def main():
     model_bis = None
     prod_model = model
     for hepoch in range(NB_HYPER_EPOCHS):
-        with Producer(window=window,
-                      prod_rounds=prod_rounds,
+        with Producer(window=WINDOW,
+                      prod_rounds=PROD_ROUNDS,
                       gen_func=gengames_nn(prod_model, PROD_DEVICE)) as datagen:
 
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
@@ -130,7 +121,7 @@ def main():
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
                 print(f"\n ## Training (bis)", flush=True)
                 model_bis = do_train(datagen,
-                                     do_init(datagen),
+                                     do_init(pre_train=False),
                                      f"bis-{hepoch+1:0>2d}",
                                      2)
 
