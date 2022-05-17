@@ -155,8 +155,8 @@ class TranstypingList:
                  dtype=torch.float,
                  device=DEVICE,
                  ):
-        assert(input.shape[0] % batch_size == 0, "Invalid shape")
-        assert(input.shape[0] == expect.shape[0], "Invalid shape")
+        assert input.shape[0] % batch_size == 0, "Invalid shape"
+        assert input.shape[0] == expect.shape[0], "Invalid shape"
         self.input = input
         self.expect = expect
         self.batch_size = batch_size
