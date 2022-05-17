@@ -166,6 +166,7 @@ class TranstypingList:
         self.cache_size = (cache_size + elemt_size - 1) // elemt_size
         self.cache_size = (cache_size + batch_size - 1) // batch_size
         self.cache_size *= batch_size  # in elements
+        self.cache_size = min(self.cache_size, input.shape[0])
         self.dtype = dtype
         self.device = device
 
