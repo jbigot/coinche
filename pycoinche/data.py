@@ -234,7 +234,7 @@ class Producer:
                       end='',
                       flush=True)
             elif consumed < size:
-                new_states, new_expect = self._get(device)
+                new_states, new_expect = self._get(torch.device("cpu"))
         return TranstypingList(states, expect, batch_size,
                                cache_size=cache_size,
                                dtype=dtype,
