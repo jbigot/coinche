@@ -1,6 +1,9 @@
+import math
 import queue
 import threading
 import torch
+
+from weakref import WeakValueDictionary
 
 from . import _cxx
 from .common import ufmt
@@ -100,6 +103,82 @@ class ProducerThread(threading.Thread):
                 self._queue.get_nowait()
 
 
+class TranstypingList:
+    class Iterator:
+        def __init__(self, data):
+            self.data = data
+            self.cache_id = 0
+            self.batch_id = 0
+            self.cache = (torch.empty((0,)), None)
+
+        def _get_cache(self):
+            cid = (self.data.device, self.cache_id,)
+            self.cache = (self.data.icache.get(cid, None),
+                          self.data.ecache.get(cid, None))
+            if self.cache[0] is None:
+                begin = self.cache_id*self.data.cache_size
+                end = begin + self.data.cache_size
+                end = max(end, self.data.input.shape[0])
+                input = self.data.input[begin:end].to(
+                    device=self.data.device,
+                    non_blocking=True
+                )
+                expect = self.data.expect[begin:end].to(
+                    device=self.data.device,
+                    non_blocking=True
+                )
+                self.cache = (input, expect)
+                self.data.icache[cid] = input
+                self.data.ecache[cid] = expect
+            ++self.cache_id
+            self.batch_id = 0
+
+        def __next__(self):
+            global_end = self.cache_id*self.data.cache_size \
+                + (self.batch_id+1)*self.data.batch_size
+            if global_end > self.data.input.shape[0]:
+                raise StopIteration()
+            loc_begin = self.batch_id*self.data.batch_size
+            loc_end = (self.batch_id+1)*self.data.batch_size
+            if loc_end > self.cache[0].shape[0]:
+                self._get_cache()
+            loc_begin = self.batch_id*self.data.batch_size
+            loc_end = (self.batch_id+1)*self.data.batch_size
+            ++ self.batch_id
+            input = self.cache[0][loc_begin:loc_end].to(dtype=self.data.dtype)
+            expect = self.cache[1][loc_begin:loc_end].to(dtype=self.data.dtype)
+            return input, expect
+
+    def __init__(self, input: torch.Tensor, expect: torch.Tensor, batch_size,
+                 *,
+                 cache_size=(1024**3),  # 1 GB
+                 dtype=torch.float,
+                 device=DEVICE,
+                 ):
+        assert(input.shape[0] % batch_size == 0, "Invalid shape")
+        assert(input.shape[0] == expect.shape[0], "Invalid shape")
+        self.input = input
+        self.expect = expect
+        self.batch_size = batch_size
+        elemt_size = input.element_size()*math.prod(input.shape[1:])
+        elemt_size += expect.element_size()*math.prod(expect.shape[1:])
+        self.cache_size = cache_size  # in B
+        self.cache_size = (cache_size + elemt_size - 1) // elemt_size
+        self.cache_size = (cache_size + batch_size - 1) // batch_size
+        self.cache_size *= batch_size  # in elements
+        self.dtype = dtype
+        self.device = device
+
+        self.icache = WeakValueDictionary()
+        self.ecache = WeakValueDictionary()
+
+    def __len__(self):
+        return self.input.shape[0] // self.batch_size
+
+    def __iter__(self):
+        return self.Iterator(self)
+
+
 class Producer:
 
     CURSOR = ['-', '\\', '|', '/']
@@ -133,25 +212,33 @@ class Producer:
                 print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
                 cursor = (cursor+1) % len(self.CURSOR)
 
-    def __call__(self, size, batch_size, device=DEVICE):
+    def __call__(self, size, batch_size, *,
+                 cache_size=(1024**3),  # 1 GB
+                 dtype=torch.float,
+                 device=DEVICE,
+                 ):
+        new_states, new_expect = self._get(torch.device("cpu"))
+        states = torch.empty(
+            (size, *new_states.shape[1:]), device=torch.device("cpu"), dtype=new_states.dtype)
+        expect = torch.empty(
+            (size, *new_expect.shape[1:]), device=torch.device("cpu"), dtype=new_expect.dtype)
         consumed = 0
-        states, expect = [], []
         while consumed < size:
-            new_states, new_expect = self._get(device)
-            new_states = list(new_states.split(batch_size))
-            new_expect = list(new_expect.split(batch_size))
-            if new_states[-1].shape[0] < batch_size:
-                new_states.pop()
-                new_expect.pop()
-            while consumed < size and len(new_states) > 0:
-                states.append(new_states.pop())
-                expect.append(new_expect.pop())
-                consumed += batch_size
+            consumable = min(new_states.shape[0], size-consumed)
+            states[consumed:consumed+consumable] = new_states[:consumable]
+            expect[consumed:consumed+consumable] = new_expect[:consumable]
+            consumed += consumable
             if self._queue.empty() or consumed == size:
                 print(f'({ufmt(consumed)}h/{ufmt(size)}h) ',
                       end='',
                       flush=True)
-        return list(zip(states, expect))
+            elif consumed < size:
+                new_states, new_expect = self._get(device)
+        return TranstypingList(states, expect, batch_size,
+                               cache_size=cache_size,
+                               dtype=dtype,
+                               device=device,
+                               )
 
     def stop(self, wait=True):
         if self._producer is not None:
@@ -168,3 +255,10 @@ class Producer:
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.stop()
+
+
+def load_data(data_size=DEFAULT_PROD_ROUNDS*32):
+    with Producer() as datagen:
+        trainset = datagen()
+        testset = datagen()
+    return trainset, testset
