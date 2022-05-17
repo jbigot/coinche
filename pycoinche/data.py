@@ -147,7 +147,6 @@ class TranstypingList:
             self.batch_id = self.batch_id+1
             input = self.cache[0][loc_begin:loc_end].to(dtype=self.data.dtype)
             expect = self.cache[1][loc_begin:loc_end].to(dtype=self.data.dtype)
-            print(f"ret {input.shape}, {expect.shape}", flush=True)
             return input, expect
 
     def __init__(self, input: torch.Tensor, expect: torch.Tensor, batch_size,
