@@ -81,11 +81,11 @@ def main():
                   prod_rounds=PROD_ROUNDS,
                   gen_func=gengames_nn(prod_model, PROD_DEVICE)) as datagen:
         trainloader = datagen(TRAIN_SIZE, MB_SIZE,
-                              cache_size=8*(1024**3),  # 8 GB
+                              cache_size=min(CACHE_SIZE, TRAIN_SIZE),
                               dtype=torch.float,
                               device=DEVICE,)
         valloader = datagen(TEST_SIZE, MB_SIZE,
-                            cache_size=8*(1024**3),  # 8 GB
+                            cache_size=min(CACHE_SIZE, TEST_SIZE),
                             dtype=torch.float,
                             device=DEVICE,)
     config = {
