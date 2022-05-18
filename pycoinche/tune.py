@@ -19,6 +19,7 @@ from pycoinche.optim import epoch_train, eval_nn, test_loss
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
+PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 CACHE_SIZE = 8*(1024**3)  # 8 GiB
 # => data sizes
 TRAIN_SIZE = 1024*1024*1024  # 1Gih
@@ -76,7 +77,7 @@ def main():
     print(f"WINDOW = {WINDOW}")
 
     prod_model = CamiNN()
-    prod_model.load_state_dict(torch.load("model.pth"))
+    prod_model.load_state_dict(torch.load(PROD_PARAMS))
     with Producer(window=WINDOW,
                   prod_rounds=PROD_ROUNDS,
                   gen_func=gengames_nn(prod_model, PROD_DEVICE)) as datagen:
