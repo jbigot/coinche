@@ -42,6 +42,7 @@ echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
 
 export OMP_NUM_THREADS=8
 export OMP_PROC_BIND=true
+export RAY_PICKLE_VERBOSE_DEBUG=1
 coinche_tune 2>&1 | tee tuner.out
 
 echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
