@@ -29,6 +29,37 @@ class DroppingNN(nn.Module):
         return self.stack(x)
 
 
+class Tunable5Layer(nn.Module):
+
+    def __init__(self, l1s, l1d, l1n, l2s, l2d, l2n, l3s, l3d, l3n, l4s, l4d, l4n, l5s, l5d, l5n, **_):
+        super(DroppingNN, self).__init__()
+        NON_LINEARITIES = [nn.GELU, nn.LeakyReLU, nn.PReLU,
+                           nn.RReLU, nn.Sigmoid, nn.Tanh]
+        self.stack = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(INPUT_FEATURES, 2**l1s),
+            nn.Dropout(p=l1d),
+            NON_LINEARITIES[l1n](),
+            nn.Linear(2**l1s, 2**l2s),
+            nn.Dropout(p=l2d),
+            NON_LINEARITIES[l2n](),
+            nn.Linear(2**l2s, 2**l3s),
+            nn.Dropout(p=l3d),
+            NON_LINEARITIES[l3n](),
+            nn.Linear(2**l3s, 2**l4s),
+            nn.Dropout(p=l4d),
+            NON_LINEARITIES[l4n](),
+            nn.Linear(2**l4s, 2**l5s),
+            nn.Dropout(p=l5d),
+            NON_LINEARITIES[l5n](),
+            nn.Linear(2**l5s, OUTPUT_FEATURES),
+            nn.Flatten(),
+        )
+
+    def forward(self, x):
+        return self.stack(x)
+
+
 class CamiNN(nn.Module):
 
     def __init__(self):

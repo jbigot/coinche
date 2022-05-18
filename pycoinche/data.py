@@ -245,7 +245,7 @@ class Producer:
                  dtype=torch.float,
                  device=DEVICE,
                  ):
-        size //= 6
+        size //= 6  # data will be duplicated by 6 in TranstypingList
         new_states, new_expect = self._get()
         pin_memory = True if torch.cuda.is_available() else False
         states = torch.empty((size, *new_states.shape[1:]),

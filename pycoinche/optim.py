@@ -59,6 +59,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):
 
     model.train()
 
+    running_loss = 0
     for batch_id, (input, expect) in enumerate(dataloader):
         pred = model(input)
         loss = loss_fn(pred, expect)
