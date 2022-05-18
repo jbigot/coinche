@@ -30,18 +30,29 @@ def gengames_nn(model, device=DEVICE):
     return result
 
 
-def suite_shuffle(input, expect, device=DEVICE):
+def suite_shuffle(input, expect, res_in=None, res_ex=None):
     gs = game_shape
     rs = result_shape
+    assert input.shape[1:] == gs[1:], f"invalid input shape: {input.shape}"
+    assert expect.shape[1:] == rs[1:], f"invalid expect shape: {expect.shape}"
     SHUFS = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
-    expect = expect[None, ...].expand(6, -1, *rs[1:]).reshape(-1, *rs[1:])
-    expect = expect.detach().to(device, non_blocking=True)
-    input = input.view(-1, *gs[1:-2], 4, gs[-1]//4).detach().to(device)
-    res_in = []
-    for shuf in SHUFS:
-        res_in.append(input[..., (0,)+shuf, :].view(-1, *gs[1:]))
-    res_in = torch.cat(res_in).detach().to(device)
-    return res_in, expect
+    if res_ex is None:
+        res_ex = expect[None, ...].expand(6, -1, *rs[1:]).reshape(-1, *rs[1:])
+    else:
+        for shufid in range(len(SHUFS)):
+            beg = shufid*expect.shape[0]
+            end = beg + expect.shape[0]
+            res_ex[beg:end] = expect
+    if res_in is None:
+        res_in = torch.empty((6*input.shape[0], *gs[1:]),
+                             dtype=input.dtype,
+                             device=input.device)
+    input = input.view(-1, *gs[1:-1], 4, gs[-1]//4)
+    for shufid, shuf in enumerate(SHUFS):
+        beg = shufid*input.shape[0]
+        end = beg + input.shape[0]
+        res_in[beg:end] = input[..., (0,)+shuf, :].view(-1, *gs[1:])
+    return res_in, res_ex
 
 
 class ProducerThread(threading.Thread):
@@ -57,17 +68,13 @@ class ProducerThread(threading.Thread):
         self.prod_rounds = prod_rounds
         self._queue = queue
 
-        self.pin_memory = True if torch.cuda.is_available() else False
-
     def run(self):
         try:
             gs = (self.prod_rounds,) + game_shape
             rs = (self.prod_rounds,) + result_shape
             while not self._stop_requested:
-                states = torch.zeros(
-                    gs, pin_memory=self.pin_memory, dtype=torch.float32)
-                expectations = torch.zeros(
-                    rs, pin_memory=self.pin_memory, dtype=torch.float32)
+                states = torch.zeros(gs, dtype=torch.int8)
+                expectations = torch.zeros(rs, dtype=torch.uint8)
 
                 self._gen_func(states, expectations)
 
@@ -109,44 +116,67 @@ class TranstypingList:
             self.data = data
             self.cache_id = 0
             self.batch_id = 0
-            self.cache = (torch.empty((0,)), None)
+            self.cache = []
+            self.current = None
+            self._cache_fetch()
+            self._current_fetch()
 
-        def _get_cache(self):
-            cid = (self.data.device, self.cache_id,)
-            self.cache = (self.data.icache.get(cid, None),
-                          self.data.ecache.get(cid, None))
-            if self.cache[0] is None:
-                begin = self.cache_id*self.data.cache_size
-                end = begin + self.data.cache_size
-                end = max(end, self.data.input.shape[0])
-                input = self.data.input[begin:end].to(
-                    device=self.data.device,
-                    non_blocking=True
-                )
-                expect = self.data.expect[begin:end].to(
-                    device=self.data.device,
-                    non_blocking=True
-                )
-                self.cache = (input, expect)
-                self.data.icache[cid] = input
-                self.data.ecache[cid] = expect
-            ++self.cache_id
-            self.batch_id = 0
+        def _cache_get(self, id):
+            cid = (self.data.device, id,)
+            result = (self.data.icache.get(cid, None),
+                      self.data.ecache.get(cid, None))
+            beg = id*self.data.cache_size
+            end = beg + self.data.cache_size
+            end = max(end, self.data.input.shape[0])
+            if end < beg:
+                return None
+            input = self.data.input[beg:end].to(
+                device=self.data.device,
+                non_blocking=True
+            )
+            expect = self.data.expect[beg:end].to(
+                device=self.data.device,
+                non_blocking=True
+            )
+            self.data.icache[cid] = input
+            self.data.ecache[cid] = expect
+            return input, expect
+
+        def _cache_fetch(self):
+            # remove used cache
+            loc_end = (self.batch_id+1)*self.data.batch_size
+            if len(self.cache) > 0 and self.cache[0][0].shape[0] < loc_end:
+                self.cache.pop(0)
+                self.batch_id = 0
+                self.cache_id += 1
+            # fetch cache to device
+            while len(self.cache) < 2:
+                cache = self._cache_get(self.cache_id+len(self.cache))
+                if cache is not None:
+                    self.cache.append(cache)
+
+        def _current_fetch(self):
+            if self.current is not None and self.current[0].shape[0] > 0:
+                return
+            if len(self.cache) == 0:
+                return
+            beg = self.batch_id*self.data.batch_size
+            end = (self.batch_id+1)*self.data.batch_size
+            input = self.cache[0][0][beg:end].to(dtype=self.data.dtype)
+            expect = self.cache[0][1][beg:end].to(dtype=self.data.dtype)
+            self.batch_id = self.batch_id+1
+            self.current = suite_shuffle(input, expect)
+            self._cache_fetch()
 
         def __next__(self):
-            global_end = self.cache_id*self.data.cache_size \
-                + (self.batch_id+1)*self.data.batch_size
-            if global_end > self.data.input.shape[0]:
+            if self.current[0].shape[0] == 0:
                 raise StopIteration()
-            loc_begin = self.batch_id*self.data.batch_size
-            loc_end = (self.batch_id+1)*self.data.batch_size
-            if loc_end > self.cache[0].shape[0]:
-                self._get_cache()
-            loc_begin = self.batch_id*self.data.batch_size
-            loc_end = (self.batch_id+1)*self.data.batch_size
-            self.batch_id = self.batch_id+1
-            input = self.cache[0][loc_begin:loc_end].to(dtype=self.data.dtype)
-            expect = self.cache[1][loc_begin:loc_end].to(dtype=self.data.dtype)
+            input = self.current[0][:self.data.batch_size]
+            newcur = self.current[0][self.data.batch_size:]
+            expect = self.current[1][:self.data.batch_size]
+            newexp = self.current[1][self.data.batch_size:]
+            self.current = (newcur, newexp)
+            self._current_fetch()
             return input, expect
 
     def __init__(self, input: torch.Tensor, expect: torch.Tensor, batch_size,
@@ -174,7 +204,7 @@ class TranstypingList:
         self.ecache = WeakValueDictionary()
 
     def __len__(self):
-        return self.input.shape[0] // self.batch_size
+        return 6*(self.input.shape[0] // self.batch_size)
 
     def __iter__(self):
         return self.Iterator(self)
@@ -197,17 +227,14 @@ class Producer:
         self._producer = ProducerThread(self._queue, prod_rounds, gen_func)
         self._producer.start()
 
-    def _get(self, device=DEVICE):
+    def _get(self):
         cursor = 0
         print(f'_', end='', flush=True)
         while True:
             self._producer.health_check()
             try:
                 states, expect = self._queue.get(timeout=1)
-                states, expect = suite_shuffle(states, expect, device=device)
                 print(f'\033[1D \033[1D', end='', flush=True)
-                states = states.detach().to(device, non_blocking=True)
-                expect = expect.detach().to(device, non_blocking=True)
                 return states, expect
             except queue.Empty:
                 print(f'\033[1D{self.CURSOR[cursor]}', end='', flush=True)
@@ -218,11 +245,15 @@ class Producer:
                  dtype=torch.float,
                  device=DEVICE,
                  ):
-        new_states, new_expect = self._get(torch.device("cpu"))
-        states = torch.empty(
-            (size, *new_states.shape[1:]), device=torch.device("cpu"), dtype=new_states.dtype)
-        expect = torch.empty(
-            (size, *new_expect.shape[1:]), device=torch.device("cpu"), dtype=new_expect.dtype)
+        size //= 6
+        new_states, new_expect = self._get()
+        pin_memory = True if torch.cuda.is_available() else False
+        states = torch.empty((size, *new_states.shape[1:]),
+                             dtype=new_states.dtype,
+                             pin_memory=pin_memory)
+        expect = torch.empty((size, *new_expect.shape[1:]),
+                             dtype=new_expect.dtype,
+                             pin_memory=pin_memory)
         consumed = 0
         while consumed < size:
             consumable = min(new_states.shape[0], size-consumed)
@@ -234,7 +265,7 @@ class Producer:
                       end='',
                       flush=True)
             elif consumed < size:
-                new_states, new_expect = self._get(torch.device("cpu"))
+                new_states, new_expect = self._get()
         return TranstypingList(states, expect, batch_size,
                                cache_size=cache_size,
                                dtype=dtype,

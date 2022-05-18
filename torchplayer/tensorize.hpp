@@ -36,7 +36,7 @@ static inline uint8_t card_id(Card card, Suit trump, int arrangement = 0)
  */
 static inline void add_to_tensor(torch::Tensor tensor, Suit trump, Card card)
 {
-	tensor[card_id(card, trump)] = 1.;
+	tensor[card_id(card, trump)] = 1;
 }
 
 /**

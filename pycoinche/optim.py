@@ -37,7 +37,7 @@ def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL):
     return torch.mean(eval), torch.std(eval)
 
 
-def test(dataloader, model, *, loss_fn=None):
+def test_loss(dataloader, model, *, loss_fn=None):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
 
@@ -91,7 +91,7 @@ def dset_train(train_data,
     if optimizer is None:
         optimizer = default_optimizer(model.parameters())
 
-    best_loss = test(test_data, model, loss_fn=loss_fn)
+    best_loss = test_loss(test_data, model, loss_fn=loss_fn)
     num_inc = 0
     for epoch in range(max_epochs):
         print(f"\n E{epoch+1:<3d} ", end='', flush=True)
@@ -99,7 +99,7 @@ def dset_train(train_data,
                             model,
                             loss_fn=loss_fn,
                             optimizer=optimizer)
-        new_loss = test(test_data, model, loss_fn=loss_fn)
+        new_loss = test_loss(test_data, model, loss_fn=loss_fn)
         loss_change = (new_loss-best_loss)*100/best_loss
         if new_loss < best_loss:
             print(
@@ -145,7 +145,7 @@ def full_train(datagen,
         test_mb_size //= 2
 
     hypertest_data = datagen(test_size, test_mb_size, device=device)
-    best_loss = test(hypertest_data, model, loss_fn=loss_fn)
+    best_loss = test_loss(hypertest_data, model, loss_fn=loss_fn)
     print()
     num_inc = 0
     for dset_id in range(max_dsets):
@@ -170,7 +170,7 @@ def full_train(datagen,
         if save is not None:
             torch.save(model.state_dict(), f"{save}-{dset_id:0>3d}.pth")
 
-        new_loss = test(hypertest_data, model, loss_fn=loss_fn)
+        new_loss = test_loss(hypertest_data, model, loss_fn=loss_fn)
         print(" => ", end='')
         loss_change = (new_loss-best_loss)*100/best_loss
         if new_loss < best_loss:

@@ -9,7 +9,7 @@ from torchinfo import summary
 
 from pycoinche.data import Producer, gengames, gengames_nn
 from pycoinche.nets import SkinnyNN2 as CoincheNN
-from pycoinche.optim import dset_train, eval_nn, full_train, test
+from pycoinche.optim import dset_train, eval_nn, full_train, test_loss
 
 # parameters
 # => Device used for training
@@ -98,8 +98,8 @@ def do_eval(model, id):
                   gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
         eval = torch.empty((NB_SUBEVAL))
         for evid in range(NB_SUBEVAL):
-            eval[evid] = test(datagen(TEST_SIZE, TEST_SIZE, device=DEVICE),
-                              model)
+            eval[evid] = test_loss(datagen(TEST_SIZE, TEST_SIZE, device=DEVICE),
+                                   model)
     print(f": {torch.mean(eval):.3g} (±{torch.std(eval):.2g})", flush=True)
     return eval_mean
 
