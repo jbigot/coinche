@@ -3,7 +3,7 @@ import queue
 import threading
 import torch
 
-from weakref import WeakValueDictionary
+#from weakref import WeakValueDictionary
 
 from . import _cxx
 from .common import ufmt
@@ -123,8 +123,8 @@ class TranstypingList:
 
         def _cache_get(self, id):
             cid = (self.data.device, id,)
-            result = (self.data.icache.get(cid, None),
-                      self.data.ecache.get(cid, None))
+            #result = (self.data.icache.get(cid, None),
+                      #self.data.ecache.get(cid, None))
             beg = id*self.data.cache_size
             end = beg + self.data.cache_size
             end = max(end, self.data.input.shape[0])
@@ -138,8 +138,8 @@ class TranstypingList:
                 device=self.data.device,
                 non_blocking=True
             )
-            self.data.icache[cid] = input
-            self.data.ecache[cid] = expect
+            #self.data.icache[cid] = input
+            #self.data.ecache[cid] = expect
             return input, expect
 
         def _cache_fetch(self):
@@ -200,8 +200,8 @@ class TranstypingList:
         self.dtype = dtype
         self.device = device
 
-        self.icache = WeakValueDictionary()
-        self.ecache = WeakValueDictionary()
+        #self.icache = WeakValueDictionary()
+        #self.ecache = WeakValueDictionary()
 
     def __len__(self):
         return 6*(self.input.shape[0] // self.batch_size)
@@ -261,7 +261,7 @@ class Producer:
             expect[consumed:consumed+consumable] = new_expect[:consumable]
             consumed += consumable
             if self._queue.empty() or consumed == size:
-                print(f'({ufmt(consumed)}h/{ufmt(size)}h) ',
+                print(f'({ufmt(6*consumed)}h/{ufmt(6*size)}h) ',
                       end='',
                       flush=True)
             elif consumed < size:
