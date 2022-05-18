@@ -25,7 +25,7 @@ CACHE_SIZE = 8*(1024**3)  # 8 GiB
 # => data sizes
 TRAIN_SIZE = 512*1024*1024  # 512Mih => 144GiB
 TEST_SIZE = TRAIN_SIZE//4  # 128Mih => 256MiB
-EVAL_SIZE = EVAL_SIZE//32  # 4kir => 128Mih
+EVAL_SIZE = TEST_SIZE//32  # 4kir => 128Mih
 NB_SUBEVAL = 128
 MB_SIZE = 512
 # => training params
