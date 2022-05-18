@@ -30,6 +30,7 @@ setup(
             'coinche_hypertrainer=pycoinche.hypertrainer:main',
             'coinche_recorder=pycoinche.recorder:main',
             'coinche_trainer=pycoinche.trainer:main',
+            'coinche_tune=pycoinche.tune:main',
         ]
     },
     cmdclass={'build_ext': cpp_extension.BuildExtension},
