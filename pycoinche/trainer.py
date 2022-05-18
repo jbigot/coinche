@@ -82,7 +82,7 @@ def do_init(pre_train=True, file=None):
 def do_eval(model, id):
     model = torch.jit.script(model)
     model.eval()
-    model.to(DEVICE)
+    model.to(PROD_DEVICE)
     model = torch.jit.optimize_for_inference(model)
 
     print(f" ## Eval({id})", end='', flush=True)
@@ -98,7 +98,7 @@ def do_eval(model, id):
                   gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
         eval = torch.empty((NB_SUBEVAL))
         for evid in range(NB_SUBEVAL):
-            eval[evid] = test_loss(datagen(TEST_SIZE, TEST_SIZE, device=DEVICE),
+            eval[evid] = test_loss(datagen(TEST_SIZE, TEST_SIZE, device=PROD_DEVICE),
                                    model)
     print(f": {torch.mean(eval):.3g} (±{torch.std(eval):.2g})", flush=True)
     return eval_mean
