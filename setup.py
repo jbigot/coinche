@@ -34,5 +34,5 @@ setup(
         ]
     },
     cmdclass={'build_ext': cpp_extension.BuildExtension},
-    install_requires=['torch', 'torchinfo', 'ray[tune]'],
+    install_requires=['torch', 'torchinfo', 'ray[tune]', 'ray[default]'],
 )
