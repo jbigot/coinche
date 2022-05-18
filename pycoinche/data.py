@@ -3,7 +3,7 @@ import queue
 import threading
 import torch
 
-#from weakref import WeakValueDictionary
+# from weakref import WeakValueDictionary
 
 from . import _cxx
 from .common import ufmt
