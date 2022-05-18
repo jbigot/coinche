@@ -5,7 +5,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=32
 #SBATCH --gres=gpu:4
-#SBATCH --mem=1000G
+#SBATCH --mem=900G
 #SBATCH --partition=gpua100
 #SBATCH --output="/gpfs/users/%u/coinche/wk/trainer-%J.slurm.out"
 
