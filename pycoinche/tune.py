@@ -88,12 +88,12 @@ class RayProxyDataset:
     def __init__(self, dset):
         super(RayProxyDataset).__init__()
         self.dset_ref = ray.put(dset)
-        self.cached_dset = None
+        self.__cached_dset = None
 
     def _ds(self):
-        if self.cached_dset is None:
-            self.cached_dset = ray.get(self.dset_ref)
-        return self.cached_dset
+        if self.__cached_dset is None:
+            self.__cached_dset = ray.get(self.dset_ref)
+        return self.__cached_dset
 
     def __iter__(self):
         return iter(self._ds())
@@ -103,6 +103,15 @@ class RayProxyDataset:
 
     def __len__(self):
         return len(self._ds())
+
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        del state["__cached_dset"]
+        return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self.__cached_dset = None
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
