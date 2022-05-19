@@ -25,16 +25,16 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 # => data sizes
-TRAIN_SIZE = 1024*1024  # 128*1024*1024  # 128Mih => 36GiB
-VALID_SIZE = TRAIN_SIZE//4  # 32Mih  => 64MiB
+TRAIN_HANDS = 4*1024*1024  # 128*1024*1024  # 128Mih => 36GiB
+VALID_HANDS = TRAIN_HANDS//4  # 32Mih  => 9GiB
 NB_SUBEVAL = 32
-EVAL_ROUNDS = VALID_SIZE//(game_shape[0]*NB_SUBEVAL)
+EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 8*1024  # 32*1024  # 32kir => 1Mih => 9MiB
+PROD_ROUNDS = 1024  # 32*1024  # 32kir => 1Mih => 288MiB
 
 
 def prepdat(dat):
@@ -103,8 +103,8 @@ class RayProxyDataset:
         return len(self._ds())
 
     def __getstate__(self):
-        self.__cached_dset = None
         state = self.__dict__.copy()
+        state['__cached_dset'] = None
         return state
 
 
@@ -118,8 +118,8 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
         states = torch.zeros(gs, dtype=torch.int8)
         expect = torch.empty(rs, dtype=torch.uint8)
         gen_func(states, expect)
-        dset = RayProxyDataset(TensorDataset(states.view(gs[0]*gs[1], *gs[2:]),
-                                             expect.view(rs[0]*rs[1], *rs[2:])))
+        dset = RayProxyDataset(TensorDataset(states.view(gs[0]*gs[1], *gs[2:]).to(DEVICE),
+                                             expect.view(rs[0]*rs[1], *rs[2:]).to(DEVICE)))
         all_dsets.append(dset)
         print(f"({ufmt(prod_rounds*game_shape[0]*(id+1))}h/{ufmt(nb_hands)}h) ",
               end='',
@@ -131,8 +131,8 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
 def main():
     print(f"DEVICE = {DEVICE}")
     print(f"PROD_PARAMS = {PROD_PARAMS}")
-    print(f"TRAIN_SIZE = {TRAIN_SIZE}")
-    print(f"VALID_SIZE = {VALID_SIZE}")
+    print(f"TRAIN_HANDS = {TRAIN_HANDS}")
+    print(f"VALID_HANDS = {VALID_HANDS}")
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
     print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
     print(f"LOSS_FN = {LOSS_FN}")
@@ -144,9 +144,9 @@ def main():
     prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
     print("Gen trainset ", end='', flush=True)
-    trainset = gen_data(TRAIN_SIZE, gen_func)
+    trainset = gen_data(TRAIN_HANDS, gen_func)
     print("Gen validset ", end='', flush=True)
-    validset = gen_data(VALID_SIZE, gen_func)
+    validset = gen_data(VALID_HANDS, gen_func)
 
     config = {
         "l1s": tune.randint(2, 13),
