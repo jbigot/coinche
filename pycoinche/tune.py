@@ -84,12 +84,18 @@ class RayProxyDataset:
     def __init__(self, dset):
         super(RayProxyDataset).__init__()
         self.dset_ref = ray.put(dset)
+        self.dset = None
+
+    def _ensure_local(self):
+        if self.dset is None:
+            self.dset = ray.get(self.dset_ref)
 
     def __iter__(self):
         return iter(ray.get(self.dset_ref))
 
     def __getitem__(self, key):
-        return ray.get(self.dset_ref)[key]
+        self._ensure_local()
+        return self.dset[key]
 
     def __len__(self):
         return len(ray.get(self.dset_ref))
@@ -101,7 +107,6 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     gs = (prod_rounds,) + game_shape
     rs = (prod_rounds,) + result_shape
     all_dsets = []
-    print("Gen ", end='', flush=True)
     for id in range(repeat):
         states = torch.zeros(gs, dtype=torch.int8)
         expect = torch.empty(rs, dtype=torch.uint8)
@@ -131,7 +136,9 @@ def main():
     prod_model = CamiNN()
     prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
+    print("Gen trainset ", end='', flush=True)
     trainset = gen_data(TRAIN_SIZE, gen_func)
+    print("Gen validset ", end='', flush=True)
     validset = gen_data(VALID_SIZE, gen_func)
 
     config = {
