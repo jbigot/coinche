@@ -33,7 +33,7 @@ LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 4*1024  # 4kih => 1.1MGiB
+PROD_ROUNDS = 4*1024  # 4kir => 1.1MGiB
 
 
 def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
@@ -71,8 +71,8 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     assert nb_hands % (prod_rounds*game_shape[0]) == 0, "Invalid size"
     repeat = nb_hands//(prod_rounds*game_shape[0])
-    gs = (prod_rounds,) + game_shape[1:]
-    rs = (prod_rounds,) + result_shape[1:]
+    gs = (prod_rounds,) + game_shape
+    rs = (prod_rounds,) + result_shape
     all_states = []
     all_expect = []
     print("Gen ", end='', flush=True)
