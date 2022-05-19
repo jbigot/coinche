@@ -15,6 +15,7 @@ from ray.tune.schedulers import ASHAScheduler
 from pycoinche.data import Producer, gengames_nn, game_shape, result_shape
 from pycoinche.nets import CamiNN, Tunable5Layer
 from pycoinche.optim import epoch_train, eval_nn, test_loss
+from pycoinche.common import ufmt
 
 # parameters
 # => Device used for training
@@ -64,25 +65,24 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
         with tune.checkpoint_dir(epoch) as checkpoint_dir:
             path = os.path.join(checkpoint_dir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
-            with open(os.path.join(checkpoint_dir, "loss.txt"), 'w') as log:
-                print("\nreport >>> ", val_loss,
-                      win_ratio, file=log, flush=True)
         tune.report(loss=val_loss, win_ratio=win_ratio)
 
 
-def gen_data(size, gen_func, prod_rounds=PROD_ROUNDS):
-    assert size % (prod_rounds*game_shape[0]) == 0, "Invalid size"
-    repeat = size//(prod_rounds*game_shape[0])
+def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
+    assert nb_hands % (prod_rounds*game_shape[0]) == 0, "Invalid size"
+    repeat = nb_hands//(prod_rounds*game_shape[0])
     gs = (prod_rounds,) + game_shape[1:]
     rs = (prod_rounds,) + result_shape[1:]
     all_states = []
     all_expect = []
+    print("Gen ", end='', flush=True)
     for id in range(repeat):
         states = torch.zeros(gs, dtype=torch.int8)
         expect = torch.empty(rs, dtype=torch.uint8)
         gen_func(states, expect)
         all_states.append(TensorDataset(states.view(gs[0]*gs[1], *gs[2:])))
         all_expect.append(TensorDataset(expect.view(rs[0]*rs[1], *rs[2:])))
+        print(f"({ufmt(prod_rounds*game_shape[0]*(id+1))}h/{ufmt(size)}h) ", end='', flush=True)
     return ConcatDataset(ChainDataset(*all_states), ChainDataset(*all_expect))
 
 
