@@ -105,13 +105,9 @@ class RayProxyDataset:
         return len(self._ds())
 
     def __getstate__(self):
-        state = self.__dict__.copy()
-        del state["__cached_dset"]
-        return state
-
-    def __setstate__(self, state):
-        self.__dict__.update(state)
         self.__cached_dset = None
+        state = self.__dict__.copy()
+        return state
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
