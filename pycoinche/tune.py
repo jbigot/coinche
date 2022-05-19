@@ -59,12 +59,12 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
         optimizer.load_state_dict(optimizer_state)
 
     trainloader = DataLoader(trainset,
-                             batch_size=int(config["batch_size"]),
+                             batch_size=2**int(config["batch_size"]),
                              collate_fn=prepdat,
                              shuffle=True)
 
     validloader = DataLoader(validset,
-                             batch_size=int(config["batch_size"]),
+                             batch_size=2**int(config["batch_size"]),
                              collate_fn=prepdat,
                              shuffle=True)
     for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
