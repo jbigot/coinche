@@ -23,7 +23,7 @@ PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 CACHE_SIZE = 8*(1024**2)  # 8 GiB
 # => data sizes
-TRAIN_SIZE = 6*32*32*1024  # 192Mih => 9.2GiB
+TRAIN_SIZE = 6*32*8*1024  # 192Mih => 9.2GiB
 TEST_SIZE = TRAIN_SIZE//4  # 48Mih => 84MiB
 NB_SUBEVAL = 32
 EVAL_SIZE = TEST_SIZE//(32*6*NB_SUBEVAL)
@@ -33,7 +33,7 @@ LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 3
 NB_SAMPLES = 10
 
-PROD_ROUNDS = 8*1024
+PROD_ROUNDS = 2*1024
 WINDOW = 2
 
 
