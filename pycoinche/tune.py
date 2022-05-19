@@ -43,7 +43,7 @@ def prepdat(dat):
     for x, y in dat:
         xl.append(x.to(DEVICE).to(torch.float))
         yl.append(y.to(DEVICE).to(torch.float))
-    return torch.cat(xl), torch.cat(yl)
+    return xl, yl
 
 
 def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
