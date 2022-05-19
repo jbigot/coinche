@@ -83,7 +83,7 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
         all_states.append(TensorDataset(states.view(gs[0]*gs[1], *gs[2:])))
         all_expect.append(TensorDataset(expect.view(rs[0]*rs[1], *rs[2:])))
         print(f"({ufmt(prod_rounds*game_shape[0]*(id+1))}h/{ufmt(nb_hands)}h) ", end='', flush=True)
-    return zip(ConcatDataset(*all_states), ConcatDataset(*all_expect))
+    return ConcatDataset(ChainDataset(all_states), ChainDataset(all_expect))
 
 
 def main():
