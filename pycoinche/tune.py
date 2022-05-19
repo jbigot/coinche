@@ -86,7 +86,7 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
               end='',
               flush=True)
     print(flush=True)
-    return ChainDataset(all_dsets)
+    return ConcatDataset(all_dsets)
 
 
 def main():
