@@ -25,7 +25,7 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 # => data sizes
-TRAIN_SIZE = 1024*1024   # 128Mih => 36GiB
+TRAIN_SIZE = 1024*1024  # 128*1024*1024  # 128Mih => 36GiB
 VALID_SIZE = TRAIN_SIZE//4  # 32Mih  => 64MiB
 NB_SUBEVAL = 32
 EVAL_ROUNDS = VALID_SIZE//(game_shape[0]*NB_SUBEVAL)
@@ -34,12 +34,14 @@ LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 32*1024  # 32kir => 9MiB
+PROD_ROUNDS = 256  # 32*1024  # 32kir => 1Mih => 9MiB
 
 
 def prepdat(dat):
-    xl = torch.empty((len(dat), *dat[0][0].shape), device=DEVICE, dtype=torch.float)
-    yl = torch.empty((len(dat), *dat[0][1].shape), device=DEVICE, dtype=torch.float)
+    xl = torch.empty((len(dat), *dat[0][0].shape),
+                     device=DEVICE, dtype=torch.float)
+    yl = torch.empty((len(dat), *dat[0][1].shape),
+                     device=DEVICE, dtype=torch.float)
     for i, (x, y) in enumerate(dat):
         xl[i] = x
         yl[i] = y
