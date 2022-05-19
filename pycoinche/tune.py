@@ -25,8 +25,8 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 # => data sizes
-TRAIN_SIZE = 128*1024   # 32Mih => 9GiB
-VALID_SIZE = TRAIN_SIZE//4  # 8Mih  => 16MiB
+TRAIN_SIZE = 128*1024*1024   # 128Mih => 36GiB
+VALID_SIZE = TRAIN_SIZE//4  # 32Mih  => 64MiB
 NB_SUBEVAL = 32
 EVAL_ROUNDS = VALID_SIZE//(game_shape[0]*NB_SUBEVAL)
 # => training params
@@ -34,7 +34,7 @@ LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 1024  # 4kir => 1.1MiB
+PROD_ROUNDS = 32*1024  # 32kir => 9MiB
 
 
 def prepdat(dat):
