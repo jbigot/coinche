@@ -8,6 +8,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import ConcatDataset, DataLoader, TensorDataset
 
+import ray
 from ray import tune
 from ray.tune import CLIReporter
 from ray.tune.schedulers import ASHAScheduler
@@ -37,8 +38,7 @@ PROD_ROUNDS = 1024  # 4kir => 1.1MiB
 
 
 def prepdat(dat):
-    print(dat)
-    return [e.to(DEVICE).to(torch.float) for e in dat]
+    return [(x.to(DEVICE).to(torch.float), y.to(DEVICE).to(torch.float)) for x, y in dat]
 
 
 def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
@@ -73,6 +73,12 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
             path = os.path.join(checkpoint_dir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
         tune.report(loss=val_loss, win_ratio=win_ratio)
+
+
+class RayProxyDset():
+    def __init__(self, dset):
+        self.dset_ref = ray.put(dset)
+        self.dset = None
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
