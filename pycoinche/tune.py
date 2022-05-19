@@ -35,9 +35,11 @@ NB_SAMPLES = 100
 
 PROD_ROUNDS = 1024  # 4kir => 1.1MiB
 
+
 def prepdat(dat):
     print(dat)
     return dat.to(DEVICE).to(torch.float)
+
 
 def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
     net = Tunable5Layer(**config).to(DEVICE)
