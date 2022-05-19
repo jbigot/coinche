@@ -75,7 +75,7 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
         tune.report(loss=val_loss, win_ratio=win_ratio)
 
 
-class RayProxyDataset(IterableDataset):
+class RayProxyDataset:
     def __init__(self, dset):
         super(RayProxyDataset).__init__()
         self.dset_ref = ray.put(dset)
