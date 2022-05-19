@@ -31,7 +31,7 @@ MB_SIZE = 512
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 3
-NB_SAMPLES = 10
+NB_SAMPLES = 100
 
 PROD_ROUNDS = 2*1024
 WINDOW = 2
@@ -144,9 +144,9 @@ def main():
         best_checkpoint_dir, "checkpoint"))
     best_trained_model.load_state_dict(model_state)
 
-    test_acc = eval_nn(EVAL_SIZE, best_trained_model,
-                       device=DEVICE, nb_subeval=NB_SUBEVAL)
-    print("Best trial test set win ratio: {test_acc}".format())
+    best_ratio, best_std = eval_nn(EVAL_SIZE, best_trained_model,
+                                   device=DEVICE, nb_subeval=NB_SUBEVAL)
+    print(f"Best trial test set win ratio: {best_ratio} (±{best_std})")
 
 
 if __name__ == '__main__':
