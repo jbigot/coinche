@@ -26,7 +26,7 @@ PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.
 TRAIN_SIZE = 32*1024*1024   # 32Mih => 9GiB
 VALID_SIZE = TRAIN_SIZE//4  # 8Mih  => 16MiB
 NB_SUBEVAL = 32
-EVAL_SIZE = VALID_SIZE//(game_shape[0]*NB_SUBEVAL)
+EVAL_ROUNDS = VALID_SIZE//(game_shape[0]*NB_SUBEVAL)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
@@ -59,7 +59,7 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
                           optimizer=optimizer)
         val_loss = test_loss(validloader, net, loss_fn=LOSS_FN)
 
-        win_ratio, _ = eval_nn(EVAL_SIZE, net, device=DEVICE,
+        win_ratio, _ = eval_nn(EVAL_ROUNDS, net, device=DEVICE,
                                nb_subeval=NB_SUBEVAL)
         with tune.checkpoint_dir(epoch) as checkpoint_dir:
             path = os.path.join(checkpoint_dir, "checkpoint")
@@ -88,15 +88,16 @@ def gen_data(size, gen_func, prod_rounds=PROD_ROUNDS):
 
 def main():
     print(f"DEVICE = {DEVICE}")
+    print(f"PROD_PARAMS = {PROD_PARAMS}")
     print(f"TRAIN_SIZE = {TRAIN_SIZE}")
-    print(f"TEST_SIZE = {TEST_SIZE}")
-    print(f"EVAL_SIZE = {EVAL_SIZE}")
+    print(f"VALID_SIZE = {VALID_SIZE}")
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
+    print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
     print(f"MB_SIZE = {MB_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
+    print(f"NB_SAMPLES = {NB_SAMPLES}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
-    print(f"WINDOW = {WINDOW}")
 
     prod_model = CamiNN()
     prod_model.load_state_dict(torch.load(PROD_PARAMS))
@@ -158,7 +159,7 @@ def main():
         best_checkpoint_dir, "checkpoint"))
     best_trained_model.load_state_dict(model_state)
 
-    best_ratio, best_std = eval_nn(EVAL_SIZE, best_trained_model,
+    best_ratio, best_std = eval_nn(EVAL_ROUNDS, best_trained_model,
                                    device=DEVICE, nb_subeval=NB_SUBEVAL)
     print(f"Best trial test set win ratio: {best_ratio} (±{best_std})")
 
