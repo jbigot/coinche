@@ -32,7 +32,7 @@ class DroppingNN(nn.Module):
 class Tunable5Layer(nn.Module):
 
     def __init__(self, l1s, l1d, l1n, l2s, l2d, l2n, l3s, l3d, l3n, l4s, l4d, l4n, l5s, l5d, l5n, **_):
-        super(DroppingNN, self).__init__()
+        super(Tunable5Layer, self).__init__()
         NON_LINEARITIES = [nn.GELU, nn.LeakyReLU, nn.PReLU,
                            nn.RReLU, nn.Sigmoid, nn.Tanh]
         self.stack = nn.Sequential(
