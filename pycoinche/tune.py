@@ -42,7 +42,7 @@ def prepdat(dat):
     yl = []
     for x, y in dat:
         xl.append(x.to(DEVICE).to(torch.float))
-        yl.appen(y.to(DEVICE).to(torch.float))
+        yl.append(y.to(DEVICE).to(torch.float))
     return torch.cat(xl), torch.cat(yl)
 
 
