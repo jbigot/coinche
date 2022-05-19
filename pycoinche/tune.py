@@ -6,12 +6,13 @@ from multiprocessing import cpu_count
 
 import torch
 import torch.nn as nn
+from torch.utils.data import TensorDataset, ConcatDataset, ChainDataset, DataLoader
 
 from ray import tune
 from ray.tune import CLIReporter
 from ray.tune.schedulers import ASHAScheduler
 
-from pycoinche.data import Producer, gengames_nn
+from pycoinche.data import Producer, gengames_nn, game_shape, result_shape
 from pycoinche.nets import CamiNN, Tunable5Layer
 from pycoinche.optim import epoch_train, eval_nn, test_loss
 
@@ -21,23 +22,20 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
-CACHE_SIZE = 8*(1024**2)  # 8 GiB
 # => data sizes
-TRAIN_SIZE = 6*32*8*1024  # 192Mih => 9.2GiB
-TEST_SIZE = TRAIN_SIZE//4  # 48Mih => 84MiB
+TRAIN_SIZE = 32*1024*1024   # 32Mih => 9GiB
+VALID_SIZE = TRAIN_SIZE//4  # 8Mih  => 16MiB
 NB_SUBEVAL = 32
-EVAL_SIZE = TEST_SIZE//(32*6*NB_SUBEVAL)
-MB_SIZE = 512
+EVAL_SIZE = VALID_SIZE//(game_shape[0]*NB_SUBEVAL)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-MAX_EPOCHS = 3
+MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 2*1024
-WINDOW = 2
+PROD_ROUNDS = 4*1024  # 4kih => 1.1MGiB
 
 
-def tun_dset_train(config, trainloader, valloader, checkpoint_dir=None):
+def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
     net = Tunable5Layer(**config).to(DEVICE)
 
     optimizer = torch.optim.SGD(
@@ -49,10 +47,17 @@ def tun_dset_train(config, trainloader, valloader, checkpoint_dir=None):
         net.load_state_dict(model_state)
         optimizer.load_state_dict(optimizer_state)
 
+    trainloader = DataLoader(trainset,
+                             batch_size=int(config["batch_size"]),
+                             shuffle=True)
+
+    validloader = DataLoader(validset,
+                             batch_size=int(config["batch_size"]),
+                             shuffle=True)
     for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
         net = epoch_train(trainloader, net, loss_fn=LOSS_FN,
                           optimizer=optimizer)
-        val_loss = test_loss(valloader, net, loss_fn=LOSS_FN)
+        val_loss = test_loss(validloader, net, loss_fn=LOSS_FN)
 
         win_ratio, _ = eval_nn(EVAL_SIZE, net, device=DEVICE,
                                nb_subeval=NB_SUBEVAL)
@@ -63,6 +68,22 @@ def tun_dset_train(config, trainloader, valloader, checkpoint_dir=None):
                 print("\nreport >>> ", val_loss,
                       win_ratio, file=log, flush=True)
         tune.report(loss=val_loss, win_ratio=win_ratio)
+
+
+def gen_data(size, gen_func, prod_rounds=PROD_ROUNDS):
+    assert size % (prod_rounds*game_shape[0]) == 0, "Invalid size"
+    repeat = size//(prod_rounds*game_shape[0])
+    gs = (prod_rounds,) + game_shape[1:]
+    rs = (prod_rounds,) + result_shape[1:]
+    all_states = []
+    all_expect = []
+    for id in range(repeat):
+        states = torch.zeros(gs, dtype=torch.int8)
+        expect = torch.empty(rs, dtype=torch.uint8)
+        gen_func(states, expect)
+        all_states.append(TensorDataset(states.view(gs[0]*gs[1], *gs[2:])))
+        all_expect.append(TensorDataset(expect.view(rs[0]*rs[1], *rs[2:])))
+    return ConcatDataset(ChainDataset(*all_states), ChainDataset(*all_expect))
 
 
 def main():
@@ -79,17 +100,10 @@ def main():
 
     prod_model = CamiNN()
     prod_model.load_state_dict(torch.load(PROD_PARAMS))
-    with Producer(window=WINDOW,
-                  prod_rounds=PROD_ROUNDS,
-                  gen_func=gengames_nn(prod_model, PROD_DEVICE)) as datagen:
-        trainloader = datagen(TRAIN_SIZE, MB_SIZE,
-                              cache_size=min(CACHE_SIZE, TRAIN_SIZE),
-                              dtype=torch.float,
-                              device=DEVICE,)
-        valloader = datagen(TEST_SIZE, MB_SIZE,
-                            cache_size=min(CACHE_SIZE, TEST_SIZE),
-                            dtype=torch.float,
-                            device=DEVICE,)
+    gen_func = gengames_nn(prod_model, PROD_DEVICE)
+    trainset = gen_data(TRAIN_SIZE, gen_func)
+    validset = gen_data(VALID_SIZE, gen_func)
+
     config = {
         "l1s": tune.randint(2, 13),
         "l1d": tune.loguniform(1e-3, .9),
@@ -108,6 +122,7 @@ def main():
         "l5n": tune.randint(0, 6),
         "lr": tune.loguniform(1e-5, 1e-1),
         "momentum": tune.uniform(0, .99),
+        "batch_size": tune.randint(4, 10),
     }
     scheduler = ASHAScheduler(
         metric="win_ratio",
@@ -116,10 +131,9 @@ def main():
         grace_period=1,
         reduction_factor=2)
     reporter = CLIReporter(
-        #parameter_columns=["l1s", "l1d", "l1n", "l2s", "l2d", "l2n", "l3s", "l3d", "l3n", "l4s", "l4d, l4n, l5s, l5d, l5n"],
         metric_columns=["loss", "win_ratio", "training_iteration"])
     result = tune.run(
-        partial(tun_dset_train, trainloader=trainloader, valloader=valloader),
+        partial(tun_dset_train, trainset=trainset, validset=validset),
         resources_per_trial={"cpu": 4, "gpu": .5},
         config=config,
         num_samples=NB_SAMPLES,

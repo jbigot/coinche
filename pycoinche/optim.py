@@ -46,6 +46,8 @@ def test_loss(dataloader, model, *, loss_fn=None):
     test_loss = 0
     with torch.no_grad():
         for X, y in dataloader:
+            X = X.to(torch.float)
+            y = y.to(torch.float)
             pred = model(X)
             test_loss += loss_fn(pred, y).item()
     return test_loss / num_batches
@@ -61,8 +63,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None):
 
     running_loss = 0
     for batch_id, (input, expect) in enumerate(dataloader):
-        pred = model(input)
-        loss = loss_fn(pred, expect)
+        pred = model(input.to(torch.float))
+        loss = loss_fn(pred, expect.to(torch.float))
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
