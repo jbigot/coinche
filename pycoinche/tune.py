@@ -34,7 +34,7 @@ MAX_EPOCHS = 3
 NB_SAMPLES = 10
 
 PROD_ROUNDS = 128*1024
-WINDOW = 8
+WINDOW = 2
 
 
 def tun_dset_train(config, trainloader, valloader, checkpoint_dir=None):
