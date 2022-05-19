@@ -35,6 +35,9 @@ NB_SAMPLES = 100
 
 PROD_ROUNDS = 1024  # 4kir => 1.1MiB
 
+def prepdat(dat):
+    print(dat)
+    return dat.to(DEVICE).to(torch.float)
 
 def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
     net = Tunable5Layer(**config).to(DEVICE)
@@ -50,12 +53,12 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
 
     trainloader = DataLoader(trainset,
                              batch_size=int(config["batch_size"]),
-                             collate_fn=lambda s: s.to(DEVICE).to(torch.float),
+                             collate_fn=prepdat,
                              shuffle=True)
 
     validloader = DataLoader(validset,
                              batch_size=int(config["batch_size"]),
-                             collate_fn=lambda s: s.to(DEVICE).to(torch.float),
+                             collate_fn=prepdat,
                              shuffle=True)
     for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
         net = epoch_train(trainloader, net, loss_fn=LOSS_FN,
