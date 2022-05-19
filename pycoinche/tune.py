@@ -54,7 +54,7 @@ def tun_dset_train(config, trainloader, valloader, checkpoint_dir=None):
                           optimizer=optimizer)
         val_loss = test_loss(valloader, net, loss_fn=LOSS_FN)
 
-        win_ratio = eval_nn(EVAL_SIZE, net, device=DEVICE,
+        win_ratio, _ = eval_nn(EVAL_SIZE, net, device=DEVICE,
                             nb_subeval=NB_SUBEVAL)
         with tune.checkpoint_dir(epoch) as checkpoint_dir:
             path = os.path.join(checkpoint_dir, "checkpoint")
