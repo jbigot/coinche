@@ -24,7 +24,7 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 # => data sizes
-TRAIN_SIZE = 32*1024*1024   # 32Mih => 9GiB
+TRAIN_SIZE = 1024*1024   # 32Mih => 9GiB
 VALID_SIZE = TRAIN_SIZE//4  # 8Mih  => 16MiB
 NB_SUBEVAL = 32
 EVAL_ROUNDS = VALID_SIZE//(game_shape[0]*NB_SUBEVAL)
@@ -33,7 +33,7 @@ LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 4*1024  # 4kir => 1.1MGiB
+PROD_ROUNDS = 4*1024  # 4kir => 1.1MiB
 
 
 def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
