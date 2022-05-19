@@ -34,7 +34,7 @@ LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 256  # 32*1024  # 32kir => 1Mih => 9MiB
+PROD_ROUNDS = 8*1024  # 32*1024  # 32kir => 1Mih => 9MiB
 
 
 def prepdat(dat):
