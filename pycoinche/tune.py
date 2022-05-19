@@ -6,7 +6,7 @@ from multiprocessing import cpu_count
 
 import torch
 import torch.nn as nn
-from torch.utils.data import TensorDataset, ConcatDataset, ChainDataset, DataLoader
+from torch.utils.data import ConcatDataset, DataLoader, TensorDataset
 
 from ray import tune
 from ray.tune import CLIReporter
@@ -50,10 +50,12 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
 
     trainloader = DataLoader(trainset,
                              batch_size=int(config["batch_size"]),
+                             collate_fn=lambda s: s.to(DEVICE).to(torch.float),
                              shuffle=True)
 
     validloader = DataLoader(validset,
                              batch_size=int(config["batch_size"]),
+                             collate_fn=lambda s: s.to(DEVICE).to(torch.float),
                              shuffle=True)
     for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
         net = epoch_train(trainloader, net, loss_fn=LOSS_FN,
