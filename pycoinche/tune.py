@@ -6,7 +6,7 @@ from multiprocessing import cpu_count
 
 import torch
 import torch.nn as nn
-from torch.utils.data import ConcatDataset, DataLoader, TensorDataset
+from torch.utils.data import ConcatDataset, DataLoader, TensorDataset, IterableDataset
 
 import ray
 from ray import tune
@@ -75,10 +75,19 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
         tune.report(loss=val_loss, win_ratio=win_ratio)
 
 
-class RayProxyDset():
+class RayProxyDataset(IterableDataset):
     def __init__(self, dset):
+        super(RayProxyDataset).__init__()
         self.dset_ref = ray.put(dset)
-        self.dset = None
+
+    def __iter__(self):
+        return iter(ray.get(self.dset_ref))
+
+    def __getitem__(self, key):
+        return ray.get(self.dset_ref)[key]
+
+    def __len__(self):
+        return len(ray.get(self.dset_ref))
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
@@ -92,8 +101,8 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
         states = torch.zeros(gs, dtype=torch.int8)
         expect = torch.empty(rs, dtype=torch.uint8)
         gen_func(states, expect)
-        dset = TensorDataset(states.view(gs[0]*gs[1], *gs[2:]),
-                             expect.view(rs[0]*rs[1], *rs[2:]))
+        dset = RayProxyDataset(TensorDataset(states.view(gs[0]*gs[1], *gs[2:]),
+                                             expect.view(rs[0]*rs[1], *rs[2:])))
         all_dsets.append(dset)
         print(f"({ufmt(prod_rounds*game_shape[0]*(id+1))}h/{ufmt(nb_hands)}h) ",
               end='',
