@@ -38,11 +38,11 @@ PROD_ROUNDS = 1024  # 4kir => 1.1MiB
 
 
 def prepdat(dat):
-    xl = []
-    yl = []
-    for x, y in dat:
-        xl.append(x.to(DEVICE).to(torch.float))
-        yl.append(y.to(DEVICE).to(torch.float))
+    xl = torch.empty((len(dat), *dat[0][0].shape), device=DEVICE, dtype=torch.float)
+    yl = torch.empty((len(dat), *dat[0][1].shape), device=DEVICE, dtype=torch.float)
+    for i, (x, y) in enumerate(dat):
+        xl[i] = x
+        yl[i] = y
     return xl, yl
 
 
