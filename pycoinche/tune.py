@@ -63,11 +63,13 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
     trainloader = DataLoader(trainset,
                              batch_size=2**int(config["batch_size"]),
                              collate_fn=prepdat,
+                             num_workers=2,
                              shuffle=True)
 
     validloader = DataLoader(validset,
                              batch_size=2**int(config["batch_size"]),
                              collate_fn=prepdat,
+                             num_workers=2,
                              shuffle=True)
     for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
         net = epoch_train(trainloader, net, loss_fn=LOSS_FN,
