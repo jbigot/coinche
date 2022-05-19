@@ -38,7 +38,12 @@ PROD_ROUNDS = 1024  # 4kir => 1.1MiB
 
 
 def prepdat(dat):
-    return [(x.to(DEVICE).to(torch.float), y.to(DEVICE).to(torch.float)) for x, y in dat]
+    xl = []
+    yl = []
+    for x, y in dat:
+        xl.append(x.to(DEVICE).to(torch.float))
+        yl.appen(y.to(DEVICE).to(torch.float))
+    return torch.cat(xl), torch.cat(yl)
 
 
 def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
