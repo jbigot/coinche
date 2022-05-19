@@ -127,6 +127,11 @@ def main():
         progress_reporter=reporter)
 
     best_trial = result.get_best_trial("win_ratio", "max", "last")
+
+    if best_trial is None:
+        print("No best trial found")
+        return
+
     print(f"Best trial config: {best_trial.config}")
     print("Best trial final validation loss: "
           f"{best_trial.last_result['loss']}")
