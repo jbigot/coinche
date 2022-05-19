@@ -93,7 +93,6 @@ def main():
     print(f"VALID_SIZE = {VALID_SIZE}")
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
     print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
-    print(f"MB_SIZE = {MB_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"NB_SAMPLES = {NB_SAMPLES}")
