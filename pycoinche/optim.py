@@ -34,7 +34,7 @@ def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL):
     for evid in range(nb_subeval):
         eval[evid] = _cxx.eval_nn(eval_size, model, device)
         print(".", end='', flush=True)
-    return torch.mean(eval), torch.std(eval)
+    return torch.mean(eval).to("cpu").item(), torch.std(eval).to("cpu").item()
 
 
 def test_loss(dataloader, model, *, loss_fn=None):
