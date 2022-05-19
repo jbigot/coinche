@@ -104,6 +104,7 @@ class RayProxyDataset:
 
     def __getstate__(self):
         state = self.__dict__.copy()
+        print(state.keys())
         state['__cached_dset'] = None
         return state
 
