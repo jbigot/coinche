@@ -86,7 +86,7 @@ class RayProxyDataset:
     def __init__(self, dset):
         super(RayProxyDataset).__init__()
         self.dset_ref = ray.put(dset)
-        self.__cached_dset = None
+        self.__cached_dset = dset
 
     def _ds(self):
         if self.__cached_dset is None:
@@ -104,8 +104,7 @@ class RayProxyDataset:
 
     def __getstate__(self):
         state = self.__dict__.copy()
-        print(state.keys())
-        state['__cached_dset'] = None
+        state['_RayProxyDataset__cached_dset'] = None
         return state
 
 
