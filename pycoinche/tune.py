@@ -59,7 +59,7 @@ def tun_dset_train(config, trainloader, valloader, checkpoint_dir=None):
         with tune.checkpoint_dir(epoch) as checkpoint_dir:
             path = os.path.join(checkpoint_dir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
-            with open(os.path.join(checkpoint_dir, "loss.txt")) as log:
+            with open(os.path.join(checkpoint_dir, "loss.txt"), 'w') as log:
                 print("\nreport >>> ", val_loss, win_ratio, file=log, flush=True)
         tune.report(loss=val_loss, win_ratio=win_ratio)
 
