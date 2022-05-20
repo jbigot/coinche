@@ -146,8 +146,6 @@ def main():
     print(f"NB_SAMPLES = {NB_SAMPLES}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
 
-    ray.init()
-
     prod_model = CamiNN()
     prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
