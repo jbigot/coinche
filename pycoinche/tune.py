@@ -48,11 +48,20 @@ def prepdat(dat):
     return xl, yl
 
 
-def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
+def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
+
+    trainset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
+                                            e[1].to(DEVICE, non_blocking=True))
+                              for e in ray.get(trainref)])
+    validset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
+                                            e[1].to(DEVICE, non_blocking=True))
+                              for e in ray.get(validref)])
+
     net = Tunable5Layer(**config).to(DEVICE)
 
-    optimizer = torch.optim.SGD(
-        net.parameters(), lr=config["lr"], momentum=0.9)
+    optimizer = torch.optim.SGD(net.parameters(),
+                                lr=config["lr"],
+                                momentum=config["momentum"])
 
     if checkpoint_dir:
         model_state, optimizer_state = torch.load(
@@ -86,27 +95,21 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
               f"win_ratio={win_ratio*100:.3g}% (±{win_stddev*100:.2g})")
 
 
-class RayProxyDataset:
-    def __init__(self, dset):
-        super(RayProxyDataset).__init__()
-        self.dset = dset
-        self.dset_ref = ray.put(dset)
+class RayProxyDataset(TensorDataset):
 
-    def __iter__(self):
-        return iter(self.dset)
-
-    def __getitem__(self, key):
-        return self.dset[key]
-
-    def __len__(self):
-        return len(self.dset)
+    def __init__(self, *tensors: Tensor) -> None:
+        super(RayProxyDataset).__init__(*tensors)
+        self.tensors_ref = ray.put(self.tensors)
 
     def __getstate__(self):
-        return self.__dict__ | {'dset': None}
+        return self.__dict__ | {'tensors': []}
 
     def __setstate__(self, state):
         self.__dict__ |= state
-        self.dset = ray.get(self.dset_ref)
+        self.tensors = ray.get(self.tensors_ref)
+
+    def to(self, *args, **kwargs):
+        return RayProxyDataset(*[t.to(*args, **kwargs) for t in self.tensors])
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
@@ -114,19 +117,20 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     repeat = nb_hands//(prod_rounds*game_shape[0])
     gs = (prod_rounds,) + game_shape
     rs = (prod_rounds,) + result_shape
+    pin_mem = True if torch.cuda.is_available() else False
     all_dsets = []
     for id in range(repeat):
-        states = torch.zeros(gs, dtype=torch.int8)
-        expect = torch.empty(rs, dtype=torch.uint8)
+        states = torch.zeros(gs, dtype=torch.int8, pin_memory=pin_mem)
+        expect = torch.empty(rs, dtype=torch.uint8, pin_memory=pin_mem)
         gen_func(states, expect)
-        dset = RayProxyDataset(TensorDataset(states.view(gs[0]*gs[1], *gs[2:]).to(DEVICE),
-                                             expect.view(rs[0]*rs[1], *rs[2:]).to(DEVICE)))
+        dset = (states.view(gs[0]*gs[1], *gs[2:]),
+                expect.view(rs[0]*rs[1], *rs[2:]))
         all_dsets.append(dset)
         print(f"({ufmt(prod_rounds*game_shape[0]*(id+1))}h/{ufmt(nb_hands)}h) ",
               end='',
               flush=True)
     print(flush=True)
-    return ConcatDataset(all_dsets)
+    return all_dsets
 
 
 def main():
@@ -141,13 +145,15 @@ def main():
     print(f"NB_SAMPLES = {NB_SAMPLES}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
 
+    ray.init()
+
     prod_model = CamiNN()
     prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
     print("Gen trainset ", end='', flush=True)
-    trainset = gen_data(TRAIN_HANDS, gen_func)
+    trainref = ray.put(gen_data(TRAIN_HANDS, gen_func))
     print("Gen validset ", end='', flush=True)
-    validset = gen_data(VALID_HANDS, gen_func)
+    validref = ray.put(gen_data(VALID_HANDS, gen_func))
 
     config = {
         "l1s": tune.randint(2, 13),
@@ -178,7 +184,7 @@ def main():
     reporter = CLIReporter(
         metric_columns=["loss", "win_ratio", "training_iteration"])
     result = tune.run(
-        partial(tun_dset_train, trainset=trainset, validset=validset),
+        partial(tun_dset_train, trainref=trainref, validref=validref),
         resources_per_trial={"cpu": 8, "gpu": 1},
         config=config,
         num_samples=NB_SAMPLES,
