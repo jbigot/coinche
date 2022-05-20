@@ -70,8 +70,10 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
                              collate_fn=prepdat,
                              shuffle=True)
     for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
-        net = epoch_train(trainloader, net, loss_fn=LOSS_FN,
-                          optimizer=optimizer)
+        net = epoch_train(trainloader, net,
+                          loss_fn=LOSS_FN,
+                          optimizer=optimizer,
+                          verbose=2)
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
 
         win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net, device=DEVICE,

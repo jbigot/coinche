@@ -51,7 +51,7 @@ def test_loss(dataloader, model, *, loss_fn=None):
     return test_loss / num_batches
 
 
-def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=True):
+def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
@@ -68,13 +68,16 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=True
         loss.backward()
         optimizer.step()
 
-        if verbose:
+        if verbose > 0:
             to_print = (
                 (100*(batch_id+1))//len(dataloader)
                 -
                 (100*(batch_id))//len(dataloader)
             )
-            print("."*to_print, end='', flush=True)
+            if verbose == 1:
+                print("."*to_print, end='', flush=True)
+            elif verbose == 2 and to_print > 0:
+                print(f"batch {batch_id}/{len(dataloader)}: loss={loss}")
 
     return model
 
