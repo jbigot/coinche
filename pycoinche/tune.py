@@ -177,7 +177,7 @@ def main():
         metric_columns=["loss", "win_ratio", "training_iteration"])
     result = tune.run(
         partial(tun_dset_train, trainset=trainset, validset=validset),
-        resources_per_trial={"cpu": 4, "gpu": .5},
+        resources_per_trial={"cpu": 8, "gpu": 1},
         config=config,
         num_samples=NB_SAMPLES,
         scheduler=scheduler,
