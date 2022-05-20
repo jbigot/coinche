@@ -85,30 +85,24 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
 class RayProxyDataset:
     def __init__(self, dset):
         super(RayProxyDataset).__init__()
+        self.dset = dset
         self.dset_ref = ray.put(dset)
-        self.__cached_dset = dset
-
-    def _ds(self):
-        if self.__cached_dset is None:
-            self.__cached_dset = ray.get(self.dset_ref)
-        return self.__cached_dset
 
     def __iter__(self):
-        return iter(self._ds())
+        return iter(self.dset)
 
     def __getitem__(self, key):
-        return self._ds()[key]
+        return self.dset[key]
 
     def __len__(self):
-        return len(self._ds())
+        return len(self.dset)
 
     def __getstate__(self):
-        cached_dset = self.__cached_dset
-        self.__cached_dset = None
-        state = self.__dict__.copy()
-        self.__cached_dset = cached_dset
-        state['_RayProxyDataset__cached_dset'] = None
-        return state
+        return self.__dict__ | {'dset': None}
+
+    def __setstate__(self, state):
+        self.__dict__ |= state
+        self.dset = ray.get(self.dset_ref)
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
