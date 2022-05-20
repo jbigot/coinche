@@ -72,14 +72,16 @@ def tun_dset_train(config, trainset, validset, checkpoint_dir=None):
     for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
         net = epoch_train(trainloader, net, loss_fn=LOSS_FN,
                           optimizer=optimizer)
-        val_loss = test_loss(validloader, net, loss_fn=LOSS_FN)
+        loss = test_loss(validloader, net, loss_fn=LOSS_FN)
 
-        win_ratio, _ = eval_nn(EVAL_ROUNDS, net, device=DEVICE,
-                               nb_subeval=NB_SUBEVAL)
+        win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net, device=DEVICE,
+                                        nb_subeval=NB_SUBEVAL)
         with tune.checkpoint_dir(epoch) as checkpoint_dir:
             path = os.path.join(checkpoint_dir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
-        tune.report(loss=val_loss, win_ratio=win_ratio)
+        tune.report(loss=loss, win_ratio=win_ratio)
+        print(f"epoch {epoch}, loss={val_loss}, "
+              f"win_ratio={win_ratio*100:.3g}% (±{win_stddev*100:.2g})")
 
 
 class RayProxyDataset:
