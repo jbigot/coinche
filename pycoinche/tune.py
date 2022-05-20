@@ -25,7 +25,7 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 # => data sizes
-TRAIN_HANDS = 4*1024*1024  # 128*1024*1024  # 128Mih => 36GiB
+TRAIN_HANDS = 16*1024*1024  # 128*1024*1024  # 128Mih => 36GiB
 VALID_HANDS = TRAIN_HANDS//4  # 32Mih  => 9GiB
 NB_SUBEVAL = 32
 EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL)
