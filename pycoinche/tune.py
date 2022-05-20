@@ -7,15 +7,15 @@ from multiprocessing import cpu_count
 import torch
 import torch.nn as nn
 from torch import Tensor
-from torch.utils.data import ConcatDataset, DataLoader, TensorDataset, IterableDataset
+from torch.utils.data import ConcatDataset, DataLoader, TensorDataset
 
 import ray
 from ray import tune
 from ray.tune import CLIReporter
 from ray.tune.schedulers import ASHAScheduler
 
-from pycoinche.data import Producer, gengames_nn, game_shape, result_shape
-from pycoinche.nets import CamiNN, Tunable5Layer
+from pycoinche.data import Producer, game_shape, gengames_nn, result_shape
+from pycoinche.nets import CamiNet, Tunable5Layer
 from pycoinche.optim import epoch_train, eval_nn, test_loss
 from pycoinche.common import ufmt
 
@@ -25,9 +25,10 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
+RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1}
 # => data sizes
-TRAIN_HANDS = 16*1024*1024  # 128*1024*1024  # 128Mih => 36GiB
-VALID_HANDS = TRAIN_HANDS//4  # 32Mih  => 9GiB
+TRAIN_HANDS = 32*1024*1024  # 32Mih => 9GiB
+VALID_HANDS = TRAIN_HANDS//4  # 8Mih  => 2.25GiB
 NB_SUBEVAL = 32
 EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL)
 # => training params
@@ -35,18 +36,11 @@ LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
 NB_SAMPLES = 100
 
-PROD_ROUNDS = 32*1024  # 32kir => 1Mih => 288MiB
+# 32kir => 1Mih => 288MiB
+PROD_ROUNDS = min(32*1024, VALID_HANDS//game_shape[0])
 
-
-def prepdat(dat):
-    xl = torch.empty((len(dat), *dat[0][0].shape),
-                     device=DEVICE, dtype=torch.float)
-    yl = torch.empty((len(dat), *dat[0][1].shape),
-                     device=DEVICE, dtype=torch.float)
-    for i, (x, y) in enumerate(dat):
-        xl[i] = x
-        yl[i] = y
-    return xl, yl
+assert TRAIN_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
+assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 
 def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
@@ -72,45 +66,28 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
 
     trainloader = DataLoader(trainset,
                              batch_size=2**int(config["batch_size"]),
-                             collate_fn=prepdat,
                              shuffle=True)
 
     validloader = DataLoader(validset,
                              batch_size=2**int(config["batch_size"]),
-                             collate_fn=prepdat,
                              shuffle=True)
-    for epoch in range(MAX_EPOCHS):  # loop over the dataset multiple times
+    for epoch in range(MAX_EPOCHS):
         net = epoch_train(trainloader, net,
                           loss_fn=LOSS_FN,
                           optimizer=optimizer,
                           verbose=2)
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
 
-        win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net, device=DEVICE,
-                                        nb_subeval=NB_SUBEVAL)
+        win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
+                                        device=PROD_DEVICE,
+                                        nb_subeval=NB_SUBEVAL,
+                                        verbose=0)
         with tune.checkpoint_dir(epoch) as checkpoint_dir:
             path = os.path.join(checkpoint_dir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
         tune.report(loss=loss, win_ratio=win_ratio)
-        print(f"epoch {epoch}, loss={val_loss}, "
-              f"win_ratio={win_ratio*100:.3g}% (±{win_stddev*100:.2g})")
-
-
-class RayProxyDataset(TensorDataset):
-
-    def __init__(self, *tensors: Tensor) -> None:
-        super(RayProxyDataset).__init__(*tensors)
-        self.tensors_ref = ray.put(self.tensors)
-
-    def __getstate__(self):
-        return self.__dict__ | {'tensors': []}
-
-    def __setstate__(self, state):
-        self.__dict__ |= state
-        self.tensors = ray.get(self.tensors_ref)
-
-    def to(self, *args, **kwargs):
-        return RayProxyDataset(*[t.to(*args, **kwargs) for t in self.tensors])
+        print(f" ***** epoch {epoch}, loss={loss}, "
+              f"win_ratio={win_ratio*100:.3g}% (±{win_stddev*100:.2g}) *****")
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
@@ -137,6 +114,7 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
 def main():
     print(f"DEVICE = {DEVICE}")
     print(f"PROD_PARAMS = {PROD_PARAMS}")
+    print(f"RESOURCES_PER_TRIAL = {RESOURCES_PER_TRIAL}")
     print(f"TRAIN_HANDS = {TRAIN_HANDS}")
     print(f"VALID_HANDS = {VALID_HANDS}")
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
@@ -146,7 +124,9 @@ def main():
     print(f"NB_SAMPLES = {NB_SAMPLES}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
 
-    prod_model = CamiNN()
+    # TODO: ray.init()
+
+    prod_model = CamiNet()
     prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
     print("Gen trainset ", end='', flush=True)
@@ -184,7 +164,7 @@ def main():
         metric_columns=["loss", "win_ratio", "training_iteration"])
     result = tune.run(
         partial(tun_dset_train, trainref=trainref, validref=validref),
-        resources_per_trial={"cpu": 8, "gpu": 1},
+        resources_per_trial=RESOURCES_PER_TRIAL,
         config=config,
         num_samples=NB_SAMPLES,
         scheduler=scheduler,

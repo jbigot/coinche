@@ -60,10 +60,10 @@ class Tunable5Layer(nn.Module):
         return self.stack(x)
 
 
-class CamiNN(nn.Module):
+class CamiNet(nn.Module):
 
     def __init__(self):
-        super(CamiNN, self).__init__()
+        super(CamiNet, self).__init__()
         self.stack = nn.Sequential(
             nn.Flatten(),
             nn.Linear(INPUT_FEATURES, 256),
@@ -80,6 +80,9 @@ class CamiNN(nn.Module):
 
     def forward(self, x):
         return self.stack(x)
+
+
+CamiNN = CamiNet
 
 
 class DeepNN(nn.Module):

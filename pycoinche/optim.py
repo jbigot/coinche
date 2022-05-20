@@ -1,6 +1,8 @@
 import gc
 import torch
 
+import numpy as np
+
 from . import _cxx
 
 # Get cpu or gpu device for training.
@@ -23,7 +25,7 @@ DEFAULT_LOSS = torch.nn.MSELoss
 def default_optimizer(p): return torch.optim.SGD(p, lr=1e-3)
 
 
-def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL):
+def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL, verbose=1):
     model = torch.jit.script(model)
     model.eval()
     model.to(device)
@@ -33,7 +35,8 @@ def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL):
     eval = torch.empty((nb_subeval))
     for evid in range(nb_subeval):
         eval[evid] = _cxx.eval_nn(eval_size, model, device)
-        print(".", end='', flush=True)
+        if verbose > 0:
+            print(".", end='', flush=True)
     return torch.mean(eval).to("cpu").item(), torch.std(eval).to("cpu").item()
 
 
@@ -46,8 +49,10 @@ def test_loss(dataloader, model, *, loss_fn=None):
     test_loss = 0
     with torch.no_grad():
         for X, y in dataloader:
+            X, y = X.to(torch.float), y.to(torch.float)
             pred = model(X)
             test_loss += loss_fn(pred, y).item()
+            assert not np.isnan(test_loss)
     return test_loss / num_batches
 
 
@@ -59,10 +64,11 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
 
     model.train()
 
-    running_loss = 0
     for batch_id, (input, expect) in enumerate(dataloader):
+        input, expect = input.to(torch.float), expect.to(torch.float)
         pred = model(input)
         loss = loss_fn(pred, expect)
+        assert not np.isnan(loss.item())
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
