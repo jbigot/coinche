@@ -91,6 +91,7 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
         print(f" ***** epoch {epoch}, loss={loss}, "
               f"win_ratio={win_ratio*100:.3g}% (±{win_stddev*100:.2g}) *****")
         if np.isnan(loss):
+            print("!!! NAN detected in valid loss !!!", flush=True)
             return
 
 
