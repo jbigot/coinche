@@ -1,8 +1,6 @@
 import gc
 import torch
 
-import numpy as np
-
 from . import _cxx
 
 # Get cpu or gpu device for training.
@@ -52,7 +50,6 @@ def test_loss(dataloader, model, *, loss_fn=None):
             X, y = X.to(torch.float), y.to(torch.float)
             pred = model(X)
             test_loss += loss_fn(pred, y).item()
-            assert not np.isnan(test_loss)
     return test_loss / num_batches
 
 
