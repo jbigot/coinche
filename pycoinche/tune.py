@@ -35,7 +35,7 @@ NB_SUBEVAL = 32
 EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-MAX_EPOCHS = 10
+MAX_EPOCHS = 20
 NB_SAMPLES = 1000
 
 # 32kir => 1Mih => 288MiB
