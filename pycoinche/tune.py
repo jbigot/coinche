@@ -4,6 +4,8 @@ import os
 from functools import partial
 from multiprocessing import cpu_count
 
+import numpy as np
+
 import torch
 import torch.nn as nn
 from torch import Tensor
@@ -88,6 +90,8 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
         tune.report(loss=loss, win_ratio=win_ratio)
         print(f" ***** epoch {epoch}, loss={loss}, "
               f"win_ratio={win_ratio*100:.3g}% (±{win_stddev*100:.2g}) *****")
+        if np.isnan(loss):
+            return
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):

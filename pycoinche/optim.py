@@ -66,9 +66,16 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
 
     for batch_id, (input, expect) in enumerate(dataloader):
         input, expect = input.to(torch.float), expect.to(torch.float)
+        if torch.any(torch.isnan(input)):
+            print("!!! NAN detected in input !!!", flush=True)
+            input = torch.nan_to_num(input, 1e-7)
+
+        if torch.any(torch.isnan(expect)):
+            print("!!! NAN detected in expect !!!", flush=True)
+            expect = torch.nan_to_num(expect, 1e-7)
+
         pred = model(input)
         loss = loss_fn(pred, expect)
-        assert not np.isnan(loss.item())
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -84,6 +91,10 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
                 print("."*to_print, end='', flush=True)
             elif verbose == 2 and to_print > 0:
                 print(f"batch {batch_id}/{len(dataloader)}: loss={loss}")
+
+        if torch.any(torch.isnan(loss)):
+            print("!!! NAN detected in loss !!!", flush=True)
+            return model
 
     return model
 
