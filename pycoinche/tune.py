@@ -79,7 +79,8 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
         net = epoch_train(trainloader, net,
                           loss_fn=LOSS_FN,
                           optimizer=optimizer,
-                          verbose=2)
+                          verbose=2,
+                          device=DEVICE)
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
 
         win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,

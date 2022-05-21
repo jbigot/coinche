@@ -53,7 +53,7 @@ def test_loss(dataloader, model, *, loss_fn=None):
     return test_loss / num_batches
 
 
-def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
+def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1, device=DEVICE):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
@@ -62,7 +62,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
     model.train()
 
     for batch_id, (input, expect) in enumerate(dataloader):
-        input, expect = input.to(torch.float), expect.to(torch.float)
+        input = input.to(torch.float).to(DEVICE)
+        expect = expect.to(torch.float).to(DEVICE)
         if torch.any(torch.isnan(input)):
             print("!!! NAN detected in input !!!", flush=True)
             input = torch.nan_to_num(input, 1e-7)
