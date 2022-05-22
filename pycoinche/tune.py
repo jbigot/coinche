@@ -2,6 +2,7 @@
 
 import os
 import math
+import numpy as np
 from functools import partial
 from multiprocessing import cpu_count
 
@@ -92,7 +93,7 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
             torch.save((net.state_dict(), optimizer.state_dict()), path)
 
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
-        if torch.isnan(loss):
+        if np.isnan(loss):
             print(f" ***** epoch {epoch}, "
                   "!!! NAN detected in valid loss !!! *****", flush=True)
             tune.report(loss=math.inf, win_ratio=0)
