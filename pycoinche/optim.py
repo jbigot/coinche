@@ -62,8 +62,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1, d
     model.train()
 
     for batch_id, (input, expect) in enumerate(dataloader):
-        input = input.to(torch.float).to(DEVICE)
-        expect = expect.to(torch.float).to(DEVICE)
+        input = input.to(torch.float).to(device)
+        expect = expect.to(torch.float).to(device)
         if torch.any(torch.isnan(input)):
             print("!!! NAN detected in input !!!", flush=True)
             input = torch.nan_to_num(input, 1e-7)
