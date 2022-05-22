@@ -3,6 +3,7 @@
 import os
 import math
 import numpy as np
+from datetime import datetime
 from functools import partial
 from multiprocessing import cpu_count
 
@@ -47,12 +48,18 @@ assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 def tun_dset_train(config, trainref, validref, ckptdir=None):
 
+    start_time = datetime.now()
+
     trainset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
                                             e[1].to(DEVICE, non_blocking=True))
                               for e in ray.get(trainref)])
     validset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
                                             e[1].to(DEVICE, non_blocking=True))
                               for e in ray.get(validref)])
+
+    fetch_time = datetime.now()
+
+    print(f"fetch_time = {(fetch_time-start_time).total_seconds():.2g}s")
 
     net = Tunable5Layer(**config).to(DEVICE)
 
