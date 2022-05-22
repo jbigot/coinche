@@ -31,7 +31,8 @@ class DroppingNN(nn.Module):
 
 class Tunable5Layer(nn.Module):
 
-    def __init__(self, l1s, l1d, l1n, l2s, l2d, l2n, l3s, l3d, l3n, l4s, l4d, l4n, l5s, l5d, l5n, **_):
+    def __init__(self, l1s, l1d, l1n, l2s, l2d, l2n, l3s, l3d, l3n, l4s, l4d, l4n, l5s, l5d, l5n,
+                 **_):
         super(Tunable5Layer, self).__init__()
         NON_LINEARITIES = [nn.GELU, nn.LeakyReLU, nn.PReLU,
                            nn.RReLU, nn.Sigmoid, nn.Tanh]
@@ -80,9 +81,6 @@ class CamiNet(nn.Module):
 
     def forward(self, x):
         return self.stack(x)
-
-
-CamiNN = CamiNet
 
 
 class DeepNN(nn.Module):

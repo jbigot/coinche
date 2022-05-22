@@ -62,17 +62,36 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1, d
     model.train()
 
     for batch_id, (input, expect) in enumerate(dataloader):
+        if input.device != device:
+            print(f"!!! batch {batch_id}/{len(dataloader)}: "
+                  f"Unexpected while running on {device}, "
+                  f"found input on {input.device}", flush=True)
+        if expect.device != device:
+            print(f"!!! batch {batch_id}/{len(dataloader)}: "
+                  f"Unexpected while running on {device}, "
+                  f"found expect on {expect.device}", flush=True)
         input = input.to(torch.float).to(device)
         expect = expect.to(torch.float).to(device)
 
         try:
             pred = model(input)
         except RuntimeError as e:
-            print(f"Error while running on {device} with input on {input.device} "
+            print(f"!!! batch {batch_id}/{len(dataloader)}: "
+                  f"Error while running on {device} with input on {input.device} "
                   f"and expect on {expect.device}: {e}", flush=True)
             raise
 
+        if torch.any(torch.isnan(pred)) and verbose > 0:
+            print("!!! batch {batch_id}/{len(dataloader)}: "
+                  "NAN detected in pred !!!", flush=True)
+            return model
+
         loss = loss_fn(pred, expect)
+
+        if torch.any(torch.isnan(loss)) and verbose > 0:
+            print("!!! batch {batch_id}/{len(dataloader)}: "
+                  "NAN detected in loss !!!", flush=True)
+            return model
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -87,11 +106,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1, d
             if verbose == 1:
                 print("."*to_print, end='', flush=True)
             elif verbose == 2 and to_print > 0:
-                print(f"batch {batch_id}/{len(dataloader)}: loss={loss}")
-
-        if torch.any(torch.isnan(loss)) and verbose > 0:
-            print("!!! NAN detected in loss !!!", flush=True)
-            return model
+                print(f"batch {batch_id}/{len(dataloader)}: loss={loss}",
+                      flush=True)
 
     return model
 

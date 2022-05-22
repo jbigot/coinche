@@ -5,8 +5,6 @@ import math
 from functools import partial
 from multiprocessing import cpu_count
 
-import numpy as np
-
 import torch
 import torch.nn as nn
 from torch import Tensor
@@ -94,7 +92,7 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
         with tune.checkpoint_dir(epoch) as ckptdir:
             path = os.path.join(ckptdir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
-        if np.isnan(loss):
+        if torch.isnan(loss):
             print(f" ***** epoch {epoch}, loss=NAN, "
                   "!!! NAN detected in valid loss !!! *****", flush=True)
             tune.report(loss=math.inf, win_ratio=0)
