@@ -29,6 +29,23 @@ EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 2
+TRAIN_PARAMS = {
+    'l1d': 0.0018665,
+    'l1n': 2,
+    'l1s': 8,
+    'l2d': 0.00294018,
+    'l2n': 1,
+    'l2s': 8,
+    'l3d': 0.343028,
+    'l3n': 0,
+    'l3s': 7,
+    'l4d': 0.778245,
+    'l4n': 4,
+    'l4s': 11,
+    'l5d': 0.00222957,
+    'l5n': 3,
+    'l5s': 3,
+}
 
 # 32kir => 1Mih => 288MiB
 PROD_ROUNDS = min(32*1024, VALID_HANDS//game_shape[0])
@@ -39,15 +56,15 @@ assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 def dset_train(trainset, validset):
 
-    net = CamiNet().to(DEVICE)
+    net = Tunable5Layer(**TRAIN_PARAMS).to(DEVICE)
 
     optimizer = torch.optim.SGD(net.parameters(),
-                                lr=1e-3,
-                                momentum=.9)
+                                lr=0.00042608,
+                                momentum=0.135804)
 
-    trainloader = DataLoader(trainset, batch_size=512)
+    trainloader = DataLoader(trainset, batch_size=16)
 
-    validloader = DataLoader(validset, batch_size=512)
+    validloader = DataLoader(validset, batch_size=16)
     for epoch in range(MAX_EPOCHS):
         net = epoch_train(trainloader, net,
                           loss_fn=LOSS_FN,
