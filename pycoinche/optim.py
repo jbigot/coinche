@@ -1,4 +1,5 @@
 import gc
+from copy import deepcopy
 from datetime import datetime
 
 import torch
@@ -27,7 +28,7 @@ def default_optimizer(p): return torch.optim.SGD(p, lr=1e-3)
 
 
 def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL, verbose=1):
-    model = torch.jit.script(model)
+    model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(device)
     model = torch.jit.optimize_for_inference(model)

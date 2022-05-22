@@ -179,7 +179,7 @@ def main():
         "l5n": tune.randint(0, 6),
         "lr": tune.loguniform(1e-5, 1e-1),
         "momentum": tune.uniform(0, .99),
-        "batch_size": tune.randint(4, 10),
+        "batch_size": tune.randint(7, 10),
     }
     scheduler = ASHAScheduler(
         metric="loss",
