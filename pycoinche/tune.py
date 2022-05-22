@@ -80,7 +80,7 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
                               loss_fn=LOSS_FN,
                               optimizer=optimizer,
                               verbose=2,
-                              device=DEVICE)
+                              )
         except RuntimeError as e:
             print(f" ***** epoch {epoch}, "
                   f"Error while running on {DEVICE}: {e} *****",
