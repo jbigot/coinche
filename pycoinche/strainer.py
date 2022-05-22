@@ -37,7 +37,7 @@ assert TRAIN_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 
-def tun_dset_train(trainset, validset):
+def dset_train(trainset, validset):
 
     net = CamiNet().to(DEVICE)
 
@@ -52,8 +52,8 @@ def tun_dset_train(trainset, validset):
         net = epoch_train(trainloader, net,
                           loss_fn=LOSS_FN,
                           optimizer=optimizer,
-                          verbose=1,
-                          device=DEVICE)
+                          verbose=2,
+                          )
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
         win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
                                         device=PROD_DEVICE,
@@ -113,7 +113,7 @@ def main():
                                             e[1].to(DEVICE, non_blocking=True))
                               for e in validset])
 
-    model = tun_dset_train(trainset=trainset, validset=validset)
+    model = dset_train(trainset=trainset, validset=validset)
 
     win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, model,
                                     device=DEVICE, nb_subeval=NB_SUBEVAL)
