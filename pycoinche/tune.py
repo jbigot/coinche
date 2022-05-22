@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+import math
 from functools import partial
 from multiprocessing import cpu_count
 
@@ -45,7 +46,7 @@ assert TRAIN_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 
-def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
+def tun_dset_train(config, trainref, validref, ckptdir=None):
 
     trainset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
                                             e[1].to(DEVICE, non_blocking=True))
@@ -60,11 +61,10 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
                                 lr=config["lr"],
                                 momentum=config["momentum"])
 
-    if checkpoint_dir:
-        model_state, optimizer_state = torch.load(
-            os.path.join(checkpoint_dir, "checkpoint"))
-        net.load_state_dict(model_state)
-        optimizer.load_state_dict(optimizer_state)
+    if ckptdir:
+        mst, ost = torch.load(os.path.join(ckptdir, "checkpoint"))
+        net.load_state_dict(mst)
+        optimizer.load_state_dict(ost)
 
     trainloader = DataLoader(trainset,
                              batch_size=2**int(config["batch_size"]),
@@ -87,15 +87,17 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
                                         device=PROD_DEVICE,
                                         nb_subeval=NB_SUBEVAL,
                                         verbose=0)
-        with tune.checkpoint_dir(epoch) as checkpoint_dir:
-            path = os.path.join(checkpoint_dir, "checkpoint")
+        with tune.checkpoint_dir(epoch) as ckptdir:
+            path = os.path.join(ckptdir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
+        if np.isnan(loss):
+            print(f" ***** epoch {epoch}, loss=NAN, "
+                  "!!! NAN detected in valid loss !!! *****", flush=True)
+            tune.report(loss=math.inf, win_ratio=0)
+            return
         tune.report(loss=loss, win_ratio=win_ratio)
         print(f" ***** epoch {epoch}, loss={loss}, "
               f"win_ratio={win_ratio*100:.3g}% (±{win_stddev*100:.2g}) *****")
-        if np.isnan(loss):
-            print("!!! NAN detected in valid loss !!!", flush=True)
-            return
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
@@ -163,8 +165,8 @@ def main():
         "batch_size": tune.randint(4, 10),
     }
     scheduler = ASHAScheduler(
-        metric="win_ratio",
-        mode="max",
+        metric="loss",
+        mode="min",
         max_t=MAX_EPOCHS,
         grace_period=1,
         reduction_factor=2)
