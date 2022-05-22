@@ -110,14 +110,20 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
             if verbose == 1:
                 print("."*to_print, end='', flush=True)
             elif verbose == 2 and to_print > 0:
-                print(f"move_time = {move_time-iter_time:.2g}s")
-                print(f"pred_time = {pred_time-move_time:.2g}s")
-                print(f"nanpred_time = {nanpred_time-pred_time:.2g}s")
-                print(f"loss_time = {loss_time-nanpred_time:.2g}s")
-                print(f"nanloss_time = {nanloss_time-loss_time:.2g}s")
-                print(f"optim_time = {optim_time-nanloss_time:.2g}s")
+                print(
+                    f"move_time = {(move_time-iter_time).total_seconds():.2g}s")
+                print(
+                    f"pred_time = {(pred_time-move_time).total_seconds():.2g}s")
+                print(
+                    f"nanpred_time = {(nanpred_time-pred_time).total_seconds():.2g}s")
+                print(
+                    f"loss_time = {(loss_time-nanpred_time).total_seconds():.2g}s")
+                print(
+                    f"nanloss_time = {(nanloss_time-loss_time).total_seconds():.2g}s")
+                print(
+                    f"optim_time = {(optim_time-nanloss_time).total_seconds():.2g}s")
                 bandwidth = (
-                    (batch_id+1)*input.shape[0])/(optim_time-start_time)
+                    (batch_id+1)*input.shape[0])/(optim_time-start_time).total_seconds()
                 print(f"batch {batch_id}/{len(dataloader)}: "
                       f"loss={loss} ({ufmt(bandwidth)}h/s)",
                       flush=True)
