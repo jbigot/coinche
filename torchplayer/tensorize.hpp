@@ -75,12 +75,15 @@ static inline auto operator+=(T&& tensor, GameRound const& state)
 				state.hands()[player.id()]);
 	}
 	int constexpr trick_start = PlayerId::ALL.size();
+	int const shft = MAX_CARDS_PLAYED - state.trick().size();
 	for (auto tt: views::iota(0, static_cast<int>(state.trick().size()))) {
-		add_to_tensor(tensor.index({trick_start + tt}), state.contract().trump, state.trick()[tt]);
+		add_to_tensor(tensor.index({trick_start + tt + shft}),
+				state.contract().trump,
+				state.trick()[tt]);
 	}
 	int constexpr gains_start = trick_start + MAX_CARDS_PLAYED;
 	for (auto tt: views::iota(0, static_cast<int>(Team::ALL.size()))) {
-		auto const team = state.trick_starter().team() + tt;
+		auto const team = state.player().team() + tt;
 		add_to_tensor(tensor.index({gains_start + tt}),
 				state.contract().trump,
 				state.tricks()[team.id()]);

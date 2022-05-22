@@ -30,9 +30,10 @@ setup(
             'coinche_hypertrainer=pycoinche.hypertrainer:main',
             'coinche_recorder=pycoinche.recorder:main',
             'coinche_trainer=pycoinche.trainer:main',
+            'coinche_strainer=pycoinche.strainer:main',
             'coinche_tune=pycoinche.tune:main',
         ]
     },
     cmdclass={'build_ext': cpp_extension.BuildExtension},
-    install_requires=['torch', 'torchinfo', 'ray[tune]', 'ray[default]'],
+    install_requires=['torch', 'torchinfo', 'ray[tune]',  'ray[default]'],
 )

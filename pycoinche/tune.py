@@ -61,6 +61,7 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
 
     if ckptdir:
         mst, ost = torch.load(os.path.join(ckptdir, "checkpoint"))
+        mst = mst.to(DEVICE)
         net.load_state_dict(mst)
         optimizer.load_state_dict(ost)
 

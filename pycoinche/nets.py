@@ -1,5 +1,6 @@
 import math
 
+import torch
 from torch import nn
 
 from . import data
@@ -7,26 +8,6 @@ from . import data
 
 INPUT_FEATURES = math.prod(data.game_shape[1:])
 OUTPUT_FEATURES = math.prod(data.result_shape[1:])
-
-
-class DroppingNN(nn.Module):
-
-    def __init__(self, l1s=2048, l2s=2048):
-        super(DroppingNN, self).__init__()
-        self.stack = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(INPUT_FEATURES, l1s),
-            nn.ReLU(),
-            nn.Dropout(p=.1),
-            nn.Linear(l1s, l2s),
-            nn.ReLU(),
-            nn.Dropout(p=.1),
-            nn.Linear(l2s, OUTPUT_FEATURES),
-            nn.Flatten(),
-        )
-
-    def forward(self, x):
-        return self.stack(x)
 
 
 class Tunable5Layer(nn.Module):
@@ -83,13 +64,17 @@ class CamiNet(nn.Module):
         return self.stack(x)
 
 
-class DeepNN(nn.Module):
+class ConviNet(nn.Module):
 
     def __init__(self):
-        super(DeepNN, self).__init__()
+        super(ConviNet, self).__init__()
+        # input: [9,32]
         self.stack = nn.Sequential(
-            nn.Flatten(),
+            nn.Unflatten(1, (4, 8)),
+            # [9,4,8]
+            nn.Conv1d(),
             nn.Linear(INPUT_FEATURES, 512),
+            nn.Flatten(),
             nn.Sigmoid(),
             nn.Linear(512, 512),
             nn.Dropout(p=.1),
@@ -104,86 +89,11 @@ class DeepNN(nn.Module):
             nn.Flatten(),
         )
 
-    def forward(self, x):
-        return self.stack(x)
-
-
-class SkinNN(nn.Module):
-
-    def __init__(self):
-        super(SkinNN, self).__init__()
-        self.stack = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(INPUT_FEATURES, 512),
-            nn.Dropout(p=.1),
-            nn.Sigmoid(),
-            nn.Linear(512, 256),
-            nn.Dropout(p=.1),
-            nn.Sigmoid(),
-            nn.Linear(256, 128),
-            nn.Dropout(p=.1),
-            nn.Sigmoid(),
-            nn.Linear(128, 64),
-            nn.Dropout(p=.1),
-            nn.Sigmoid(),
-            nn.Linear(64, OUTPUT_FEATURES),
-            nn.Flatten(),
-        )
-
-    def forward(self, x):
-        return self.stack(x)
-
-
-class SkinnyNN(nn.Module):
-
-    def __init__(self):
-        super(SkinnyNN, self).__init__()
-        self.stack = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(INPUT_FEATURES, 512),
-            nn.LeakyReLU(),
-            nn.Linear(512, 512),
-            nn.LeakyReLU(),
-            nn.Linear(512, 128),
-            nn.LeakyReLU(),
-            nn.Linear(128, 128),
-            nn.Sigmoid(),
-            nn.Linear(128, 128),
-            nn.Sigmoid(),
-            nn.Linear(128, 128),
-            nn.Sigmoid(),
-            nn.Linear(128, OUTPUT_FEATURES),
-            nn.Flatten(),
-        )
-
-    def forward(self, x):
-        return self.stack(x)
-
-
-class SkinnyNN2(nn.Module):
-
-    def __init__(self):
-        super(SkinnyNN2, self).__init__()
-        self.stack = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(INPUT_FEATURES, 256),
-            nn.Dropout(p=.3),
-            nn.Sigmoid(),
-            nn.Linear(256, 64),
-            nn.Dropout(p=.2),
-            nn.Sigmoid(),
-            nn.Linear(64, 64),
-            nn.Dropout(p=.1),
-            nn.Sigmoid(),
-            nn.Linear(64, 64),
-            nn.Dropout(p=.09),
-            nn.Sigmoid(),
-            nn.Linear(64, 64),
-            nn.Dropout(p=.08),
-            nn.Sigmoid(),
-            nn.Linear(64, OUTPUT_FEATURES),
-            nn.Flatten(),
-        )
-
-    def forward(self, x):
+    def forward(self, x: torch.Tensor):
+        x = x.view(data.game_shape[1], 4, data.game_shape[2]//4)
+        hands = x[0:4]
+        hands_trump = hands[:, 0:1]
+        hands_norm = hands[:, 1:]
+        tricks = x[4:7]
+        gains = x[7:9]
         return self.stack(x)
