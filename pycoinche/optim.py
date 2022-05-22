@@ -1,5 +1,6 @@
-import datetime
 import gc
+from datetime import datetime
+
 import torch
 
 from . import _cxx
