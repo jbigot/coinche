@@ -65,7 +65,13 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1, d
         input = input.to(torch.float).to(device)
         expect = expect.to(torch.float).to(device)
 
-        pred = model(input)
+        try:
+            pred = model(input)
+        except RuntimeError as e:
+            print(f"Error while running on {device} with input on {input.device} "
+                  f"and expect on {expect.device}: {e}", flush=True)
+            raise
+
         loss = loss_fn(pred, expect)
 
         optimizer.zero_grad(set_to_none=True)
