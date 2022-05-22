@@ -83,7 +83,7 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
                               verbose=2,
                               device=DEVICE)
         except RuntimeError as e:
-            print(f"Error while running on {DEVICE}: {e}", flush=True)
+            print(f" ***** epoch {epoch}, Error while running on {DEVICE}: {e}", flush=True)
             raise
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
 
