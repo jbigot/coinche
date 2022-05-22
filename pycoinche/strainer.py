@@ -45,9 +45,9 @@ def tun_dset_train(trainset, validset):
                                 lr=1e-3,
                                 momentum=.9)
 
-    trainloader = DataLoader(trainset, batch_size=256)
+    trainloader = DataLoader(trainset, batch_size=512)
 
-    validloader = DataLoader(validset, batch_size=256)
+    validloader = DataLoader(validset, batch_size=512)
     for epoch in range(MAX_EPOCHS):
         net = epoch_train(trainloader, net,
                           loss_fn=LOSS_FN,
