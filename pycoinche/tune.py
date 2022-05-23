@@ -172,10 +172,7 @@ def main():
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
     print(f"CONFIG = {CONFIG}")
 
-    ray.init(
-        #num_cpus=RESOURCES_PER_TRIAL['cpu'],
-        #num_gpus=RESOURCES_PER_TRIAL['gpu'],
-    )
+    ray.init()
 
     prod_model = CamiNet()
     if os.path.isfile(PROD_PARAMS):
