@@ -3,6 +3,7 @@
 #include <torch/torch.h>
 
 #include "game.hpp"
+#include "hands_storing.hpp"
 #include "random_player.hpp"
 
 class EvalPlayer: public RandomPlayer

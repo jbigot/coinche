@@ -30,7 +30,7 @@ public:
 	{
 		int choice = std::uniform_int_distribution<int>(0, playable.size() - 1)(m_rand);
 		auto selected = playable.begin();
-		for ([[maybe_unused]] auto const _: view::iota(0, choice)) {
+		for ([[maybe_unused]] auto const& _: view::iota(0, choice)) {
 			++selected;
 		}
 		return *selected;
