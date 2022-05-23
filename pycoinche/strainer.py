@@ -22,13 +22,14 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
 # => data sizes
-TRAIN_HANDS = 256*1024  # 4Mih => 1.1GiB
+TRAIN_HANDS = 512*1024  # 4Mih => 1.1GiB
 VALID_HANDS = TRAIN_HANDS//4  # 1Mih  => 288MiB
 NB_SUBEVAL = 32
 EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 2
+BATCH_SIZE = 4096
 TRAIN_PARAMS = {
     'l1d': 0.0018665,
     'l1n': 2,
@@ -62,9 +63,9 @@ def dset_train(trainset, validset):
                                 lr=0.00042608,
                                 momentum=0.135804)
 
-    trainloader = DataLoader(trainset, batch_size=256)
+    trainloader = DataLoader(trainset, batch_size=BATCH_SIZE)
 
-    validloader = DataLoader(validset, batch_size=256)
+    validloader = DataLoader(validset, batch_size=BATCH_SIZE)
     for epoch in range(MAX_EPOCHS):
         net = epoch_train(trainloader, net,
                           loss_fn=LOSS_FN,
@@ -91,8 +92,8 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     pin_mem = True if torch.cuda.is_available() else False
     all_dsets = []
     for id in range(repeat):
-        states = torch.randint(125, gs, dtype=torch.int8)#, pin_memory=pin_mem)
-        expect = torch.randint(250, rs, dtype=torch.uint8)#, pin_memory=pin_mem)
+        states = torch.empty(gs, dtype=torch.int8)#, pin_memory=pin_mem)
+        expect = torch.empty(rs, dtype=torch.uint8)#, pin_memory=pin_mem)
         #gen_func(states, expect)
         dset = (states.view(gs[0]*gs[1], *gs[2:]),
                 expect.view(rs[0]*rs[1], *rs[2:]))
