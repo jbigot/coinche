@@ -29,10 +29,10 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		m_tensor.zero_();
 		m_tensor.index({0}) += m_test_game;
 		auto const& expectation = m_evaluator.forward({m_tensor.to(m_dev)});
-		auto const& exptsr = expectation.toTensor().to(torch::Device("cpu"));
-		auto const& ex_id = m_test_game.player().team() != m_id.team();
-		auto const& diff = (exptsr.index({0, ex_id}) - exptsr.index({0, (ex_id + 1) % 2}));
-		auto const& val = diff.item<double>();
+		auto const& exptsr = expectation.toTensor();
+		int const ex_id = m_test_game.player().team() != m_id.team();
+		auto const& diff = exptsr.index({0, ex_id}) - exptsr.index({0, (ex_id + 1) % 2});
+		auto const& val = diff.to(torch::Device("cpu")).item<double>();
 		if (val > best_val) {
 			best_val = val;
 			result = played;
