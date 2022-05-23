@@ -90,8 +90,8 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     pin_mem = True if torch.cuda.is_available() else False
     all_dsets = []
     for id in range(repeat):
-        states = torch.rand(gs, dtype=torch.int8, pin_memory=pin_mem)
-        expect = torch.rand(rs, dtype=torch.uint8, pin_memory=pin_mem)
+        states = torch.randint(gs, dtype=torch.int8, pin_memory=pin_mem)
+        expect = torch.randint(rs, dtype=torch.uint8, pin_memory=pin_mem)
         #gen_func(states, expect)
         dset = (states.view(gs[0]*gs[1], *gs[2:]),
                 expect.view(rs[0]*rs[1], *rs[2:]))
