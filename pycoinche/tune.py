@@ -33,7 +33,7 @@ RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {
 # => data sizes
 TRAIN_HANDS = 16*1024*1024  # 4Mih => 1.1GiB
 VALID_HANDS = TRAIN_HANDS//4  # 1Mih  => 288MiB
-NB_SUBEVAL = 8
+NB_SUBEVAL = 4
 EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL*32)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
