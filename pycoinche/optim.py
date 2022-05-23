@@ -81,19 +81,19 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
                   "NAN detected in pred !!!", flush=True)
             return model
 
-        if torch.allclose(pred, torch.zeros((1,), device=pred.device)):
-            print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
-                  "model stuck at 0 !!!", flush=True)
-            return model
+        if torch.allclose(pred, torch.zeros((1,), device=pred.device), atol=1e-3):
+            stucktimes = stucktimes+1
+            if stucktimes > 10 and stucktimes > ((batch_id+1)//2):
+                print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
+                      "model stuck at 0 !!!", flush=True)
+                return model
 
         loss = loss_fn(pred, expect)
 
         if torch.any(torch.isnan(loss)):
             print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN detected in loss !!!", flush=True)
-            stucktimes = stucktimes+1
-            if stucktimes > 10 and stucktimes > ((batch_id+1)//2):
-                return model
+            return model
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()

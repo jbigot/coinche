@@ -28,8 +28,9 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/workdir/bigotj/best.pth'
-RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {
-    "cpu": 2, "gpu": 0}
+RESOURCES_PER_TRIAL = {"cpu": 2, "gpu": 0}
+if torch.cuda.is_available():
+    RESOURCES_PER_TRIAL = {"cpu": 2, "gpu": .25}
 # => data sizes
 TRAIN_HANDS = 16*1024*1024  # 4Mih => 1.1GiB
 VALID_HANDS = TRAIN_HANDS//4  # 1Mih  => 288MiB
@@ -180,8 +181,7 @@ def main():
         metric="loss",
         mode="min",
         max_t=MAX_EPOCHS,
-        grace_period=1,
-        reduction_factor=2)
+    )
     result = tune.run(
         partial(tun_dset_train, trainref=trainref, validref=validref),
         resources_per_trial=RESOURCES_PER_TRIAL,
