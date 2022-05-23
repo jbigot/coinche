@@ -72,13 +72,14 @@ def dset_train(trainset, validset):
                           verbose=2,
                           )
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
-        win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
-                                        device=PROD_DEVICE,
-                                        nb_subeval=NB_SUBEVAL,
-                                        verbose=0)
+        #win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
+                                        #device=PROD_DEVICE,
+                                        #nb_subeval=NB_SUBEVAL,
+                                        #verbose=0)
         print(f" ***** epoch {epoch}, loss={loss}, "
-              f"win_ratio={win_ratio*100:.3g}% "
-              f"(±{win_stddev*100:.2g}) *****")
+              #f"win_ratio={win_ratio*100:.3g}% "
+              #f"(±{win_stddev*100:.2g}) *****")
+              " *****")
     return net
 
 
@@ -132,9 +133,9 @@ def main():
 
     model = dset_train(trainset=trainset, validset=validset)
 
-    win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, model,
-                                    device=DEVICE, nb_subeval=NB_SUBEVAL)
-    print(f"Final win ratio: {win_ratio*100:.3g} (±{win_stddev*100:.2g})")
+    #win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, model,
+                                    #device=DEVICE, nb_subeval=NB_SUBEVAL)
+    #print(f"Final win ratio: {win_ratio*100:.3g} (±{win_stddev*100:.2g})")
 
 
 if __name__ == '__main__':
