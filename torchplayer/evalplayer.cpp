@@ -27,11 +27,11 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 			m_test_game.close_trick();
 		}
 
-		auto stat_tens = torch::zeros({1, HandsStoring::NB_CARDSETS, NB_CARDS});
-		stat_tens.index({0}) += m_test_game;
-		auto const& expectation = m_evaluator.forward({stat_tens.to(m_dev)});
+		m_tensor.zero_();
+		m_tensor.index({0}) += m_test_game;
+		auto const& expectation = m_evaluator.forward({m_tensor.to(m_dev)});
 		auto const& exptsr = expectation.toTensor().to(torch::Device("cpu"));
-		auto const& ex_id = m_test_game.player().team() == m_id.team() ? 0 : 1;
+		auto const& ex_id = m_test_game.player().team() != m_id.team();
 		auto const& diff = (exptsr.index({0, ex_id}) - exptsr.index({0, (ex_id + 1) % 2}));
 		auto const& val = diff.item<double>();
 		if (val > best_val) {

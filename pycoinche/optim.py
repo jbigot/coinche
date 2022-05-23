@@ -67,6 +67,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
 
     start_time = datetime.now()
 
+    stucktimes = 0
+
     for batch_id, (input, expect) in enumerate(dataloader):
 
         input = input.to(torch.float)
@@ -74,17 +76,24 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
 
         pred = model(input)
 
-        if torch.any(torch.isnan(pred)) and verbose > 0:
+        if torch.any(torch.isnan(pred)):
             print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN detected in pred !!!", flush=True)
             return model
 
+        if torch.allclose(pred, 0):
+            print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
+                  "NAN model stuck at 0 !!!", flush=True)
+            return model
+
         loss = loss_fn(pred, expect)
 
-        if torch.any(torch.isnan(loss)) and verbose > 0:
+        if torch.any(torch.isnan(loss)):
             print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN detected in loss !!!", flush=True)
-            return model
+            stucktimes = stucktimes+1
+            if stucktimes > 10 and stucktimes > ((batch_id+1)//2):
+                return model
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()

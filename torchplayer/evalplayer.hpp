@@ -15,6 +15,8 @@ class EvalPlayer: public RandomPlayer
 
 	torch::Device m_dev;
 
+	torch::Tensor m_tensor;
+
 public:
 	EvalPlayer& evaluator(torch::jit::Module evaluator, torch::Device dev)
 	{
@@ -23,7 +25,12 @@ public:
 		return *this;
 	}
 
-	EvalPlayer(PlayerId id): RandomPlayer(id), m_id(id), m_dev(torch::Device("cpu")) {}
+	EvalPlayer(PlayerId id)
+			: RandomPlayer(id)
+			, m_id(id)
+			, m_dev(torch::Device("cpu"))
+			, m_tensor(torch::empty({1, HandsStoring::NB_CARDSETS, NB_CARDS}))
+	{}
 
 	Card play_turn(GameRound const&, std::array<int, 4>, CardSet);
 };
