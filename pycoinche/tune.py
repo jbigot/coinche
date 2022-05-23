@@ -172,7 +172,12 @@ def main():
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
     print(f"CONFIG = {CONFIG}")
 
-    ray.init(redis_max_memory=200*(1024**3), object_store_memory=200*(1024**3))
+    ray.init(
+        num_cpus=RESOURCES_PER_TRIAL['cpu'],
+        num_gpus=RESOURCES_PER_TRIAL['gpu'],
+        redis_max_memory=200*(1024**3),
+        object_store_memory=200*(1024**3),
+    )
 
     prod_model = CamiNet()
     if os.path.isfile(PROD_PARAMS):
