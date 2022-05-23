@@ -118,20 +118,24 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
             print(f" ***** epoch {epoch}, ckpt done in "
                   f"{(datetime.now()-start_time).total_seconds():.2g}s", flush=True)
 
+        start_time = datetime.now()
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
         if np.isnan(loss):
             print(f" ***** epoch {epoch}, "
                   "!!! NAN detected in valid loss !!! *****", flush=True)
             tune.report(loss=math.inf, win_ratio=0)
             return
-        print(f" ***** epoch {epoch}, loss={loss}", flush=True)
+        print(f" ***** epoch {epoch}, loss={loss} in "
+              f"{(datetime.now()-start_time).total_seconds():.2g}s", flush=True)
 
+        start_time = datetime.now()
         win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
                                         device=PROD_DEVICE,
                                         nb_subeval=NB_SUBEVAL,
                                         verbose=0)
         print(f" ***** epoch {epoch}, win_ratio={win_ratio*100:.3g}% "
-              f"(±{win_stddev*100:.2g}) *****")
+              f"(±{win_stddev*100:.2g}) in "
+              f"{(datetime.now()-start_time).total_seconds():.2g}s")
 
         tune.report(loss=loss, win_ratio=win_ratio)
 
