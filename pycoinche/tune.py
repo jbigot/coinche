@@ -28,7 +28,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/workdir/bigotj/best.pth'
-RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {
+RESOURCES_PER_TRIAL = {"cpu": 4, "gpu": .5} if torch.cuda.is_available() else {
     "cpu": 2, "gpu": 0}
 # => data sizes
 TRAIN_HANDS = 16*1024*1024  # 4Mih => 1.1GiB
