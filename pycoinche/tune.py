@@ -28,7 +28,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/workdir/bigotj/best.pth'
-RESOURCES_PER_TRIAL = {"cpu": 4, "gpu": .5} if torch.cuda.is_available() else {
+RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {
     "cpu": 2, "gpu": 0}
 # => data sizes
 TRAIN_HANDS = 16*1024*1024  # 4Mih => 1.1GiB
@@ -68,18 +68,11 @@ assert TRAIN_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 
-_gpu_data = {}
-
-
 def loader_from_ref(ref, batch_size):
-    tensors = _gpu_data.get(ref, None)
-    if tensors is None:
-        inputs_tensor, expect_tensor = ray.get(ref)
-        inputs_tensor = inputs_tensor.to(DEVICE, non_blocking=True)
-        expect_tensor = expect_tensor.to(DEVICE, non_blocking=True)
-        _gpu_data[ref] = inputs_tensor, expect_tensor
-    else:
-        inputs_tensor, expect_tensor = tensors
+    inputs_tensor = torch.from_numpy(ray.get(ref[0]))
+    inputs_tensor = torch.from_numpy(ray.get(ref[1]))
+    inputs_tensor = inputs_tensor.to(DEVICE, non_blocking=True)
+    expect_tensor = expect_tensor.to(DEVICE, non_blocking=True)
     return tensors_to_loader(inputs_tensor, expect_tensor, batch_size)
 
 
@@ -179,9 +172,11 @@ def main():
         prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
     print("Gen trainset ", end='', flush=True)
-    trainref = ray.put(gen_data(TRAIN_HANDS, gen_func))
+    traininput, trainexpect = gen_data(TRAIN_HANDS, gen_func)
+    trainref = ray.put(traininput.numpy()), ray.put(trainexpect.numpy())
     print("Gen validset ", end='', flush=True)
-    validref = ray.put(gen_data(VALID_HANDS, gen_func))
+    validinput, validexpect = gen_data(VALID_HANDS, gen_func)
+    validref = ray.put(validinput.numpy()), ray.put(validexpect.numpy())
 
     scheduler = ASHAScheduler(
         metric="loss",
