@@ -79,7 +79,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
         pred_time = datetime.now()
 
         if torch.any(torch.isnan(pred)) and verbose > 0:
-            print("!!! batch {batch_id}/{len(dataloader)}: "
+            print("!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN detected in pred !!!", flush=True)
             return model
 
@@ -90,7 +90,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
         loss_time = datetime.now()
 
         if torch.any(torch.isnan(loss)) and verbose > 0:
-            print("!!! batch {batch_id}/{len(dataloader)}: "
+            print("!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN detected in loss !!!", flush=True)
             return model
 
@@ -125,7 +125,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
                     f"optim_time = {(optim_time-nanloss_time).total_seconds():.2g}s")
                 bandwidth = (
                     (batch_id+1)*input.shape[0])/(optim_time-start_time).total_seconds()
-                print(f"batch {batch_id}/{len(dataloader)}: "
+                print(f"batch {batch_id+1}/{len(dataloader)}: "
                       f"loss={loss} ({ufmt(bandwidth)}h/s)",
                       flush=True)
 
