@@ -68,39 +68,29 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
     start_time = datetime.now()
 
     for batch_id, (input, expect) in enumerate(dataloader):
-        iter_time = datetime.now()
+
         input = input.to(torch.float)
         expect = expect.to(torch.float)
 
-        move_time = datetime.now()
-
         pred = model(input)
 
-        pred_time = datetime.now()
-
         if torch.any(torch.isnan(pred)) and verbose > 0:
-            print("!!! batch {batch_id+1}/{len(dataloader)}: "
+            print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN detected in pred !!!", flush=True)
             return model
 
-        nanpred_time = datetime.now()
-
         loss = loss_fn(pred, expect)
 
-        loss_time = datetime.now()
-
         if torch.any(torch.isnan(loss)) and verbose > 0:
-            print("!!! batch {batch_id+1}/{len(dataloader)}: "
+            print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN detected in loss !!!", flush=True)
             return model
-
-        nanloss_time = datetime.now()
 
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         optimizer.step()
 
-        optim_time = datetime.now()
+        iter_time = datetime.now()
 
         if verbose > 0:
             to_print = (
@@ -111,20 +101,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
             if verbose == 1:
                 print("."*to_print, end='', flush=True)
             elif verbose == 2 and to_print > 0:
-                print(
-                    f"move_time = {(move_time-iter_time).total_seconds():.2g}s")
-                print(
-                    f"pred_time = {(pred_time-move_time).total_seconds():.2g}s")
-                print(
-                    f"nanpred_time = {(nanpred_time-pred_time).total_seconds():.2g}s")
-                print(
-                    f"loss_time = {(loss_time-nanpred_time).total_seconds():.2g}s")
-                print(
-                    f"nanloss_time = {(nanloss_time-loss_time).total_seconds():.2g}s")
-                print(
-                    f"optim_time = {(optim_time-nanloss_time).total_seconds():.2g}s")
-                bandwidth = (
-                    (batch_id+1)*input.shape[0])/(optim_time-start_time).total_seconds()
+                bandwidth = (batch_id+1)*input.shape[0]
+                bandwidth = (iter_time-start_time).total_seconds()
                 print(f"batch {batch_id+1}/{len(dataloader)}: "
                       f"loss={loss} ({ufmt(bandwidth)}h/s)",
                       flush=True)

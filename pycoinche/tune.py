@@ -28,7 +28,8 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
-RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {"cpu": 2, "gpu": 0}
+RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {
+    "cpu": 2, "gpu": 0}
 # => data sizes
 TRAIN_HANDS = 4*1024*1024  # 4Mih => 1.1GiB
 VALID_HANDS = TRAIN_HANDS//4  # 1Mih  => 288MiB
@@ -106,21 +107,16 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
         optimizer.load_state_dict(ost)
 
     for epoch in range(MAX_EPOCHS):
-        try:
-            net = epoch_train(trainloader, net,
-                              loss_fn=LOSS_FN,
-                              optimizer=optimizer,
-                              verbose=2,
-                              )
-        except RuntimeError as e:
-            print(f" ***** epoch {epoch}, "
-                  f"Error while running on {DEVICE}: {e} *****",
-                  flush=True)
-            raise
+        net = epoch_train(trainloader, net,
+                          loss_fn=LOSS_FN,
+                          optimizer=optimizer,
+                          verbose=2,
+                          )
 
         with tune.checkpoint_dir(epoch) as ckptdir:
             path = os.path.join(ckptdir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
+            print(f" ***** epoch {epoch}, ckpt done", flush=True)
 
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
         if np.isnan(loss):
@@ -128,13 +124,13 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
                   "!!! NAN detected in valid loss !!! *****", flush=True)
             tune.report(loss=math.inf, win_ratio=0)
             return
+        print(f" ***** epoch {epoch}, loss={loss}", flush=True)
 
         win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
                                         device=PROD_DEVICE,
                                         nb_subeval=NB_SUBEVAL,
                                         verbose=0)
-        print(f" ***** epoch {epoch}, loss={loss}, "
-              f"win_ratio={win_ratio*100:.3g}% "
+        print(f" ***** epoch {epoch}, win_ratio={win_ratio*100:.3g}% "
               f"(±{win_stddev*100:.2g}) *****")
 
         tune.report(loss=loss, win_ratio=win_ratio)
@@ -226,4 +222,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
