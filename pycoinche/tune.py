@@ -46,16 +46,26 @@ assert TRAIN_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 
+gpu_data = {}
+
+
 def tun_dset_train(config, trainref, validref, ckptdir=None):
 
     start_time = datetime.now()
 
-    trainset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
-                                            e[1].to(DEVICE, non_blocking=True))
-                              for e in ray.get(trainref)])
-    validset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
-                                            e[1].to(DEVICE, non_blocking=True))
-                              for e in ray.get(validref)])
+    trainset = ray.get(trainref)
+    nbatch = trainset[0].shape[0]//(2**int(config["batch_size"]))
+    trainloader = zip(
+        torch.chunk(trainset[0].to(DEVICE, non_blocking=True), nbatch),
+        torch.chunk(trainset[1].to(DEVICE, non_blocking=True), nbatch)
+    )
+
+    validset = ray.get(validref)
+    nbatch = validset[0].shape[0]//(2**int(config["batch_size"]))
+    validloader = zip(
+        torch.chunk(validset[0].to(DEVICE, non_blocking=True), nbatch),
+        torch.chunk(validset[1].to(DEVICE, non_blocking=True), nbatch)
+    )
 
     fetch_time = datetime.now()
 
@@ -73,15 +83,6 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
         net.load_state_dict(mst)
         optimizer.load_state_dict(ost)
 
-    trainloader = DataLoader(trainset,
-                             batch_size=2**int(config["batch_size"]),
-                             # shuffle=True,
-                             )
-
-    validloader = DataLoader(validset,
-                             batch_size=2**int(config["batch_size"]),
-                             # shuffle=True,
-                             )
     for epoch in range(MAX_EPOCHS):
         try:
             net = epoch_train(trainloader, net,
@@ -119,23 +120,20 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     assert nb_hands % (prod_rounds*game_shape[0]) == 0, "Invalid size"
-    repeat = nb_hands//(prod_rounds*game_shape[0])
-    gs = (prod_rounds,) + game_shape
-    rs = (prod_rounds,) + result_shape
     pin_mem = True if torch.cuda.is_available() else False
-    all_dsets = []
+    repeat = nb_hands//(prod_rounds*game_shape[0])
+    ssh = (repeat, prod_rounds) + game_shape
+    all_states = torch.zeros(ssh, dtype=torch.int8, pin_memory=pin_mem)
+    esh = (repeat, prod_rounds) + result_shape
+    all_expect = torch.empty(esh, dtype=torch.uint8, pin_memory=pin_mem)
     for id in range(repeat):
-        states = torch.zeros(gs, dtype=torch.int8, pin_memory=pin_mem)
-        expect = torch.empty(rs, dtype=torch.uint8, pin_memory=pin_mem)
-        gen_func(states, expect)
-        dset = (states.view(gs[0]*gs[1], *gs[2:]),
-                expect.view(rs[0]*rs[1], *rs[2:]))
-        all_dsets.append(dset)
-        print(f"({ufmt(prod_rounds*game_shape[0]*(id+1))}h/{ufmt(nb_hands)}h) ",
-              end='',
-              flush=True)
+        gen_func(all_states[id], all_expect[id])
+        print(f"({ufmt(prod_rounds*(id+1)*ssh[1]*ssh[2])}h/{ufmt(nb_hands)}h) ",
+              end='', flush=True)
+    all_states = all_states.view(ssh[0]*ssh[1]*ssh[2], *ssh[3:])
+    all_expect = all_expect.view(esh[0]*esh[1]*esh[2], *esh[3:])
     print(flush=True)
-    return all_dsets
+    return all_states, all_expect
 
 
 def main():
@@ -162,19 +160,19 @@ def main():
     validref = ray.put(gen_data(VALID_HANDS, gen_func))
 
     config = {
-        "l1s": tune.randint(2, 13),
+        "l1s": tune.randint(5, 12),
         "l1d": tune.loguniform(1e-3, .9),
         "l1n": tune.randint(0, 3),
-        "l2s": tune.randint(2, 13),
+        "l2s": tune.randint(5, 12),
         "l2d": tune.loguniform(1e-3, .9),
         "l2n": tune.randint(0, 3),
-        "l3s": tune.randint(2, 13),
+        "l3s": tune.randint(5, 12),
         "l3d": tune.loguniform(1e-3, .9),
         "l3n": tune.randint(0, 3),
-        "l4s": tune.randint(2, 13),
+        "l4s": tune.randint(5, 12),
         "l4d": tune.loguniform(1e-3, .9),
         "l4n": tune.randint(0, 3),
-        "l5s": tune.randint(2, 13),
+        "l5s": tune.randint(5, 12),
         "l5d": tune.loguniform(1e-3, .9),
         "l5n": tune.randint(0, 3),
         "lr": tune.loguniform(1e-5, 1e-1),

@@ -63,9 +63,18 @@ def dset_train(trainset, validset):
                                 lr=0.00042608,
                                 momentum=0.135804)
 
-    trainloader = DataLoader(trainset, batch_size=BATCH_SIZE)
+    nbatch = trainset[0].shape[0]//BATCH_SIZE
+    trainloader = list(zip(
+        torch.chunk(trainset[0].to(DEVICE, non_blocking=True), nbatch),
+        torch.chunk(trainset[1].to(DEVICE, non_blocking=True), nbatch)
+    ))
 
-    validloader = DataLoader(validset, batch_size=BATCH_SIZE)
+    nbatch = validset[0].shape[0]//BATCH_SIZE
+    validloader = list(zip(
+        torch.chunk(validset[0].to(DEVICE, non_blocking=True), nbatch),
+        torch.chunk(validset[1].to(DEVICE, non_blocking=True), nbatch)
+    ))
+
     for epoch in range(MAX_EPOCHS):
         net = epoch_train(trainloader, net,
                           loss_fn=LOSS_FN,
@@ -73,36 +82,33 @@ def dset_train(trainset, validset):
                           verbose=2,
                           )
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
-        #win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
-                                        #device=PROD_DEVICE,
-                                        #nb_subeval=NB_SUBEVAL,
-                                        #verbose=0)
+        # win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
+        # device=PROD_DEVICE,
+        # nb_subeval=NB_SUBEVAL,
+        # verbose=0)
         print(f" ***** epoch {epoch}, loss={loss}, "
-              #f"win_ratio={win_ratio*100:.3g}% "
-              #f"(±{win_stddev*100:.2g}) *****")
+              # f"win_ratio={win_ratio*100:.3g}% "
+              # f"(±{win_stddev*100:.2g}) *****")
               " *****")
     return net
 
 
 def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     assert nb_hands % (prod_rounds*game_shape[0]) == 0, "Invalid size"
-    repeat = nb_hands//(prod_rounds*game_shape[0])
-    gs = (prod_rounds,) + game_shape
-    rs = (prod_rounds,) + result_shape
     pin_mem = True if torch.cuda.is_available() else False
-    all_dsets = []
-    for id in range(repeat):
-        states = torch.empty(gs, dtype=torch.int8, pin_memory=pin_mem)
-        expect = torch.empty(rs, dtype=torch.uint8, pin_memory=pin_mem)
-        #gen_func(states, expect)
-        dset = (states.view(gs[0]*gs[1], *gs[2:]),
-                expect.view(rs[0]*rs[1], *rs[2:]))
-        all_dsets.append(dset)
-        print(f"({ufmt(prod_rounds*game_shape[0]*(id+1))}h/{ufmt(nb_hands)}h) ",
-              end='',
-              flush=True)
+    repeat = nb_hands//(prod_rounds*game_shape[0])
+    ssh = (repeat, prod_rounds) + game_shape
+    all_states = torch.empty(ssh, dtype=torch.int8, pin_memory=pin_mem)
+    esh = (repeat, prod_rounds) + result_shape
+    all_expect = torch.empty(esh, dtype=torch.uint8, pin_memory=pin_mem)
+    # for id in range(repeat):
+    # gen_func(all_states[id], all_expect[id])
+    # print(f"({ufmt(prod_rounds*(id+1)*ssh[1]*ssh[2])}h/{ufmt(nb_hands)}h) ",
+    # end='', flush=True)
+    all_states = all_states.view(ssh[0]*ssh[1]*ssh[2], *ssh[3:])
+    all_expect = all_expect.view(esh[0]*esh[1]*esh[2], *esh[3:])
     print(flush=True)
-    return all_dsets
+    return all_states, all_expect
 
 
 def main():
@@ -121,23 +127,18 @@ def main():
     if os.path.exists(PROD_PARAMS):
         prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
+
     print("Gen trainset ", end='', flush=True)
     trainset = gen_data(TRAIN_HANDS, gen_func)
-    trainset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
-                                            e[1].to(DEVICE, non_blocking=True))
-                              for e in trainset])
 
     print("Gen validset ", end='', flush=True)
     validset = gen_data(VALID_HANDS, gen_func)
-    validset = ConcatDataset([TensorDataset(e[0].to(DEVICE, non_blocking=True),
-                                            e[1].to(DEVICE, non_blocking=True))
-                              for e in validset])
 
     model = dset_train(trainset=trainset, validset=validset)
 
-    #win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, model,
-                                    #device=DEVICE, nb_subeval=NB_SUBEVAL)
-    #print(f"Final win ratio: {win_ratio*100:.3g} (±{win_stddev*100:.2g})")
+    # win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, model,
+    # device=DEVICE, nb_subeval=NB_SUBEVAL)
+    # print(f"Final win ratio: {win_ratio*100:.3g} (±{win_stddev*100:.2g})")
 
 
 if __name__ == '__main__':
