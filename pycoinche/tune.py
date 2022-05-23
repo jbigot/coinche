@@ -125,7 +125,7 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
                   "!!! NAN detected in valid loss !!! *****", flush=True)
             tune.report(loss=math.inf, win_ratio=0)
             return
-        print(f" ***** epoch {epoch}, loss={loss} in "
+        print(f" ***** epoch {epoch}, loss={loss:.5g} in "
               f"{(datetime.now()-start_time).total_seconds():.2g}s", flush=True)
 
         start_time = datetime.now()
