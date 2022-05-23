@@ -17,7 +17,7 @@ from ray import tune
 from ray.tune import CLIReporter
 from ray.tune.schedulers import ASHAScheduler
 
-from pycoinche.data import Producer, game_shape, gengames_nn, result_shape
+from pycoinche.data import Producer, game_shape, gengames_nn, result_shape, tensors_to_loader
 from pycoinche.nets import CamiNet, Tunable5Layer
 from pycoinche.optim import epoch_train, eval_nn, test_loss
 from pycoinche.common import ufmt
@@ -28,7 +28,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
-RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1}
+RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {"cpu": 2, "gpu": 0}
 # => data sizes
 TRAIN_HANDS = 4*1024*1024  # 4Mih => 1.1GiB
 VALID_HANDS = TRAIN_HANDS//4  # 1Mih  => 288MiB
@@ -42,30 +42,52 @@ NB_SAMPLES = 1000
 # 32kir => 1Mih => 288MiB
 PROD_ROUNDS = min(32*1024, VALID_HANDS//game_shape[0])
 
+CONFIG = {
+    "l1s": tune.randint(5, 12),
+    "l1d": tune.loguniform(1e-3, .9),
+    "l1n": tune.randint(0, 3),
+    "l2s": tune.randint(5, 12),
+    "l2d": tune.loguniform(1e-3, .9),
+    "l2n": tune.randint(0, 3),
+    "l3s": tune.randint(5, 12),
+    "l3d": tune.loguniform(1e-3, .9),
+    "l3n": tune.randint(0, 3),
+    "l4s": tune.randint(5, 12),
+    "l4d": tune.loguniform(1e-3, .9),
+    "l4n": tune.randint(0, 3),
+    "l5s": tune.randint(5, 12),
+    "l5d": tune.loguniform(1e-3, .9),
+    "l5n": tune.randint(0, 3),
+    "lr": tune.loguniform(1e-5, 1e-1),
+    "momentum": tune.uniform(0, .99),
+    "batch_size": tune.randint(7, 10),
+}
+
 assert TRAIN_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 
-gpu_data = {}
+_gpu_data = {}
+
+
+def loader_from_ref(ref, batch_size):
+    tensors = _gpu_data.get(ref, None)
+    if tensors is None:
+        inputs_tensor, expect_tensor = ray.get(ref)
+        inputs_tensor = inputs_tensor.to(DEVICE, non_blocking=True)
+        expect_tensor = expect_tensor.to(DEVICE, non_blocking=True)
+        _gpu_data[ref] = inputs_tensor, expect_tensor
+    else:
+        inputs_tensor, expect_tensor = tensors
+    return tensors_to_loader(inputs_tensor, expect_tensor, batch_size)
 
 
 def tun_dset_train(config, trainref, validref, ckptdir=None):
 
     start_time = datetime.now()
 
-    trainset = ray.get(trainref)
-    nbatch = trainset[0].shape[0]//(2**int(config["batch_size"]))
-    trainloader = zip(
-        torch.chunk(trainset[0].to(DEVICE, non_blocking=True), nbatch),
-        torch.chunk(trainset[1].to(DEVICE, non_blocking=True), nbatch)
-    )
-
-    validset = ray.get(validref)
-    nbatch = validset[0].shape[0]//(2**int(config["batch_size"]))
-    validloader = zip(
-        torch.chunk(validset[0].to(DEVICE, non_blocking=True), nbatch),
-        torch.chunk(validset[1].to(DEVICE, non_blocking=True), nbatch)
-    )
+    trainloader = loader_from_ref(trainref, 2**int(config["batch_size"]))
+    validloader = loader_from_ref(validref, 2**int(config["batch_size"]))
 
     fetch_time = datetime.now()
 
@@ -128,7 +150,7 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
     all_expect = torch.empty(esh, dtype=torch.uint8, pin_memory=pin_mem)
     for id in range(repeat):
         gen_func(all_states[id], all_expect[id])
-        print(f"({ufmt(prod_rounds*(id+1)*ssh[1]*ssh[2])}h/{ufmt(nb_hands)}h) ",
+        print(f"({ufmt((id+1)*ssh[1]*ssh[2])}h/{ufmt(nb_hands)}h) ",
               end='', flush=True)
     all_states = all_states.view(ssh[0]*ssh[1]*ssh[2], *ssh[3:])
     all_expect = all_expect.view(esh[0]*esh[1]*esh[2], *esh[3:])
@@ -148,52 +170,36 @@ def main():
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"NB_SAMPLES = {NB_SAMPLES}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
+    print(f"CONFIG = {CONFIG}")
 
     # TODO: ray.init()
 
     prod_model = CamiNet()
-    prod_model.load_state_dict(torch.load(PROD_PARAMS))
+    if os.path.isfile(PROD_PARAMS):
+        prod_model.load_state_dict(torch.load(PROD_PARAMS))
     gen_func = gengames_nn(prod_model, PROD_DEVICE)
     print("Gen trainset ", end='', flush=True)
     trainref = ray.put(gen_data(TRAIN_HANDS, gen_func))
     print("Gen validset ", end='', flush=True)
     validref = ray.put(gen_data(VALID_HANDS, gen_func))
 
-    config = {
-        "l1s": tune.randint(5, 12),
-        "l1d": tune.loguniform(1e-3, .9),
-        "l1n": tune.randint(0, 3),
-        "l2s": tune.randint(5, 12),
-        "l2d": tune.loguniform(1e-3, .9),
-        "l2n": tune.randint(0, 3),
-        "l3s": tune.randint(5, 12),
-        "l3d": tune.loguniform(1e-3, .9),
-        "l3n": tune.randint(0, 3),
-        "l4s": tune.randint(5, 12),
-        "l4d": tune.loguniform(1e-3, .9),
-        "l4n": tune.randint(0, 3),
-        "l5s": tune.randint(5, 12),
-        "l5d": tune.loguniform(1e-3, .9),
-        "l5n": tune.randint(0, 3),
-        "lr": tune.loguniform(1e-5, 1e-1),
-        "momentum": tune.uniform(0, .99),
-        "batch_size": tune.randint(7, 10),
-    }
     scheduler = ASHAScheduler(
         metric="loss",
         mode="min",
         max_t=MAX_EPOCHS,
         grace_period=1,
         reduction_factor=2)
-    reporter = CLIReporter(
-        metric_columns=["loss", "win_ratio", "training_iteration"])
+    # reporter = CLIReporter(
+    # metric_columns=["loss", "win_ratio", "training_iteration"])
     result = tune.run(
         partial(tun_dset_train, trainref=trainref, validref=validref),
         resources_per_trial=RESOURCES_PER_TRIAL,
-        config=config,
+        config=CONFIG,
         num_samples=NB_SAMPLES,
         scheduler=scheduler,
-        progress_reporter=reporter)
+        local_dir='.',
+        # progress_reporter=reporter,
+    )
 
     best_trial = result.get_best_trial("win_ratio", "max", "last")
 
@@ -220,3 +226,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+

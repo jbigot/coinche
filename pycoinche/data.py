@@ -18,6 +18,14 @@ DEFAULT_WINDOW_SIZE = 2
 DEFAULT_PROD_ROUNDS = 64*1024
 
 
+def tensors_to_loader(inputs_tensor, expect_tensor, batch_size):
+    loader = list(zip(
+        torch.split(inputs_tensor.to(DEVICE, non_blocking=True), batch_size),
+        torch.split(expect_tensor.to(DEVICE, non_blocking=True), batch_size)
+    ))
+    return loader
+
+
 def gengames_nn(model, device=DEVICE):
     model = torch.jit.script(model)
     model.eval()

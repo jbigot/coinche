@@ -48,9 +48,6 @@ void gengames(Tensor hand_batches, Tensor expectations)
 			gg.play_game(std::numeric_limits<int>::max(), mnb_end - mnb_beg);
 		}
 	}
-
-	hand_batches.detach_();
-	expectations.detach_();
 }
 
 void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Device dev)
@@ -84,9 +81,6 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 			gg.play_game(std::numeric_limits<int>::max(), mnb_end - mnb_beg);
 		}
 	}
-
-	hand_batches.detach_();
-	expectations.detach_();
 }
 
 double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
