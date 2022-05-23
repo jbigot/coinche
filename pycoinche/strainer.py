@@ -114,6 +114,7 @@ def main():
     print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
+    print(f"BATCH_SIZE = {BATCH_SIZE}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
 
     prod_model = CamiNet()
