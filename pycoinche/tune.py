@@ -175,8 +175,6 @@ def main():
     ray.init(
         num_cpus=RESOURCES_PER_TRIAL['cpu'],
         num_gpus=RESOURCES_PER_TRIAL['gpu'],
-        #object_store_memory=200*(1024**3),
-        #_redis_max_memory=200*(1024**3),
     )
 
     prod_model = CamiNet()
