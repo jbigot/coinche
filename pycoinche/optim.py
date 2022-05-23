@@ -48,13 +48,13 @@ def test_loss(dataloader, model, *, loss_fn=None):
 
     num_batches = len(dataloader)
     model.eval()
-    test_loss = 0
+    loss = 0
     with torch.no_grad():
-        for X, y in dataloader:
-            X, y = X.to(torch.float), y.to(torch.float)
-            pred = model(X)
-            test_loss += loss_fn(pred, y).item()
-    return test_loss / num_batches
+        for input, expect in dataloader:
+            input, expect = input.to(torch.float), expect.to(torch.float)
+            pred = model(input)
+            loss = loss + loss_fn(pred, expect).item()
+    return loss / num_batches
 
 
 def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
@@ -90,8 +90,6 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
         loss.backward()
         optimizer.step()
 
-        iter_time = datetime.now()
-
         if verbose > 0:
             to_print = (
                 (100*(batch_id+1))//len(dataloader)
@@ -101,9 +99,10 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
             if verbose == 1:
                 print("."*to_print, end='', flush=True)
             elif verbose == 2 and to_print > 0:
+                iter_time = datetime.now()
                 bandwidth = (batch_id+1)*input.shape[0]
                 bandwidth = (iter_time-start_time).total_seconds()
-                print(f"batch {batch_id+1}/{len(dataloader)}: "
+                print(f"batch {batch_id+1}/{len(dataloader)} ({ufmt(input.shape[0])}h/batch): "
                       f"loss={loss} ({ufmt(bandwidth)}h/s)",
                       flush=True)
 

@@ -130,7 +130,7 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
 
         start_time = datetime.now()
         win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
-                                        device=PROD_DEVICE,
+                                        device=DEVICE,
                                         nb_subeval=NB_SUBEVAL,
                                         verbose=0)
         print(f" ***** epoch {epoch}, win_ratio={win_ratio*100:.3g}% "
@@ -201,7 +201,7 @@ def main():
         # progress_reporter=reporter,
     )
 
-    best_trial = result.get_best_trial("win_ratio", "max", "last")
+    best_trial = result.get_best_trial("loss", "min", "last")
 
     if best_trial is None:
         print("No best trial found")
