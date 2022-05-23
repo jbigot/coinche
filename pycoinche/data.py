@@ -20,8 +20,8 @@ DEFAULT_PROD_ROUNDS = 64*1024
 
 def tensors_to_loader(inputs_tensor, expect_tensor, batch_size):
     loader = list(zip(
-        torch.split(inputs_tensor.to(DEVICE, non_blocking=True), batch_size),
-        torch.split(expect_tensor.to(DEVICE, non_blocking=True), batch_size)
+        torch.split(inputs_tensor, batch_size),
+        torch.split(expect_tensor, batch_size)
     ))
     return loader
 
