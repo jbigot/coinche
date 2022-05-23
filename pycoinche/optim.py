@@ -105,7 +105,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
                 bandwidth = hands/duration
                 print(f"batch {batch_id+1}/{len(dataloader)}, "
                       f"hands {ufmt(hands)}/{ufmt(tot_hands)}: "
-                      f"loss={loss} ({ufmt(bandwidth)}h/s)",
+                      f"loss={loss:.5g} ({ufmt(bandwidth)}h/s)",
                       flush=True)
 
     return model
