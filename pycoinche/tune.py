@@ -31,10 +31,10 @@ PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.
 RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {
     "cpu": 2, "gpu": 0}
 # => data sizes
-TRAIN_HANDS = 4*1024*1024  # 4Mih => 1.1GiB
+TRAIN_HANDS = 16*1024*1024  # 4Mih => 1.1GiB
 VALID_HANDS = TRAIN_HANDS//4  # 1Mih  => 288MiB
 NB_SUBEVAL = 32
-EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL*16)
+EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL*32)
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 MAX_EPOCHS = 20
