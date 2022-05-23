@@ -173,8 +173,8 @@ def main():
     print(f"CONFIG = {CONFIG}")
 
     ray.init(
-        num_cpus=RESOURCES_PER_TRIAL['cpu'],
-        num_gpus=RESOURCES_PER_TRIAL['gpu'],
+        #num_cpus=RESOURCES_PER_TRIAL['cpu'],
+        #num_gpus=RESOURCES_PER_TRIAL['gpu'],
     )
 
     prod_model = CamiNet()
