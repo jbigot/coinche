@@ -83,7 +83,7 @@ def loader_from_ref(ref, batch_size):
     return tensors_to_loader(inputs_tensor, expect_tensor, batch_size)
 
 
-def tun_dset_train(config, trainref, validref, ckptdir=None):
+def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
 
     start_time = datetime.now()
     trainloader = loader_from_ref(trainref, 2**int(config["batch_size"]))
@@ -97,8 +97,8 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
                                 lr=config["lr"],
                                 momentum=config["momentum"])
 
-    if ckptdir:
-        mst, ost = torch.load(os.path.join(ckptdir, "checkpoint"))
+    if checkpoint_dir:
+        mst, ost = torch.load(os.path.join(checkpoint_dir, "checkpoint"))
         mst = mst.to(DEVICE)
         net.load_state_dict(mst)
         optimizer.load_state_dict(ost)
