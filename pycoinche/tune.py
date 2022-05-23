@@ -70,7 +70,7 @@ assert VALID_HANDS % (PROD_ROUNDS*game_shape[0]) == 0, "Error"
 
 def loader_from_ref(ref, batch_size):
     inputs_tensor = torch.from_numpy(ray.get(ref[0]))
-    inputs_tensor = torch.from_numpy(ray.get(ref[1]))
+    expect_tensor = torch.from_numpy(ray.get(ref[1]))
     inputs_tensor = inputs_tensor.to(DEVICE, non_blocking=True)
     expect_tensor = expect_tensor.to(DEVICE, non_blocking=True)
     return tensors_to_loader(inputs_tensor, expect_tensor, batch_size)
