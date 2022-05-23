@@ -83,7 +83,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
 
         if torch.allclose(pred, torch.zeros((1,), device=pred.device)):
             print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
-                  "NAN model stuck at 0 !!!", flush=True)
+                  "model stuck at 0 !!!", flush=True)
             return model
 
         loss = loss_fn(pred, expect)
