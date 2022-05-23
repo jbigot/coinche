@@ -81,7 +81,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
                   "NAN detected in pred !!!", flush=True)
             return model
 
-        if torch.allclose(pred, 0):
+        if torch.allclose(pred, torch.zeros((1,)), device=pred.device):
             print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
                   "NAN model stuck at 0 !!!", flush=True)
             return model

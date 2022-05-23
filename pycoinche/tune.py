@@ -172,7 +172,7 @@ def main():
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
     print(f"CONFIG = {CONFIG}")
 
-    # TODO: ray.init()
+    ray.init(redis_max_memory=200*(1024**3), object_store_memory=200*(1024**3))
 
     prod_model = CamiNet()
     if os.path.isfile(PROD_PARAMS):
@@ -189,8 +189,6 @@ def main():
         max_t=MAX_EPOCHS,
         grace_period=1,
         reduction_factor=2)
-    # reporter = CLIReporter(
-    # metric_columns=["loss", "win_ratio", "training_iteration"])
     result = tune.run(
         partial(tun_dset_train, trainref=trainref, validref=validref),
         resources_per_trial=RESOURCES_PER_TRIAL,
@@ -198,7 +196,6 @@ def main():
         num_samples=NB_SAMPLES,
         scheduler=scheduler,
         local_dir='.',
-        # progress_reporter=reporter,
     )
 
     best_trial = result.get_best_trial("loss", "min", "last")
