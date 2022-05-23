@@ -27,7 +27,7 @@ from pycoinche.common import ufmt
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
-PROD_PARAMS = '/gpfs/users/bigotj/coinche/wk/2022-05-15_16-26-1722798/model-025.pth'
+PROD_PARAMS = '/gpfs/workdir/bigotj/best.pth'
 RESOURCES_PER_TRIAL = {"cpu": 8, "gpu": 1} if torch.cuda.is_available() else {
     "cpu": 2, "gpu": 0}
 # => data sizes
