@@ -86,14 +86,11 @@ def loader_from_ref(ref, batch_size):
 def tun_dset_train(config, trainref, validref, ckptdir=None):
 
     start_time = datetime.now()
-
     trainloader = loader_from_ref(trainref, 2**int(config["batch_size"]))
     validloader = loader_from_ref(validref, 2**int(config["batch_size"]))
+    print(f"fetch time: {(datetime.now()-start_time).total_seconds():.2g}s")
 
-    fetch_time = datetime.now()
-
-    print(f"fetch_time = {(fetch_time-start_time).total_seconds():.2g}s")
-
+    start_time = datetime.now()
     net = Tunable5Layer(**config).to(DEVICE)
 
     optimizer = torch.optim.SGD(net.parameters(),
@@ -105,6 +102,7 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
         mst = mst.to(DEVICE)
         net.load_state_dict(mst)
         optimizer.load_state_dict(ost)
+    print(f"init time: {(datetime.now()-start_time).total_seconds():.2g}s")
 
     for epoch in range(MAX_EPOCHS):
         net = epoch_train(trainloader, net,
@@ -113,10 +111,12 @@ def tun_dset_train(config, trainref, validref, ckptdir=None):
                           verbose=2,
                           )
 
+        start_time = datetime.now()
         with tune.checkpoint_dir(epoch) as ckptdir:
             path = os.path.join(ckptdir, "checkpoint")
             torch.save((net.state_dict(), optimizer.state_dict()), path)
-            print(f" ***** epoch {epoch}, ckpt done", flush=True)
+            print(f" ***** epoch {epoch}, ckpt done in "
+                  f"{(datetime.now()-start_time).total_seconds():.2g}s", flush=True)
 
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
         if np.isnan(loss):
