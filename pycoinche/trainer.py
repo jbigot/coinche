@@ -64,7 +64,7 @@ def do_train(datagen, model, *, lr=LEARNING_RATE, momentum=MOMENTUM, **kwargs):
         'max_dset_inc': MAX_DSET_INC,
         'max_epochs': MAX_EPOCHS,
         'max_epoch_inc': MAX_EPOCH_INC,
-        'verbose': 1,
+        'verbose': 2,
     }, **kwargs)
     model = full_train(datagen, model, **kwargs)
     print()

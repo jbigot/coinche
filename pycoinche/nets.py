@@ -65,19 +65,7 @@ class CamiNet(nn.Module):
         return self.stack(x)
 
 
-cuda_is_available = torch.cuda.is_available()
-
-
 class ConviNet(nn.Module):
-
-    @staticmethod
-    def convl(pc, sc, hc, outc):
-        # [N,pc,sc,hc]
-        return [nn.Conv2d(pc, pc*outc, (1, hc), groups=pc),
-                # [N,pc*outc,sc,1]
-                nn.Sigmoid(),
-                nn.Flatten(-2), ]
-        # [N,pc*outc,sc]
 
     @staticmethod
     def tstack(pc, np):
@@ -137,7 +125,7 @@ class ConviNet(nn.Module):
             nn.Linear(128, OUTPUT_FEATURES),
             nn.Flatten(),
         )
-        if cuda_is_available:
+        if torch.cuda.is_available():
             self.streams = [s() for s in [cuda.Stream]*6]
             self.forward = self.forward_cuda
         else:
