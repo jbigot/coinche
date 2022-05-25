@@ -18,6 +18,17 @@ DEFAULT_WINDOW_SIZE = 2
 DEFAULT_PROD_ROUNDS = 64*1024
 
 
+def arrange(tens):
+    '''
+    tens: Tensor([...,3,:])
+    result: Tensor([...,6,3,:])
+    '''
+    tl = []
+    for arr in [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)]:
+        tl.append(tens[..., None, arr, :])
+    return torch.cat(tl, -3)
+
+
 def tensors_to_loader(inputs_tensor, expect_tensor, batch_size):
     loader = list(zip(
         torch.split(inputs_tensor, batch_size),
@@ -134,7 +145,7 @@ class TranstypingList:
             # input, expect = (self.data.icache.get(cid, None),
             # self.data.ecache.get(cid, None))
             # if input is not None:
-                # return input, expect
+            # return input, expect
             beg = id*self.data.cache_size
             end = beg + self.data.cache_size
             end = max(end, self.data.input.shape[0])

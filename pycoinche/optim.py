@@ -1,4 +1,6 @@
 import gc
+import math
+import numpy as np
 from copy import deepcopy
 from datetime import datetime
 
@@ -24,7 +26,7 @@ DEFAULT_NB_SUBEVAL = 1
 DEFAULT_LOSS = torch.nn.MSELoss
 
 
-def default_optimizer(p): return torch.optim.SGD(p, lr=1e-3)
+def default_optimizer_fn(p): return torch.optim.SGD(p, lr=1e-3)
 
 
 def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL, verbose=1):
@@ -54,6 +56,8 @@ def test_loss(dataloader, model, *, loss_fn=None):
             input, expect = input.to(torch.float), expect.to(torch.float)
             pred = model(input)
             loss = loss + loss_fn(pred, expect).item()
+            if np.isnan(loss) or np.isinf(loss):
+                return math.inf
     return loss / num_batches
 
 
@@ -61,7 +65,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
-        optimizer = default_optimizer(model.parameters())
+        optimizer = default_optimizer_fn(model.parameters())
 
     model.train()
 
@@ -70,6 +74,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
     stucktimes = 0
 
     for batch_id, (input, expect) in enumerate(dataloader):
+
+        optimizer.zero_grad()
 
         input = input.to(torch.float)
         expect = expect.to(torch.float)
@@ -95,7 +101,6 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
                   "NAN detected in loss !!!", flush=True)
             return model
 
-        optimizer.zero_grad(set_to_none=True)
         loss.backward()
         optimizer.step()
 
@@ -128,11 +133,12 @@ def dset_train(train_data,
                optimizer=None,
                max_epochs=DEFAULT_MAX_EPOCHS,
                max_epoch_inc=DEFAULT_MAX_EPOCH_INCREASE,
+               out_nb_epoch=False,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
-        optimizer = default_optimizer(model.parameters())
+        optimizer = default_optimizer_fn(model.parameters())
 
     best_loss = test_loss(test_data, model, loss_fn=loss_fn)
     num_inc = 0
@@ -157,6 +163,8 @@ def dset_train(train_data,
             print(
                 f" (\033[31m{loss_change:>+8.2g}%\033[0m)", end='', flush=True)
             break
+    if out_nb_epoch:
+        return model, epoch+1
     return model
 
 
@@ -164,7 +172,7 @@ def full_train(datagen,
                model,
                *,
                loss_fn=None,
-               optimizer=None,
+               optimizer_fn=default_optimizer_fn,
                train_size=DEFAULT_TRAIN_SIZE,
                mb_size=DEFAULT_MB_SIZE,
                test_size=DEFAULT_TEST_SIZE,
@@ -179,8 +187,6 @@ def full_train(datagen,
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     model = model.to(device)
-    if optimizer is None:
-        optimizer = default_optimizer(model.parameters())
 
     if test_mb_size is None:
         test_mb_size = mb_size
@@ -191,18 +197,25 @@ def full_train(datagen,
     best_loss = test_loss(hypertest_data, model, loss_fn=loss_fn)
     print()
     num_inc = 0
+    nepoch = max_epochs+1
     for dset_id in range(max_dsets):
         print(f"Dset {dset_id+1}   ", end='', flush=True)
         train_data = datagen(train_size, mb_size, device=device)
         test_data = datagen(test_size, test_mb_size, device=device)
-        model = dset_train(train_data,
-                           test_data,
-                           model,
-                           loss_fn=loss_fn,
-                           optimizer=optimizer,
-                           max_epochs=max_epochs,
-                           max_epoch_inc=max_epoch_inc,
-                           )
+        try:
+            optimizer = optimizer_fn(model.parameters(), nepoch/(max_epochs+1))
+        except Exception:
+            optimizer = optimizer_fn(model.parameters())
+        model, nepoch = dset_train(
+            train_data,
+            test_data,
+            model,
+            loss_fn=loss_fn,
+            optimizer=optimizer,
+            max_epochs=max_epochs*2,
+            max_epoch_inc=max_epoch_inc,
+            out_nb_epoch=True,
+        )
 
         del train_data
         del test_data

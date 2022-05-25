@@ -148,7 +148,6 @@ inline void Game<P>::run_auctions()
 template <class P>
 inline void Game<P>::play_round()
 {
-
 	// play all tricks
 	for (int _: view::iota(0, 8)) {
 		(void)_; // silence unused warning

@@ -116,3 +116,4 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 	}
 	return static_cast<double>(won) / static_cast<double>(played);
 }
+

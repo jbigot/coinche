@@ -24,12 +24,11 @@ void HandsStoring::on_your_turn_started(GameRound const& state, std::array<int, 
 	++m_trick_id;
 }
 
-void HandsStoring::on_round_played(std::array<CardList, 2>, std::array<int, 2> round_score, Team,
+void HandsStoring::on_round_played(std::array<CardList, 2>, std::array<int, 2> round_points, Team,
 		std::array<int, 2>)
 {
 	++m_round_id;
 	for (auto const tt: views::iota(0, static_cast<int>(Team::ALL.size()))) {
-		m_round_expectations.index_put_({ti::Slice(), tt}, round_score[(m_id.team() + tt).id()]);
+		m_round_expectations.index_put_({ti::Slice(), tt}, round_points[(m_id.team() + tt).id()]);
 	}
 }
-

@@ -7,25 +7,21 @@ from multiprocessing import cpu_count
 from pathlib import Path
 from torchinfo import summary
 
-from pycoinche.data import Producer, gengames, gengames_nn
-from pycoinche.nets import SkinnyNN2 as CoincheNN
+from pycoinche.data import Producer, game_shape, gengames, gengames_nn, result_shape
+from pycoinche.nets import ConviNet as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train, test_loss
+
+HTOR = game_shape[0]*6
 
 # parameters
 # => Device used for training
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
-# => data sizes
-TRAIN_SIZE = 6*1024*1024
-TEST_SIZE = 768*1024
-EVAL_SIZE = 8*1024
-NB_SUBEVAL = 16
-MB_SIZE = 512
 # => training params
 LOSS_FN = torch.nn.MSELoss()
 LEARNING_RATE = 1e-2
-MOMENTUM = .1
+MOMENTUM = .9
 MAX_EPOCHS = 3
 MAX_EPOCH_INC = 0
 MAX_DSETS = 10
@@ -33,22 +29,50 @@ MAX_DSET_INC = 10
 PRE_TRAIN_RATIO = 5
 NB_HYPER_EPOCHS = 1000
 REPLACE_PERIOD = 20
+# => data sizes
+VALID_HANDS = 1024*HTOR*cpu_count()*16
+TRAIN_HANDS = VALID_HANDS*4
+PROD_ROUNDS = VALID_HANDS//HTOR
+WINDOW = (MAX_DSETS*TRAIN_HANDS + PROD_ROUNDS*HTOR - 1)//(PROD_ROUNDS*HTOR)
+NB_SUBEVAL = 2
+EVAL_ROUNDS = VALID_HANDS + 4*HTOR*NB_SUBEVAL*cpu_count()*16 - 1
+EVAL_ROUNDS = EVAL_ROUNDS // (4*HTOR*NB_SUBEVAL*cpu_count()*16)
+EVAL_ROUNDS = EVAL_ROUNDS * cpu_count()*16
+BATCH_SIZE = 512
 
-PROD_ROUNDS = cpu_count()*16
-PROD_ROUNDS = ((((TEST_SIZE+6*32*PROD_ROUNDS-1) // (PROD_ROUNDS*6*32)))
-               * PROD_ROUNDS)
-WINDOW = MAX_DSETS*(TRAIN_SIZE + PROD_ROUNDS*32*6-1) // (PROD_ROUNDS*32*6)
+
+assert TRAIN_HANDS % (PROD_ROUNDS*HTOR) == 0, "Error"
+assert VALID_HANDS % (PROD_ROUNDS*HTOR) == 0, "Error"
+assert PROD_ROUNDS % (
+    cpu_count()*16) == 0, f"Error {PROD_ROUNDS} vs. 16*{cpu_count()}={cpu_count()*16}"
 
 
-def do_train(datagen, model, *, learning_rate=LEARNING_RATE, **kwargs):
-    optimizer = torch.optim.SGD(
-        model.parameters(), lr=learning_rate, momentum=MOMENTUM)
+class OptimizerGen:
+    def __init__(self, lr, momentum=MOMENTUM):
+        self.lr = lr
+        self.momentum = momentum
+
+    def __call__(self, params, ratio=None):
+        if ratio is not None:
+            if ratio > 1:
+                self.lr = self.lr*ratio
+            if ratio < 1:
+                self.lr = self.lr*min(1.1, 1/ratio)
+        return torch.optim.SGD(
+            params,
+            lr=self.lr,
+            momentum=self.momentum
+        )
+
+
+def do_train(datagen, model, *, lr=LEARNING_RATE, **kwargs):
+    optimizer_fn = OptimizerGen(lr=lr, momentum=MOMENTUM)
     kwargs = dict({
         'loss_fn': LOSS_FN,
-        'optimizer': optimizer,
-        'train_size': TRAIN_SIZE,
-        'test_size': TEST_SIZE,
-        'mb_size': MB_SIZE,
+        'optimizer_fn': optimizer_fn,
+        'train_size': TRAIN_HANDS,
+        'test_size': VALID_HANDS,
+        'mb_size': BATCH_SIZE,
         'max_dsets': MAX_DSETS,
         'max_dset_inc': MAX_DSET_INC,
         'max_epochs': MAX_EPOCHS,
@@ -69,7 +93,7 @@ def do_init(pre_train=True, file=None):
         with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
             return do_train(datagen, model,
                             save="0-pre",
-                            learning_rate=LEARNING_RATE*1e-4,
+                            lr=LEARNING_RATE*1e-4,
                             max_epochs=(MAX_EPOCHS+PRE_TRAIN_RATIO -
                                         1)//PRE_TRAIN_RATIO,
                             max_epoch_inc=0,
@@ -86,7 +110,7 @@ def do_eval(model, id):
     model = torch.jit.optimize_for_inference(model)
 
     print(f" ## Eval({id})", end='', flush=True)
-    eval_mean, eval_std = eval_nn(EVAL_SIZE,
+    eval_mean, eval_std = eval_nn(EVAL_ROUNDS,
                                   model,
                                   nb_subeval=NB_SUBEVAL,
                                   device=PROD_DEVICE)
@@ -98,7 +122,7 @@ def do_eval(model, id):
                   gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
         eval = torch.empty((NB_SUBEVAL))
         for evid in range(NB_SUBEVAL):
-            eval[evid] = test_loss(datagen(TEST_SIZE, TEST_SIZE, device=PROD_DEVICE),
+            eval[evid] = test_loss(datagen(VALID_HANDS, VALID_HANDS, device=PROD_DEVICE),
                                    model)
     print(f": {torch.mean(eval):.3g} (±{torch.std(eval):.2g})", flush=True)
     return eval_mean
@@ -106,11 +130,11 @@ def do_eval(model, id):
 
 def main():
     print(f"DEVICE = {DEVICE}")
-    print(f"TRAIN_SIZE = {TRAIN_SIZE}")
-    print(f"TEST_SIZE = {TEST_SIZE}")
-    print(f"EVAL_SIZE = {EVAL_SIZE}")
+    print(f"TRAIN_HANDS = {TRAIN_HANDS}")
+    print(f"VALID_HANDS = {VALID_HANDS}")
+    print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
     print(f"NB_SUBEVAL = {NB_SUBEVAL}")
-    print(f"MB_SIZE = {MB_SIZE}")
+    print(f"BATCH_SIZE = {BATCH_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"LEARNING_RATE = {LEARNING_RATE}")
     print(f"MOMENTUM = {MOMENTUM}")

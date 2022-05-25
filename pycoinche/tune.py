@@ -32,14 +32,13 @@ RESOURCES_PER_TRIAL = {"cpu": 2, "gpu": 0}
 if torch.cuda.is_available():
     RESOURCES_PER_TRIAL = {"cpu": 2, "gpu": .25}
 # => data sizes
-TRAIN_HANDS = 16*1024*1024  # 4Mih => 1.1GiB
-VALID_HANDS = TRAIN_HANDS//4  # 1Mih  => 288MiB
-NB_SUBEVAL = 4
-EVAL_ROUNDS = VALID_HANDS//(game_shape[0]*NB_SUBEVAL*32)
+TRAIN_HANDS = 16*1024*1024  # 16Mih => 4.5GiB
+VALID_HANDS = TRAIN_HANDS//4  # 4Mih  => 1.GiB
+LASTHANDS = 2
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-MAX_EPOCHS = 8
-NB_SAMPLES = 150
+MAX_EPOCHS = 16
+NB_SAMPLES = 500
 
 # 32kir => 1Mih => 288MiB
 PROD_ROUNDS = min(32*1024, VALID_HANDS//game_shape[0])
@@ -112,27 +111,18 @@ def tun_dset_train(config, trainref, validref, checkpoint_dir=None):
 
         start_time = datetime.now()
         loss = test_loss(validloader, net, loss_fn=LOSS_FN)
-        if np.isnan(loss):
+        if np.isnan(loss) or np.isinf(loss):
             print(f" ***** epoch {epoch}, "
                   "!!! NAN detected in valid loss !!! *****", flush=True)
-            tune.report(loss=math.inf, win_ratio=0)
+            tune.report(loss=math.inf)
             return
         print(f" ***** epoch {epoch}, loss={loss:.5g} in "
               f"{(datetime.now()-start_time).total_seconds():.2g}s", flush=True)
 
-        start_time = datetime.now()
-        win_ratio, win_stddev = eval_nn(EVAL_ROUNDS, net,
-                                        device=DEVICE,
-                                        nb_subeval=NB_SUBEVAL,
-                                        verbose=0)
-        print(f" ***** epoch {epoch}, win_ratio={win_ratio*100:.3g}% "
-              f"(±{win_stddev*100:.2g}) in "
-              f"{(datetime.now()-start_time).total_seconds():.2g}s")
-
-        tune.report(loss=loss, win_ratio=win_ratio)
+        tune.report(loss=loss)
 
 
-def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
+def gen_data(nb_hands, gen_func, *, prod_rounds=PROD_ROUNDS, subsamp=LASTHANDS):
     assert nb_hands % (prod_rounds*game_shape[0]) == 0, "Invalid size"
     pin_mem = True if torch.cuda.is_available() else False
     repeat = nb_hands//(prod_rounds*game_shape[0])
@@ -144,9 +134,13 @@ def gen_data(nb_hands, gen_func, prod_rounds=PROD_ROUNDS):
         gen_func(all_states[id], all_expect[id])
         print(f"({ufmt((id+1)*ssh[1]*ssh[2])}h/{ufmt(nb_hands)}h) ",
               end='', flush=True)
-    all_states = all_states.view(ssh[0]*ssh[1]*ssh[2], *ssh[3:])
-    all_expect = all_expect.view(esh[0]*esh[1]*esh[2], *esh[3:])
-    print(flush=True)
+    all_states = all_states.view(ssh[0]*ssh[1]*4, ssh[2]//4, *ssh[3:])
+    all_states = all_states[:, -subsamp:]
+    all_states = all_states.reshape(ssh[0]*ssh[1]*4*subsamp, *ssh[3:])
+    all_expect = all_expect.view(esh[0]*esh[1]*4, esh[2]//4, *esh[3:])
+    all_expect = all_expect[:, -subsamp:]
+    all_expect = all_expect.reshape(esh[0]*esh[1]*4*subsamp, *esh[3:])
+    print()
     return all_states, all_expect
 
 
@@ -156,8 +150,7 @@ def main():
     print(f"RESOURCES_PER_TRIAL = {RESOURCES_PER_TRIAL}")
     print(f"TRAIN_HANDS = {TRAIN_HANDS}")
     print(f"VALID_HANDS = {VALID_HANDS}")
-    print(f"NB_SUBEVAL = {NB_SUBEVAL}")
-    print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
+    print(f"LASTHANDS = {LASTHANDS}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"NB_SAMPLES = {NB_SAMPLES}")
@@ -191,7 +184,7 @@ def main():
         local_dir='.',
     )
 
-    best_trial = result.get_best_trial("loss", "min", "last")
+    best_trial = result.get_best_trial("loss", "min", "all")
 
     if best_trial is None:
         print("No best trial found")
@@ -200,17 +193,16 @@ def main():
     print(f"Best trial config: {best_trial.config}")
     print("Best trial final validation loss: "
           f"{best_trial.last_result['loss']}")
-    print(f"Best trial final win ratio: {best_trial.last_result['win_ratio']}")
 
-    best_trained_model = Tunable5Layer(**best_trial.config).to(DEVICE)
+    model = Tunable5Layer(**best_trial.config).to(DEVICE)
 
-    best_checkpoint_dir = best_trial.checkpoint.value
-    model_state, optimizer_state = torch.load(os.path.join(
-        best_checkpoint_dir, "checkpoint"))
-    best_trained_model.load_state_dict(model_state)
+    ckpt_dir = best_trial.checkpoint.value
+    mst, _ = torch.load(os.path.join(ckpt_dir, "checkpoint"))
+    model.load_state_dict(mst)
 
-    best_ratio, best_std = eval_nn(EVAL_ROUNDS, best_trained_model,
-                                   device=DEVICE, nb_subeval=NB_SUBEVAL)
+    best_ratio, best_std = eval_nn(VALID_HANDS//game_shape[0],
+                                   model,
+                                   device=DEVICE)
     print(f"Best trial test set win ratio: {best_ratio} (±{best_std})")
 
 

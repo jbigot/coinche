@@ -122,3 +122,4 @@ void GameRound::close_trick()
 		m_round_points[m_trick_starter.team().id()] += 10;
 	}
 }
+

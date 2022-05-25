@@ -4,6 +4,7 @@ import torch
 from torch import nn
 
 from . import data
+from .data import arrange
 
 
 INPUT_FEATURES = math.prod(data.game_shape[1:])
@@ -65,34 +66,93 @@ class CamiNet(nn.Module):
 
 class ConviNet(nn.Module):
 
+    @staticmethod
+    def convl(pc, inc, outc, *, dup=False, flat=False):
+        first = [
+            # [N,pc,inc,6]
+            nn.Conv2d(pc, pc*outc, (inc, 1), groups=pc),
+            # [N,pc*outc,1,6]
+        ] if dup else [
+            # [N,pc,inc]
+            nn.Conv1d(pc, pc*outc, inc, groups=pc),
+            # [N,pc*outc,1]
+        ]
+        last = [] if flat else [
+            # [N,pc*outc,6?]
+            nn.Unflatten(1, (pc, outc)),
+            # [N,pc,outc,6?]
+        ]
+        return first + [
+            # [N,pc*outc,1,6?]
+            nn.Sigmoid(),
+            nn.Flatten(-2),
+            # [N,pc*outc,6?]
+        ] + last
+
+    @staticmethod
+    def tstack(pc, np):
+        return nn.Sequential(
+            # [N,pc,8]
+            *ConviNet.convl(pc, 8, np*pc),
+            # [N,pc,pc*np]
+            *ConviNet.convl(pc, np*pc, np, flat=True),
+            # [N,pc*np]
+        )
+
+    @staticmethod
+    def nstack(pc, np):
+        return nn.Sequential(
+            # [N,pc,24,6]
+            *ConviNet.convl(pc, 24, np*pc, dup=True),
+            # [N,pc,np*pc,6]
+            *ConviNet.convl(pc, np*pc, np, dup=True, flat=True),
+            # [N,np*pc,6]
+            nn.MaxPool1d(6),
+            # [N,np*pc,1]
+            nn.Flatten(-2),
+            # [N,np*pc]
+        )
+
     def __init__(self):
         super(ConviNet, self).__init__()
-        # input: [9,32]
-        self.stack = nn.Sequential(
-            nn.Unflatten(1, (4, 8)),
-            # [9,4,8]
-            nn.Conv1d(),
-            nn.Linear(INPUT_FEATURES, 512),
+        self.htstack = ConviNet.tstack(4, 64)
+        self.hnstack = ConviNet.nstack(4, 192)
+        self.ttstack = ConviNet.tstack(3, 64)
+        self.tnstack = ConviNet.nstack(3, 192)
+        self.ctstack = ConviNet.tstack(2, 64)
+        self.cnstack = ConviNet.nstack(2, 192)
+        self.fstack = nn.Sequential(
+            # [N,2304]
             nn.Flatten(),
+            nn.Linear(2304, 2304),
+            nn.GELU(),
+            nn.Linear(2304, 128),
+            nn.GELU(),
+            nn.Linear(128, 128),
             nn.Sigmoid(),
-            nn.Linear(512, 512),
-            nn.Dropout(p=.1),
-            nn.Sigmoid(),
-            nn.Linear(512, 512),
-            nn.Dropout(p=.08),
-            nn.Sigmoid(),
-            nn.Linear(512, 2048),
-            nn.Dropout(p=.02),
-            nn.Sigmoid(),
-            nn.Linear(2048, OUTPUT_FEATURES),
+            nn.Linear(128, OUTPUT_FEATURES),
             nn.Flatten(),
         )
 
     def forward(self, x: torch.Tensor):
-        x = x.view(data.game_shape[1], 4, data.game_shape[2]//4)
-        hands = x[0:4]
-        hands_trump = hands[:, 0:1]
-        hands_norm = hands[:, 1:]
-        tricks = x[4:7]
-        gains = x[7:9]
-        return self.stack(x)
+        x = x.view(*x.shape[:-1], 4, x.shape[-1]//4)
+        h = x[..., 0:4, :, :]  # [N,4,4,8]
+        ht = h[..., 0, :]  # [N,4,8]
+        hn = arrange(h[..., 1:, :]).view(-1, 4, 6, 24)  # [N,4,6,24]
+        hn = hn.permute(0, 1, 3, 2)  # [N,4,24,6]
+        t = x[..., 4:7, :, :]  # [N,3,4,8]
+        tt = t[..., 0, :]  # [N,3,8]
+        tn = arrange(t[..., 1:, :]).view(-1, 3, 6, 24)  # [N,3,6,24]
+        tn = tn.permute(0, 1, 3, 2)  # [N,3,24,6]
+        c = x[..., 7:, :, :]  # [N,2,4,8]
+        ct = c[..., 0, :]  # [N,2,8]
+        cn = arrange(c[..., 1:, :]).view(-1, 2, 6, 24)  # [N,2,6,24]
+        cn = cn.permute(0, 1, 3, 2)  # [N,2,24,6]
+        return self.fstack(torch.cat([
+            self.htstack(ht),
+            self.hnstack(hn),
+            self.ttstack(tt),
+            self.tnstack(tn),
+            self.ctstack(ct),
+            self.cnstack(cn),
+        ], 1))
