@@ -145,7 +145,7 @@ class ConviNet(nn.Module):
             ct = self.ctstack(x[..., 7:, 0, :])
         with cuda.stream(streams[5]):
             cn = self.cnstack(x[..., 7:, 1:, :])
-        for s in self.streams:
+        for s in streams:
             cuda.current_stream().wait_stream(s)
         return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
 
