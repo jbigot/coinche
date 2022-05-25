@@ -244,7 +244,7 @@ class TranstypingList:
         # self.ecache = WeakValueDictionary()
 
     def __len__(self):
-        return 6*(self.input.shape[0] // self.batch_size)
+        return self.factor*(self.input.shape[0] // self.batch_size)
 
     def __iter__(self):
         return self.Iterator(self)
@@ -261,6 +261,11 @@ class Producer:
             window = DEFAULT_WINDOW_SIZE
         if gen_func is None:
             gen_func = gengames
+        self.suite_shuffle = suite_shuffle
+        if suite_shuffle:
+            self.factor = 6
+        else:
+            self.factor = 1
 
         self._queue = queue.Queue(window)
 
@@ -285,8 +290,7 @@ class Producer:
                  dtype=torch.float,
                  device=DEVICE,
                  ):
-        if self.
-        size //= 6  # data will be duplicated by 6 in TranstypingList
+        size //= self.factor  # data will be duplicated by 6 in TranstypingList
         new_states, new_expect = self._get()
         pin_memory = True if torch.cuda.is_available() else False
         states = torch.empty((size, *new_states.shape[1:]),
@@ -302,7 +306,7 @@ class Producer:
             expect[consumed:consumed+consumable] = new_expect[:consumable]
             consumed += consumable
             if self._queue.empty() or consumed == size:
-                print(f'({ufmt(6*consumed)}h/{ufmt(6*size)}h) ',
+                print(f'({ufmt(self.factor*consumed)}h/{ufmt(self.factor*size)}h) ',
                       end='',
                       flush=True)
             elif consumed < size:
@@ -311,6 +315,7 @@ class Producer:
                                cache_size=cache_size,
                                dtype=dtype,
                                device=device,
+                               suite_shuffle=self.suite_shuffle,
                                )
 
     def stop(self, wait=True):
