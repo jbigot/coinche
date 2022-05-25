@@ -141,7 +141,9 @@ class ConviNet(nn.Module):
     def __setstate__(self, state):
         self.__dict__.update(state)
         if torch.cuda.is_available():
-            self.streams = [s() for s in [cuda.Stream]*6]
+            self.streams = []
+            for _ in range(6):
+                self.streams.append(cuda.Stream())
             self.forward = self.forward_cuda
         else:
             self.streams = [None]*6
