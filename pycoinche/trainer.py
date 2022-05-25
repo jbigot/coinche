@@ -20,7 +20,7 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-3
+LEARNING_RATE = 1.5e-3
 MOMENTUM = .9
 MAX_EPOCHS = 5
 MAX_EPOCH_INC = 0
@@ -37,7 +37,7 @@ NB_SUBEVAL = 8
 EVAL_ROUNDS = VALID_HANDS + 4*HBYR*NB_SUBEVAL*MINR - 1
 EVAL_ROUNDS = EVAL_ROUNDS // (4*HBYR*NB_SUBEVAL*MINR)
 EVAL_ROUNDS = EVAL_ROUNDS * MINR
-BATCH_SIZE = 1024
+BATCH_SIZE = 4096
 
 
 assert TRAIN_HANDS % (
@@ -167,3 +167,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
