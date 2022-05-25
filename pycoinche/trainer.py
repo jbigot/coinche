@@ -20,7 +20,7 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-7
+LEARNING_RATE = 1e-3
 MOMENTUM = .9
 MAX_EPOCHS = 5
 MAX_EPOCH_INC = 0
@@ -50,7 +50,7 @@ assert PROD_ROUNDS % MINR == 0, f"{PROD_ROUNDS} vs. {MINR}"
 def do_train(datagen, model, *, lr=LEARNING_RATE, momentum=MOMENTUM, **kwargs):
     kwargs = dict({
         'loss_fn': LOSS_FN,
-        'optimizer_fn': lambda params: torch.optim.SGD(params, lr=lr, momentum=momentum, weight_decay=lr),
+        'optimizer_fn': lambda params: torch.optim.SGD(params, lr=lr, momentum=lr),
         'train_size': TRAIN_HANDS,
         'test_size': VALID_HANDS,
         'mb_size': BATCH_SIZE,
