@@ -3,11 +3,11 @@
 #SBATCH --exclusive=user
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=32
-#SBATCH --gres=gpu:4
-#SBATCH --mem=900G
+#SBATCH --cpus-per-task=8
+#SBATCH --gres=gpu:1
+#SBATCH --mem=245G
 #SBATCH --partition=gpua100
-#SBATCH --output="/gpfs/users/%u/coinche/wk/trainer-%J.slurm.out"
+#SBATCH --output="/gpfs/users/%u/coinche/wk/run-%J.slurm.out"
 
 set -ex
 set -o errexit
