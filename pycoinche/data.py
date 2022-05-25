@@ -131,12 +131,13 @@ class ProducerThread(threading.Thread):
 
 class TranstypingList:
     class Iterator:
-        def __init__(self, data):
+        def __init__(self, data, suite_shuffle=False):
             self.data = data
             self.cache_id = 0
             self.batch_id = 0
             self.cache = []
             self.current = None
+            self.suite_shuffle = suite_shuffle
             self._cache_fetch()
             self._current_fetch()
 
@@ -186,7 +187,10 @@ class TranstypingList:
             input = self.cache[0][0][beg:end].to(dtype=self.data.dtype)
             expect = self.cache[0][1][beg:end].to(dtype=self.data.dtype)
             self.batch_id = self.batch_id+1
-            self.current = suite_shuffle(input, expect)
+            if self.suite_shuffle:
+                self.current = suite_shuffle(input, expect)
+            else:
+                self.current = (input, expect)
             self._cache_fetch()
 
         def __next__(self):

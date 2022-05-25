@@ -11,7 +11,7 @@ from pycoinche.data import Producer, game_shape, gengames, gengames_nn, result_s
 from pycoinche.nets import ConviNet as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train, test_loss
 
-HTOR = game_shape[0]*6
+HTOR = game_shape[0]
 
 # parameters
 # => Device used for training
@@ -38,7 +38,7 @@ NB_SUBEVAL = 2
 EVAL_ROUNDS = VALID_HANDS + 4*HTOR*NB_SUBEVAL*cpu_count()*16 - 1
 EVAL_ROUNDS = EVAL_ROUNDS // (4*HTOR*NB_SUBEVAL*cpu_count()*16)
 EVAL_ROUNDS = EVAL_ROUNDS * cpu_count()*16
-BATCH_SIZE = 512
+BATCH_SIZE = 256
 
 
 assert TRAIN_HANDS % (PROD_ROUNDS*HTOR) == 0, "Error"
