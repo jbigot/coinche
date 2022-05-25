@@ -22,14 +22,14 @@ PROD_DEVICE = torch.device("cpu")
 LOSS_FN = torch.nn.MSELoss()
 LEARNING_RATE = 1e-6
 MOMENTUM = .9
-MAX_EPOCHS = 1
+MAX_EPOCHS = 5
 MAX_EPOCH_INC = 0
-MAX_DSETS = 1
-MAX_DSET_INC = 10
+MAX_DSETS = 25
+MAX_DSET_INC = 20
 NB_HYPER_EPOCHS = 1000
 REPLACE_PERIOD = 20
 # => data sizes
-VALID_HANDS = 8*HBYR*MINR
+VALID_HANDS = 128*HBYR*MINR
 TRAIN_HANDS = VALID_HANDS*4
 PROD_ROUNDS = VALID_HANDS//HBYR
 WINDOW = (2*TRAIN_HANDS + PROD_ROUNDS*HBYR - 1)//(PROD_ROUNDS*HBYR)
@@ -48,7 +48,7 @@ assert PROD_ROUNDS % MINR == 0, f"{PROD_ROUNDS} vs. {MINR}"
 
 
 def sgd_gen(lr, momentum=MOMENTUM):
-    return lambda params: torch.optim.SGD(params, lr=lr, momentum=momentum)
+    return lambda params: torch.optim.SGD(params, lr=lr, momentum=momentum, weight_decay=lr)
 
 
 def do_train(datagen, model, *, lr=LEARNING_RATE, momentum=MOMENTUM, **kwargs):
