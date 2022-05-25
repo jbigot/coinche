@@ -7,15 +7,21 @@
 #include "evalplayer.hpp"
 
 using std::array;
+using torch::Tensor;
+
+namespace ti = torch::indexing;
 
 Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size, CardSet playable)
 {
 	if (playable.size() == 1) {
 		return RandomPlayer::play_turn(state, hands_size, playable);
 	}
-	auto result = playable.front();
-	double best_val = std::numeric_limits<double>::min();
-	for (auto const played: playable) {
+
+	auto const& subslice = ti::Slice(0, playable.size());
+
+	m_tensor.index({subslice}).zero_();
+
+	for (int playable_id = 0; auto const played: playable) {
 		static_cast<GameRound&>(m_test_game) = state;
 
 		// play our selected card
@@ -25,18 +31,19 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		if (m_test_game.trick().size() == PlayerId::ALL.size()) {
 			m_test_game.close_trick();
 		}
+		m_coefs.index({playable_id}) = m_test_game.player().team() != m_id.team() ? 1 : -1;
 
-		m_tensor.zero_();
-		m_tensor.index({0}) += m_test_game;
-		auto const& expectation = m_evaluator.forward({m_tensor.to(m_dev)});
-		auto const& exptsr = expectation.toTensor();
-		int const ex_id = m_test_game.player().team() != m_id.team();
-		auto const& diff = exptsr.index({0, ex_id}) - exptsr.index({0, (ex_id + 1) % 2});
-		auto const& val = diff.to(torch::Device("cpu")).item<double>();
-		if (val > best_val) {
-			best_val = val;
-			result = played;
-		}
+		m_tensor.index({playable_id}) += m_test_game;
+		++playable_id;
 	}
-	return result;
+	auto const& input = m_tensor.index({subslice}).to(m_dev);
+	auto const& expectation = m_evaluator.forward({input}).toTensor();
+	auto const& expval = expectation.index({ti::Slice(), 0}) * m_coefs.index({subslice})
+	                     - expectation.index({ti::Slice(), 1}) * m_coefs.index({subslice});
+	auto const& expbest = expval.argmax().to(torch::Device("cpu")).item<int>();
+	auto result = playable.begin();
+	for (auto const& [[maybe_unused]] _: view::iota(0, expbest)) {
+		++result;
+	}
+	return *result;
 }
