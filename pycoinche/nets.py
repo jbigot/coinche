@@ -126,10 +126,8 @@ class ConviNet(nn.Module):
             nn.Flatten(),
         )
         if torch.cuda.is_available():
-            self.streams = [s() for s in [cuda.Stream]*6]
             self.forward = self.forward_cuda
         else:
-            self.streams = [None]*6
             self.forward = self.forward_cpu
 
     def forward_cuda(self, x: torch.Tensor):
