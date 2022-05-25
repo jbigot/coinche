@@ -60,46 +60,20 @@ def test_loss(dataloader, model, *, loss_fn=None):
     return loss / num_batches
 
 
-def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
+def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
         optimizer = default_optimizer_fn(model.parameters())
 
     model.train()
-
     start_time = datetime.now()
-
     stucktimes = 0
-
     for batch_id, (input, expect) in enumerate(dataloader):
 
         optimizer.zero_grad()
-
-        input = input.to(torch.float)
-        expect = expect.to(torch.float)
-
-        pred = model(input)
-
-        if torch.any(torch.isnan(pred)):
-            print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
-                  "NAN detected in pred !!!", flush=True)
-            return model
-
-        if torch.allclose(pred, torch.zeros((1,), device=pred.device), atol=1e-3):
-            stucktimes = stucktimes+1
-            if stucktimes > 10 and stucktimes > ((batch_id+1)//2):
-                print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
-                      "model stuck at 0 !!!", flush=True)
-                return model
-
-        loss = loss_fn(pred, expect)
-
-        if torch.any(torch.isnan(loss)):
-            print(f"!!! batch {batch_id+1}/{len(dataloader)}: "
-                  "NAN detected in loss !!!", flush=True)
-            return model
-
+        pred = model(input.to(torch.float))
+        loss = loss_fn(pred, expect.to(torch.float))
         loss.backward()
         optimizer.step()
 
@@ -110,8 +84,10 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=1):
                 (100*(batch_id))//len(dataloader)
             )
             if verbose == 1:
+                print("."*to_print, end='')
+            if verbose == 2:
                 print("."*to_print, end='', flush=True)
-            elif verbose == 2 and to_print > 0:
+            elif verbose == 3 and to_print > 0:
                 duration = (datetime.now()-start_time).total_seconds()
                 hands = (batch_id+1)*input.shape[0]
                 tot_hands = len(dataloader)*input.shape[0]
