@@ -81,7 +81,7 @@ def do_init(file=None):
 
 
 def do_eval(model, id):
-    model = torch.jit.script(deepcopy(model))
+    model = torch.jit.script(model)
     model.eval()
     model.to(PROD_DEVICE)
     model = torch.jit.optimize_for_inference(model)

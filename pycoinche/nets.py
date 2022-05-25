@@ -132,23 +132,6 @@ class ConviNet(nn.Module):
             self.streams = [None]*6
             self.forward = self.forward_cpu
 
-    def __getstate__(self):
-        state = self.__dict__.copy()
-        del state["streams"]
-        del state["forward"]
-        return state
-
-    def __setstate__(self, state):
-        self.__dict__.update(state)
-        if torch.cuda.is_available():
-            self.streams = []
-            for _ in range(6):
-                self.streams.append(cuda.Stream())
-            self.forward = self.forward_cuda
-        else:
-            self.streams = [None]*6
-            self.forward = self.forward_cpu
-
     def forward_cuda(self, x: torch.Tensor):
         x = x.view(-1, 9, 4, x.shape[-1]//4)
         with cuda.stream(self.streams[0]):
@@ -176,3 +159,4 @@ class ConviNet(nn.Module):
         ct = self.ctstack(x[..., 7:, 0, :])
         cn = self.cnstack(x[..., 7:, 1:, :])
         return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
+
