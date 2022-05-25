@@ -134,6 +134,7 @@ def dset_train(train_data,
                max_epochs=DEFAULT_MAX_EPOCHS,
                max_epoch_inc=DEFAULT_MAX_EPOCH_INCREASE,
                out_nb_epoch=False,
+               verbose=1,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
@@ -144,10 +145,13 @@ def dset_train(train_data,
     num_inc = 0
     for epoch in range(max_epochs):
         print(f"\n E{epoch+1:<3d} ", end='', flush=True)
-        model = epoch_train(train_data,
-                            model,
-                            loss_fn=loss_fn,
-                            optimizer=optimizer)
+        model = epoch_train(
+            train_data,
+            model,
+            loss_fn=loss_fn,
+            optimizer=optimizer,
+            verbose=verbose,
+        )
         new_loss = test_loss(test_data, model, loss_fn=loss_fn)
         loss_change = (new_loss-best_loss)*100/best_loss
         if new_loss < best_loss:
@@ -183,6 +187,7 @@ def full_train(datagen,
                max_epoch_inc=DEFAULT_MAX_EPOCH_INCREASE,
                device=DEVICE,
                save=None,
+               verbose=1,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
@@ -215,6 +220,7 @@ def full_train(datagen,
             max_epochs=max_epochs*2,
             max_epoch_inc=max_epoch_inc,
             out_nb_epoch=True,
+            verbose=verbose,
         )
 
         del train_data

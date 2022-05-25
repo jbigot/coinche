@@ -11,7 +11,8 @@ from pycoinche.data import Producer, game_shape, gengames, gengames_nn, result_s
 from pycoinche.nets import ConviNet as CoincheNN
 from pycoinche.optim import dset_train, eval_nn, full_train, test_loss
 
-HTOR = game_shape[0]
+HBYR = game_shape[0]
+MINR = cpu_count()*16
 
 # parameters
 # => Device used for training
@@ -30,21 +31,20 @@ PRE_TRAIN_RATIO = 5
 NB_HYPER_EPOCHS = 1000
 REPLACE_PERIOD = 20
 # => data sizes
-VALID_HANDS = 4*HTOR*cpu_count()*16
+VALID_HANDS = 4*HBYR*MINR
 TRAIN_HANDS = VALID_HANDS*4
-PROD_ROUNDS = VALID_HANDS//HTOR
-WINDOW = (MAX_DSETS*TRAIN_HANDS + PROD_ROUNDS*HTOR - 1)//(PROD_ROUNDS*HTOR)
-NB_SUBEVAL = 2
-EVAL_ROUNDS = VALID_HANDS + 4*HTOR*NB_SUBEVAL*cpu_count()*16 - 1
-EVAL_ROUNDS = EVAL_ROUNDS // (4*HTOR*NB_SUBEVAL*cpu_count()*16)
-EVAL_ROUNDS = EVAL_ROUNDS * cpu_count()*16
+PROD_ROUNDS = VALID_HANDS//HBYR
+WINDOW = (MAX_DSETS*TRAIN_HANDS + PROD_ROUNDS*HBYR - 1)//(PROD_ROUNDS*HBYR)
+NB_SUBEVAL = 8
+EVAL_ROUNDS = VALID_HANDS + 4*HBYR*NB_SUBEVAL*MINR - 1
+EVAL_ROUNDS = EVAL_ROUNDS // (4*HBYR*NB_SUBEVAL*MINR)
+EVAL_ROUNDS = EVAL_ROUNDS * MINR
 BATCH_SIZE = 64
 
 
-assert TRAIN_HANDS % (PROD_ROUNDS*HTOR) == 0, "Error"
-assert VALID_HANDS % (PROD_ROUNDS*HTOR) == 0, "Error"
-assert PROD_ROUNDS % (
-    cpu_count()*16) == 0, f"Error {PROD_ROUNDS} vs. 16*{cpu_count()}={cpu_count()*16}"
+assert TRAIN_HANDS % (PROD_ROUNDS*HBYR) == 0, "Error"
+assert VALID_HANDS % (PROD_ROUNDS*HBYR) == 0, "Error"
+assert PROD_ROUNDS % MINR == 0, f"Error {PROD_ROUNDS} vs. 16*{cpu_count()}={MINR}"
 
 
 class OptimizerGen:
@@ -55,7 +55,8 @@ class OptimizerGen:
     def __call__(self, params, ratio=None):
         if ratio is not None:
             if ratio > 1:
-                print(f"decreasing learning rate: {self.lr} => {self.lr/ratio}")
+                print(
+                    f"decreasing learning rate: {self.lr} => {self.lr/ratio}")
                 self.lr = self.lr/ratio
             if ratio < 1:
                 newlr = self.lr*min(1.1, 1/ratio)
@@ -80,6 +81,7 @@ def do_train(datagen, model, *, lr=LEARNING_RATE, **kwargs):
         'max_dset_inc': MAX_DSET_INC,
         'max_epochs': MAX_EPOCHS,
         'max_epoch_inc': MAX_EPOCH_INC,
+        'verbose': 2,
     }, **kwargs)
     model = full_train(datagen, model, **kwargs)
     print()
