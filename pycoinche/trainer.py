@@ -30,7 +30,7 @@ PRE_TRAIN_RATIO = 5
 NB_HYPER_EPOCHS = 1000
 REPLACE_PERIOD = 20
 # => data sizes
-VALID_HANDS = 64*HTOR*cpu_count()*16
+VALID_HANDS = 128*HTOR*cpu_count()*16
 TRAIN_HANDS = VALID_HANDS*4
 PROD_ROUNDS = VALID_HANDS//HTOR
 WINDOW = (MAX_DSETS*TRAIN_HANDS + PROD_ROUNDS*HTOR - 1)//(PROD_ROUNDS*HTOR)
@@ -55,9 +55,12 @@ class OptimizerGen:
     def __call__(self, params, ratio=None):
         if ratio is not None:
             if ratio > 1:
-                self.lr = self.lr*ratio
+                print(f"decreasing learning rate: {self.lr} => {self.lr/ratio}")
+                self.lr = self.lr/ratio
             if ratio < 1:
-                self.lr = self.lr*min(1.1, 1/ratio)
+                newlr = self.lr*min(1.1, 1/ratio)
+                print(f"increasing learning rate: {self.lr} => {newlr}")
+                self.lr = newlr
         return torch.optim.SGD(
             params,
             lr=self.lr,
