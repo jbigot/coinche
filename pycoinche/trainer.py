@@ -20,10 +20,10 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-3
+LEARNING_RATE = 1e-2
 MOMENTUM = .9
-MAX_EPOCHS = 5
-MAX_EPOCH_INC = 0
+MAX_EPOCHS = 6
+MAX_EPOCH_INC = 1
 MAX_DSETS = 25
 MAX_DSET_INC = 20
 NB_HYPER_EPOCHS = 1000
@@ -37,7 +37,7 @@ NB_SUBEVAL = 8
 EVAL_ROUNDS = VALID_HANDS + 4*HBYR*NB_SUBEVAL*MINR - 1
 EVAL_ROUNDS = EVAL_ROUNDS // (4*HBYR*NB_SUBEVAL*MINR)
 EVAL_ROUNDS = EVAL_ROUNDS * MINR
-BATCH_SIZE = 2048
+BATCH_SIZE = 8*1024
 
 
 assert TRAIN_HANDS % (
@@ -86,16 +86,6 @@ def do_eval(model, id):
                                   nb_subeval=NB_SUBEVAL,
                                   device=PROD_DEVICE)
     print(f" {eval_mean*100:.4g}% (±{eval_std*100:.3g})  ", flush=True)
-
-    print(f" ## Loss({id}) ", end='', flush=True)
-    with Producer(window=WINDOW,
-                  prod_rounds=PROD_ROUNDS,
-                  gen_func=gengames_nn(model, PROD_DEVICE)) as datagen:
-        eval = torch.empty((NB_SUBEVAL))
-        for evid in range(NB_SUBEVAL):
-            eval[evid] = test_loss(datagen(VALID_HANDS, VALID_HANDS, device=PROD_DEVICE),
-                                   model)
-    print(f": {torch.mean(eval):.3g} (±{torch.std(eval):.2g})", flush=True)
     return eval_mean
 
 
