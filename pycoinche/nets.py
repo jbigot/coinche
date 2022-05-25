@@ -132,7 +132,7 @@ class ConviNet(nn.Module):
 
     def forward_cuda(self, x: torch.Tensor):
         x = x.view(-1, 9, 4, x.shape[-1]//4)
-        streams = []
+        streams: cuda.Stream = []
         for _ in range(6):
             streams.append(cuda.Stream())
         with cuda.stream(streams[0]):
@@ -160,4 +160,3 @@ class ConviNet(nn.Module):
         ct = self.ctstack(x[..., 7:, 0, :])
         cn = self.cnstack(x[..., 7:, 1:, :])
         return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
-
