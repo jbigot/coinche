@@ -1,7 +1,6 @@
 import gc
 import math
 import numpy as np
-from copy import deepcopy
 from datetime import datetime
 
 import torch
