@@ -125,15 +125,15 @@ class ConviNet(nn.Module):
             nn.Linear(128, OUTPUT_FEATURES),
             nn.Flatten(),
         )
-        if torch.cuda.is_available():
-            self.forward = self.forward_cuda
-        else:
-            self.forward = self.forward_cpu
+        #if torch.cuda.is_available():
+            #self.forward = self.forward_cuda
+        #else:
+        self.forward = self.forward_cpu
 
     def forward_cuda(self, x: torch.Tensor):
         x = x.view(-1, 9, 4, x.shape[-1]//4)
         streams: cuda.Stream = []
-        for _ in range(6):
+        for iter in range(6):
             streams.append(cuda.Stream())
         with cuda.stream(streams[0]):
             ht = self.htstack(x[..., 0:4, 0, :])
