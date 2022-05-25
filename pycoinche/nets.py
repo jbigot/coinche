@@ -68,95 +68,33 @@ class CamiNet(nn.Module):
 class ConviNet(nn.Module):
 
     @staticmethod
-    def tstack(pc, np):
+    def gen_stack(np1, np2, np3, np4):
         return nn.Sequential(
-            # [N,pc,8]
-            nn.Conv1d(pc, pc*np, 8, groups=pc),
-            # [N,pc*np,1]
+            # [N,9,4,8]
+            nn.Conv2d(9, 9*np1, (1, 8), groups=9),
+            # [N,9*np1,4,1]
+            nn.GELU(),
+            nn.Flatten(-2),
+            # [N,9*np1,4]
+            nn.Conv1d(9*np1, 9*np1*np2, 4, groups=9*np1),
+            nn.GELU(),
+            # [N,9*np1*np2,1]
+            nn.Flatten(),
+            # [N,9*np1*np2]
+            nn.Linear(9*np1*np2, np3),
+            # [N,np3]
             nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np]
-            nn.Unflatten(-1, (pc, np)),
-            # [N,pc,np]
-            nn.Conv1d(pc, pc*np, np, groups=pc),
-            # [N,pc*np,1]
+            nn.Linear(np3, np4),
+            # [N,np4]
             nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np]
-        )
-
-    @staticmethod
-    def nstack(pc, np):
-        return nn.Sequential(
-            # [N,pc,3,8]
-            nn.Conv2d(pc, pc*np, (1, 8), groups=pc),
-            # [N,pc*np,3,1]
-            nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np,3]
-            nn.Unflatten(-2, (pc, np)),
-            # [N,pc,np,3]
-            nn.Conv2d(pc, pc*np, (np, 1), groups=pc),
-            # [N,pc*np,1,3]
-            nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np,3]
-            nn.MaxPool1d(3),
-            # [N,pc*np,1]
-            nn.Flatten(-2),
-            # [N,pc*np]
+            nn.Linear(np4, OUTPUT_FEATURES),
+            # [N,OUTPUT_FEATURES]
+            nn.Flatten(),
         )
 
     def __init__(self):
         super(ConviNet, self).__init__()
-        self.htstack = ConviNet.tstack(4, 512)
-        self.hnstack = ConviNet.nstack(4, 512)
-        self.ttstack = ConviNet.tstack(3, 512)
-        self.tnstack = ConviNet.nstack(3, 512)
-        self.ctstack = ConviNet.tstack(2, 512)
-        self.cnstack = ConviNet.nstack(2, 512)
-        self.fstack = nn.Sequential(
-            # [N,2304]
-            nn.Flatten(),
-            nn.Linear(9216, 8192),
-            nn.GELU(),
-            nn.Linear(8192, 512),
-            nn.Sigmoid(),
-            nn.Linear(512, OUTPUT_FEATURES),
-            nn.Flatten(),
-        )
-        #if torch.cuda.is_available():
-            #self.forward = self.forward_cuda
-        #else:
-        self.forward = self.forward_cpu
+        self.stack = ConviNet.gen_stack(8, 16, 1024, 256)
 
-    def forward_cuda(self, x: torch.Tensor):
-        x = x.view(-1, 9, 4, x.shape[-1]//4)
-        streams: cuda.Stream = []
-        for iter in range(6):
-            streams.append(cuda.Stream())
-        with cuda.stream(streams[0]):
-            ht = self.htstack(x[..., 0:4, 0, :])
-        with cuda.stream(streams[1]):
-            hn = self.hnstack(x[..., 0:4, 1:, :])
-        with cuda.stream(streams[2]):
-            tt = self.ttstack(x[..., 4:7, 0, :])
-        with cuda.stream(streams[3]):
-            tn = self.tnstack(x[..., 4:7, 1:, :])
-        with cuda.stream(streams[4]):
-            ct = self.ctstack(x[..., 7:, 0, :])
-        with cuda.stream(streams[5]):
-            cn = self.cnstack(x[..., 7:, 1:, :])
-        for s in streams:
-            cuda.current_stream().wait_stream(s)
-        return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
-
-    def forward_cpu(self, x: torch.Tensor):
-        x = x.view(-1, 9, 4, x.shape[-1]//4)
-        ht = self.htstack(x[..., 0:4, 0, :])
-        hn = self.hnstack(x[..., 0:4, 1:, :])
-        tt = self.ttstack(x[..., 4:7, 0, :])
-        tn = self.tnstack(x[..., 4:7, 1:, :])
-        ct = self.ctstack(x[..., 7:, 0, :])
-        cn = self.cnstack(x[..., 7:, 1:, :])
-        return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
+    def forward(self, x: torch.Tensor):
+        return self.stack(x.view(-1, 9, 4, x.shape[-1]//4))
