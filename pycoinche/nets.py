@@ -149,18 +149,31 @@ class ConviNet(nn.Module):
         ct = c[..., 0, :]  # [N,2,8]
         cn = arrange(c[..., 1:, :]).view(-1, 2, 6, 24)  # [N,2,6,24]
         cn = cn.permute(0, 1, 3, 2)  # [N,2,24,6]
-        streams = [s() for s in [cuda.Stream]*6]
+        if torch.cuda.is_available():
+            streams = [s() for s in [cuda.Stream]*6]
+            main_stream = cuda.current_stream()
+
+            def dep_stream():
+                main_stream.wait_stream(cuda.current_stream())
+        else:
+            streams = [None]*6
+            def dep_stream(): pass
         with cuda.stream(streams[0]):
             ht = self.htstack(ht)
+            dep_stream()
         with cuda.stream(streams[1]):
             hn = self.hnstack(hn)
+            dep_stream()
         with cuda.stream(streams[2]):
             tt = self.ttstack(tt)
+            dep_stream()
         with cuda.stream(streams[3]):
             tn = self.tnstack(tn)
+            dep_stream()
         with cuda.stream(streams[4]):
             ct = self.ctstack(ct)
+            dep_stream()
         with cuda.stream(streams[5]):
             cn = self.cnstack(cn)
-        cuda.wait_stream(streams)
+            dep_stream()
         return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
