@@ -20,7 +20,7 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-6
+LEARNING_RATE = 1e-7
 MOMENTUM = .9
 MAX_EPOCHS = 5
 MAX_EPOCH_INC = 0
@@ -33,11 +33,11 @@ VALID_HANDS = 32*HBYR*MINR
 TRAIN_HANDS = VALID_HANDS*4
 PROD_ROUNDS = VALID_HANDS//HBYR
 WINDOW = (2*TRAIN_HANDS + PROD_ROUNDS*HBYR - 1)//(PROD_ROUNDS*HBYR)
-NB_SUBEVAL = 4
+NB_SUBEVAL = 8
 EVAL_ROUNDS = VALID_HANDS + 4*HBYR*NB_SUBEVAL*MINR - 1
 EVAL_ROUNDS = EVAL_ROUNDS // (4*HBYR*NB_SUBEVAL*MINR)
 EVAL_ROUNDS = EVAL_ROUNDS * MINR
-BATCH_SIZE = 256
+BATCH_SIZE = 128
 
 
 assert TRAIN_HANDS % (
@@ -47,15 +47,10 @@ assert VALID_HANDS % (
 assert PROD_ROUNDS % MINR == 0, f"{PROD_ROUNDS} vs. {MINR}"
 
 
-def sgd_gen(lr, momentum=MOMENTUM):
-    return lambda params: torch.optim.SGD(params, lr=lr, momentum=momentum, weight_decay=lr)
-
-
 def do_train(datagen, model, *, lr=LEARNING_RATE, momentum=MOMENTUM, **kwargs):
-    optimizer_fn = sgd_gen(lr=lr, momentum=momentum)
     kwargs = dict({
         'loss_fn': LOSS_FN,
-        'optimizer_fn': optimizer_fn,
+        'optimizer_fn': lambda params: torch.optim.SGD(params, lr=lr, momentum=momentum, weight_decay=lr),
         'train_size': TRAIN_HANDS,
         'test_size': VALID_HANDS,
         'mb_size': BATCH_SIZE,
