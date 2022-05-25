@@ -35,7 +35,7 @@ VALID_HANDS = 4*HBYR*MINR
 TRAIN_HANDS = VALID_HANDS*4
 PROD_ROUNDS = VALID_HANDS//HBYR
 WINDOW = (MAX_DSETS*TRAIN_HANDS + PROD_ROUNDS*HBYR - 1)//(PROD_ROUNDS*HBYR)
-NB_SUBEVAL = 8
+NB_SUBEVAL = 4
 EVAL_ROUNDS = VALID_HANDS + 4*HBYR*NB_SUBEVAL*MINR - 1
 EVAL_ROUNDS = EVAL_ROUNDS // (4*HBYR*NB_SUBEVAL*MINR)
 EVAL_ROUNDS = EVAL_ROUNDS * MINR
@@ -81,7 +81,7 @@ def do_train(datagen, model, *, lr=LEARNING_RATE, **kwargs):
         'max_dset_inc': MAX_DSET_INC,
         'max_epochs': MAX_EPOCHS,
         'max_epoch_inc': MAX_EPOCH_INC,
-        'verbose': 2,
+        'verbose': 1,
     }, **kwargs)
     model = full_train(datagen, model, **kwargs)
     print()

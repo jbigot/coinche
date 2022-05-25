@@ -149,7 +149,7 @@ class ConviNet(nn.Module):
         ct = c[..., 0, :]  # [N,2,8]
         cn = arrange(c[..., 1:, :]).view(-1, 2, 6, 24)  # [N,2,6,24]
         cn = cn.permute(0, 1, 3, 2)  # [N,2,24,6]
-        if torch.cuda.is_available():
+        if False: #torch.cuda.is_available():
             streams = [s() for s in [cuda.Stream]*6]
             main_stream = cuda.current_stream()
 
