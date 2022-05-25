@@ -21,20 +21,19 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-2
+LEARNING_RATE = 1e-6
 MOMENTUM = .9
-MAX_EPOCHS = 3
+MAX_EPOCHS = 1
 MAX_EPOCH_INC = 0
-MAX_DSETS = 10
+MAX_DSETS = 1
 MAX_DSET_INC = 10
-PRE_TRAIN_RATIO = 5
 NB_HYPER_EPOCHS = 1000
 REPLACE_PERIOD = 20
 # => data sizes
-VALID_HANDS = 4*HBYR*MINR
+VALID_HANDS = HBYR*MINR
 TRAIN_HANDS = VALID_HANDS*4
 PROD_ROUNDS = VALID_HANDS//HBYR
-WINDOW = (MAX_DSETS*TRAIN_HANDS + PROD_ROUNDS*HBYR - 1)//(PROD_ROUNDS*HBYR)
+WINDOW = (2*TRAIN_HANDS + PROD_ROUNDS*HBYR - 1)//(PROD_ROUNDS*HBYR)
 NB_SUBEVAL = 4
 EVAL_ROUNDS = VALID_HANDS + 4*HBYR*NB_SUBEVAL*MINR - 1
 EVAL_ROUNDS = EVAL_ROUNDS // (4*HBYR*NB_SUBEVAL*MINR)
@@ -42,35 +41,19 @@ EVAL_ROUNDS = EVAL_ROUNDS * MINR
 BATCH_SIZE = 64
 
 
-assert TRAIN_HANDS % (PROD_ROUNDS*HBYR) == 0, "Error"
-assert VALID_HANDS % (PROD_ROUNDS*HBYR) == 0, "Error"
-assert PROD_ROUNDS % MINR == 0, f"Error {PROD_ROUNDS} vs. 16*{cpu_count()}={MINR}"
+assert TRAIN_HANDS % (
+    PROD_ROUNDS*HBYR) == 0, f"{TRAIN_HANDS}/{PROD_ROUNDS*HBYR}"
+assert VALID_HANDS % (
+    PROD_ROUNDS*HBYR) == 0, f"{VALID_HANDS} vs. {PROD_ROUNDS*HBYR}"
+assert PROD_ROUNDS % MINR == 0, f"{PROD_ROUNDS} vs. {MINR}"
 
 
-class OptimizerGen:
-    def __init__(self, lr, momentum=MOMENTUM):
-        self.lr = lr
-        self.momentum = momentum
-
-    def __call__(self, params, ratio=None):
-        if ratio is not None:
-            if ratio > 1:
-                print(
-                    f"decreasing learning rate: {self.lr} => {self.lr/ratio}")
-                self.lr = self.lr/ratio
-            if ratio < 1:
-                newlr = self.lr*min(1.1, 1/ratio)
-                print(f"increasing learning rate: {self.lr} => {newlr}")
-                self.lr = newlr
-        return torch.optim.SGD(
-            params,
-            lr=self.lr,
-            momentum=self.momentum
-        )
+def sgd_gen(lr, momentum=MOMENTUM):
+    return lambda params: torch.optim.SGD(params, lr=lr, momentum=momentum)
 
 
-def do_train(datagen, model, *, lr=LEARNING_RATE, **kwargs):
-    optimizer_fn = OptimizerGen(lr=lr, momentum=MOMENTUM)
+def do_train(datagen, model, *, lr=LEARNING_RATE, momentum=MOMENTUM, **kwargs):
+    optimizer_fn = sgd_gen(lr=lr, momentum=momentum)
     kwargs = dict({
         'loss_fn': LOSS_FN,
         'optimizer_fn': optimizer_fn,
@@ -81,35 +64,24 @@ def do_train(datagen, model, *, lr=LEARNING_RATE, **kwargs):
         'max_dset_inc': MAX_DSET_INC,
         'max_epochs': MAX_EPOCHS,
         'max_epoch_inc': MAX_EPOCH_INC,
-        'verbose': 2,
+        'verbose': 1,
     }, **kwargs)
     model = full_train(datagen, model, **kwargs)
     print()
     return model
 
 
-def do_init(pre_train=True, file=None):
+def do_init(file=None):
     model = CoincheNN()
     model.to(DEVICE)
     if file is not None and Path(file).is_file():
         model.load_state_dict(torch.load(file))
         return model
-    if pre_train:
-        with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
-            return do_train(datagen, model,
-                            save="0-pre",
-                            lr=LEARNING_RATE*1e-4,
-                            max_epochs=(MAX_EPOCHS+PRE_TRAIN_RATIO -
-                                        1)//PRE_TRAIN_RATIO,
-                            max_epoch_inc=0,
-                            max_dsets=MAX_DSETS*PRE_TRAIN_RATIO,
-                            max_dset_inc=MAX_DSETS*PRE_TRAIN_RATIO,
-                            )
     return model
 
 
 def do_eval(model, id):
-    model = torch.jit.script(model)
+    model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(PROD_DEVICE)
     model = torch.jit.optimize_for_inference(model)
@@ -154,7 +126,8 @@ def main():
     summary(CoincheNN())
 
     print(f"\n\n # Initialization...\n")
-    model = do_init()
+    with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
+        model = do_train(datagen, do_init(), save="00")
     best_win_rate = do_eval(model, "pre")
     print()
 
@@ -173,7 +146,7 @@ def main():
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
                 print(f"\n ## Training (bis1)", flush=True)
                 model_bis = do_train(datagen,
-                                     do_init(pre_train=False),
+                                     do_init(),
                                      save=f"modelbis-{hepoch+1:0>2d}-1")
                 print(f"\n ## Training (bis2)", flush=True)
                 model_bis = do_train(datagen,

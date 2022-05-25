@@ -2,8 +2,7 @@ import math
 import queue
 import threading
 import torch
-
-# from weakref import WeakValueDictionary
+from copy import deepcopy
 
 from . import _cxx
 from .common import ufmt
@@ -38,7 +37,7 @@ def tensors_to_loader(inputs_tensor, expect_tensor, batch_size):
 
 
 def gengames_nn(model, device=DEVICE):
-    model = torch.jit.script(model)
+    model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(device)
     model = torch.jit.optimize_for_inference(model)
