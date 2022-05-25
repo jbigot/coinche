@@ -109,20 +109,20 @@ class ConviNet(nn.Module):
 
     def __init__(self):
         super(ConviNet, self).__init__()
-        self.htstack = ConviNet.tstack(4, 128)
-        self.hnstack = ConviNet.nstack(4, 128)
-        self.ttstack = ConviNet.tstack(3, 128)
-        self.tnstack = ConviNet.nstack(3, 128)
-        self.ctstack = ConviNet.tstack(2, 128)
-        self.cnstack = ConviNet.nstack(2, 128)
+        self.htstack = ConviNet.tstack(4, 512)
+        self.hnstack = ConviNet.nstack(4, 512)
+        self.ttstack = ConviNet.tstack(3, 512)
+        self.tnstack = ConviNet.nstack(3, 512)
+        self.ctstack = ConviNet.tstack(2, 512)
+        self.cnstack = ConviNet.nstack(2, 512)
         self.fstack = nn.Sequential(
             # [N,2304]
             nn.Flatten(),
-            nn.Linear(2304, 128),
+            nn.Linear(9216, 8192),
             nn.GELU(),
-            nn.Linear(128, 128),
+            nn.Linear(8192, 512),
             nn.Sigmoid(),
-            nn.Linear(128, OUTPUT_FEATURES),
+            nn.Linear(512, OUTPUT_FEATURES),
             nn.Flatten(),
         )
         #if torch.cuda.is_available():
