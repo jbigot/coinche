@@ -138,10 +138,6 @@ class TranstypingList:
             self.cache = []
             self.current = None
             self.suite_shuffle = suite_shuffle
-            if suite_shuffle:
-                self.factor = 6
-            else:
-                self.factor = 1
             self._cache_fetch()
             self._current_fetch()
 
@@ -228,6 +224,10 @@ class TranstypingList:
         self.cache_size *= batch_size  # in elements
         self.cache_size = min(self.cache_size, input.shape[0])
         self.suite_shuffle = suite_shuffle
+        if suite_shuffle:
+            self.factor = 6
+        else:
+            self.factor = 1
         self.dtype = dtype
         self.device = device
 
