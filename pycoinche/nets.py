@@ -2,6 +2,7 @@ import math
 
 import torch
 from torch import nn
+from torch import cuda
 
 from . import data
 from .data import arrange
@@ -148,11 +149,18 @@ class ConviNet(nn.Module):
         ct = c[..., 0, :]  # [N,2,8]
         cn = arrange(c[..., 1:, :]).view(-1, 2, 6, 24)  # [N,2,6,24]
         cn = cn.permute(0, 1, 3, 2)  # [N,2,24,6]
-        return self.fstack(torch.cat([
-            self.htstack(ht),
-            self.hnstack(hn),
-            self.ttstack(tt),
-            self.tnstack(tn),
-            self.ctstack(ct),
-            self.cnstack(cn),
-        ], 1))
+        streams = [s() for s in [cuda.Stream]*6]
+        with cuda.stream(streams[0]):
+            ht = self.htstack(ht)
+        with cuda.stream(streams[1]):
+            hn = self.hnstack(hn)
+        with cuda.stream(streams[2]):
+            tt = self.ttstack(tt)
+        with cuda.stream(streams[3]):
+            tn = self.tnstack(tn)
+        with cuda.stream(streams[4]):
+            ct = self.ctstack(ct)
+        with cuda.stream(streams[5]):
+            cn = self.cnstack(cn)
+        cuda.wait_stream(streams)
+        return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
