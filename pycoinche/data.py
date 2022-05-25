@@ -213,6 +213,7 @@ class TranstypingList:
                  cache_size=(1024**3),  # 1 GB
                  dtype=torch.float,
                  device=DEVICE,
+                 suite_shuffle=False,
                  ):
         assert input.shape[0] % batch_size == 0, "Invalid shape"
         assert input.shape[0] == expect.shape[0], "Invalid shape"
@@ -226,6 +227,7 @@ class TranstypingList:
         self.cache_size = (cache_size + batch_size - 1) // batch_size
         self.cache_size *= batch_size  # in elements
         self.cache_size = min(self.cache_size, input.shape[0])
+        self.suite_shuffle = suite_shuffle
         self.dtype = dtype
         self.device = device
 
@@ -247,7 +249,7 @@ class TranstypingList:
         return self.factor*(self.input.shape[0] // self.batch_size)
 
     def __iter__(self):
-        return self.Iterator(self)
+        return self.Iterator(self, suite_shuffle=self.suite_shuffle)
 
 
 class Producer:
