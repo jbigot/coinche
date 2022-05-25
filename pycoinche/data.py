@@ -138,6 +138,10 @@ class TranstypingList:
             self.cache = []
             self.current = None
             self.suite_shuffle = suite_shuffle
+            if suite_shuffle:
+                self.factor = 6
+            else:
+                self.factor = 1
             self._cache_fetch()
             self._current_fetch()
 
@@ -250,7 +254,7 @@ class Producer:
 
     CURSOR = ['-', '\\', '|', '/']
 
-    def __init__(self, window=None, prod_rounds=None, gen_func=None):
+    def __init__(self, window=None, prod_rounds=None, gen_func=None, suite_shuffle=False):
         if prod_rounds is None:
             prod_rounds = DEFAULT_PROD_ROUNDS
         if window is None:
@@ -281,6 +285,7 @@ class Producer:
                  dtype=torch.float,
                  device=DEVICE,
                  ):
+        if self.
         size //= 6  # data will be duplicated by 6 in TranstypingList
         new_states, new_expect = self._get()
         pin_memory = True if torch.cuda.is_available() else False
