@@ -10,9 +10,9 @@ from random import randrange
 
 import torch
 
-from pycoinche.common import sviz
-from pycoinche.data import game_shape, gengames_nn, result_shape
-from pycoinche.nets import CamiNet
+from .common import sviz
+from .data import game_shape, gengames_nn, result_shape
+from .nets import CamiNet
 
 TRAIN_HANDS = 16 * game_shape[0]
 PROD_ROUNDS = 16

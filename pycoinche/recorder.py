@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 
-import torch
-
 from datetime import datetime
 from torch import Tensor
 
-from pycoinche.common import ufmt
-from pycoinche.data import gengames
+import torch
+
+from .common import ufmt
+from .data import gengames
 
 NB_CARDS = 32
 NB_CARDSETS = 9

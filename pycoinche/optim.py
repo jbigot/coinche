@@ -69,7 +69,6 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2):
 
     model.train()
     start_time = datetime.now()
-    stucktimes = 0
     for batch_id, (input, expect) in enumerate(dataloader):
 
         optimizer.zero_grad()

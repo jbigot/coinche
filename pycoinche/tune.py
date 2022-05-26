@@ -17,10 +17,10 @@ from ray import tune
 from ray.tune import CLIReporter
 from ray.tune.schedulers import ASHAScheduler
 
-from pycoinche.data import Producer, game_shape, gengames_nn, result_shape, tensors_to_loader
-from pycoinche.nets import CamiNet, Tunable5Layer
-from pycoinche.optim import epoch_train, eval_nn, test_loss
-from pycoinche.common import ufmt
+from .data import Producer, game_shape, gengames_nn, result_shape, tensors_to_loader
+from .nets import CamiNet, Tunable5Layer
+from .optim import epoch_train, eval_nn, test_loss
+from .common import ufmt
 
 # parameters
 # => Device used for training

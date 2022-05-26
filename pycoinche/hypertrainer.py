@@ -9,9 +9,9 @@ from random import shuffle
 from torch import nn
 from torch.utils.data import DataLoader
 
-from pycoinche.data import Producer
-from pycoinche.optim import full_train, test
-from pycoinche.nets import DroppingNN
+from .data import Producer
+from .optim import full_train, test
+from .nets import DroppingNN
 
 
 # parameters

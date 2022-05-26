@@ -1,8 +1,10 @@
 import math
 import queue
 import threading
-import torch
+import time
 from copy import deepcopy
+
+import torch
 
 from . import _cxx
 from .common import ufmt
@@ -101,6 +103,7 @@ class ProducerThread(threading.Thread):
 
                 data = (states, expectations)
                 while data is not None and not self._stop_requested:
+                    time.sleep(1e-5)
                     try:
                         self._queue.put(data, timeout=1)
                         data = None
