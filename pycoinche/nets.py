@@ -157,7 +157,7 @@ class ConviNet2(nn.Module):
 
     def __init__(self):
         super(ConviNet2, self).__init__()
-        self.stack = ConviNet2.gen_stack(16, 16, 64, 16, 256, 256, 256)
+        self.stack = ConviNet2.gen_stack(16, 16, 32, 8, 256, 256, 256)
 
     def forward(self, x: torch.Tensor):
         return self.stack(x.view(-1, 9, 4, x.shape[-1]//4))
