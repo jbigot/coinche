@@ -69,7 +69,6 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 #ifdef USE_CUDA
 		OptionalCUDAStreamGuard guard;
 #pragma omp critical
-#pragma omp critical
 		{
 			Stream str = getStreamFromPool();
 			guard.reset_stream(str);
@@ -106,7 +105,6 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 	{
 #ifdef USE_CUDA
 		OptionalCUDAStreamGuard guard;
-#pragma omp critical
 #pragma omp critical
 		{
 			Stream str = getStreamFromPool();
