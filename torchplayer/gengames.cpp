@@ -25,9 +25,9 @@ using torch::save;
 using torch::Tensor;
 using torch::jit::script::Module;
 #ifdef USE_CUDA
-using c10::cuda::Stream;
-using c10::cuda::OptionalCUDAStreamGuard;
 using c10::cuda::getStreamFromPool;
+using c10::cuda::OptionalCUDAStreamGuard;
+using c10::cuda::Stream;
 #endif
 
 long constexpr MINIBATCH_SIZE = 16;
@@ -67,10 +67,11 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 	{
 #ifdef USE_CUDA
 		OptionalCUDAStreamGuard guard;
+		Stream str;
 #pragma omp critical
-		Stream s = getStreamFromPool()
+		str = getStreamFromPool();
 #pragma omp critical
-		guard = OptionalCUDAStreamGuard(s);
+		guard = OptionalCUDAStreamGuard(str);
 #endif
 		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
@@ -103,10 +104,11 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 	{
 #ifdef USE_CUDA
 		OptionalCUDAStreamGuard guard;
+		Stream str;
 #pragma omp critical
-		Stream s = getStreamFromPool()
+		str = getStreamFromPool();
 #pragma omp critical
-		guard = OptionalCUDAStreamGuard(s);
+		guard = OptionalCUDAStreamGuard(str);
 #endif
 		Game gg;
 		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
