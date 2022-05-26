@@ -32,7 +32,7 @@ REPLACE_PERIOD = 20
 SUITE_SHUFFLE = True
 HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
 MINR = cpu_count()*16
-VALID_HANDS = 128*1024*HBYR
+VALID_HANDS = 32*1024*HBYR
 VALID_HANDS = ((VALID_HANDS+MINR-1)//MINR)*MINR
 TRAIN_HANDS = VALID_HANDS*4
 PROD_ROUNDS = VALID_HANDS//(HBYR*2)
@@ -41,7 +41,7 @@ NB_SUBEVAL = 8
 EVAL_ROUNDS = VALID_HANDS + 4*HBYR*NB_SUBEVAL*MINR - 1
 EVAL_ROUNDS = EVAL_ROUNDS // (4*HBYR*NB_SUBEVAL*MINR)
 EVAL_ROUNDS = EVAL_ROUNDS * MINR
-BATCH_SIZE = 16*1024
+BATCH_SIZE = 512*HBYR
 
 
 assert TRAIN_HANDS % (
@@ -148,44 +148,37 @@ def main():
                   suite_shuffle=SUITE_SHUFFLE,
                   gen_func=gengames) as datagen:
         model = do_train(datagen, model, save="00")
-    best_win_rate = do_eval(model, "pre")
+    do_eval(model, "pre")
     print()
 
     model_bis = None
-    prod_model = deepcopy(model)
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=WINDOW,
                       prod_rounds=PROD_ROUNDS,
                       suite_shuffle=SUITE_SHUFFLE,
-                      gen_func=gengames_nn(prod_model, PROD_DEVICE)) as datagen:
+                      gen_func=gengames_nn(deepcopy(model), PROD_DEVICE)) as datagen:
 
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
 
-            print(f" ## Training", flush=True)
+            print(f" ## Training ({hepoch+1})", flush=True)
             model = do_train(datagen, model, save=f"{hepoch+1:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
-                print(f"\n ## Training (bis{hepoch+1})", flush=True)
+                print(f"\n ## Training ({hepoch+1}bis)", flush=True)
                 model_bis = do_train(datagen,
                                      do_init(),
                                      max_dsets=3*MAX_DSETS,
                                      max_dset_inc=MAX_DSETS,
-                                     save=f"modelbis-{hepoch+1:0>2d}")
+                                     save=f"{hepoch+1:0>2d}bis")
 
         win_rate = do_eval(model, f"{hepoch+1}")
         if model_bis is not None:
             print()
-            win_rate_bis = do_eval(model_bis, f"{hepoch+1}-bis")
+            win_rate_bis = do_eval(model_bis, f"{hepoch+1}bis")
             if win_rate_bis > win_rate:
                 model = model_bis
-                win_rate = win_rate_bis
-                print("\n ## Update model = modelbis", flush=True)
+                print("\n ## \033[92mUpdate model = modelbis\033[0m")
             model_bis = None
-        if win_rate > best_win_rate:
-            best_win_rate = win_rate
-            print(
-                "\n\n # \033[92mUpdate prod_model = model\033[0m", flush=True)
-            prod_model = deepcopy(model)
 
         torch.save(model.state_dict(), f"model-{hepoch+1:0>3d}.pth")
 
