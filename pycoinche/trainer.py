@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 from copy import deepcopy
+from datetime import datetime
 from multiprocessing import cpu_count
 from pathlib import Path
 
@@ -77,7 +78,7 @@ def do_init(file=None):
 
 
 def do_eval(model, id):
-    model = torch.jit.script(model)
+    model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(PROD_DEVICE)
     model = torch.jit.optimize_for_inference(model)
@@ -89,6 +90,20 @@ def do_eval(model, id):
                                   device=PROD_DEVICE)
     print(f" {eval_mean*100:.4g}% (±{eval_std*100:.3g})  ", flush=True)
     return eval_mean
+
+
+def do_perf(model, device):
+    model = torch.jit.script(deepcopy(model))
+    model.eval()
+    model.to(device)
+    model = torch.jit.optimize_for_inference(model)
+
+    print(f" ## Eval on {device} ", end='', flush=True)
+    start_time = datetime.now()
+    res, _ = eval_nn(EVAL_ROUNDS*NB_SUBEVAL, model, nb_subeval=1, device=device)
+    duration = (datetime.now()-start_time).total_seconds()
+    print(f" {res*100:.4g}% in {duration:.4g}s", flush=True)
+    return duration
 
 
 def main():
@@ -109,11 +124,21 @@ def main():
     print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
     print(f"WINDOW = {WINDOW}")
-    summary(CoincheNN())
+
+    model = do_init()
+    summary(model)
+
+    print(f"\n\n # Perf test...\n")
+    global PROD_DEVICE
+    prod_time = do_perf(model, PROD_DEVICE)
+    norm_time = do_perf(model, DEVICE)
+    if prod_time > norm_time:
+        print(f"\n ## using {PROD_DEVICE} for all")
+        PROD_DEVICE = DEVICE
 
     print(f"\n\n # Initialization...\n")
     with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
-        model = do_train(datagen, do_init(), save="00")
+        model = do_train(datagen, model, save="00")
     best_win_rate = do_eval(model, "pre")
     print()
 
