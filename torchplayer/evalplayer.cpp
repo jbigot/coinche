@@ -19,10 +19,10 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 
 	auto const& subslice = ti::Slice(0, playable.size());
 
-	m_tensor.index({subslice}).zero_();
-	m_tensor.to(m_cpu);
-	m_coefs.to(m_cpu);
+	m_coefs = m_coefs.to(m_cpu);
+	m_tensor = m_tensor.to(m_cpu);
 
+	m_tensor.index({subslice}).zero_();
 	for (int playable_id = 0; auto played: playable) {
 		static_cast<GameRound&>(m_test_game) = state;
 
