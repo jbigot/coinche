@@ -33,7 +33,7 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		if (m_test_game.trick().size() == PlayerId::ALL.size()) {
 			m_test_game.close_trick();
 		}
-		m_coefs.index({playable_id}) = m_test_game.player().team() != m_id.team() ? 1 : -1;
+		m_coefs.index({playable_id}) = m_test_game.player().team() == m_id.team() ? 1 : -1;
 
 		m_tensor.index({playable_id}) += m_test_game;
 		++playable_id;
