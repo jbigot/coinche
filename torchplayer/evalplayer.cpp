@@ -38,12 +38,11 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		m_tensor.index({playable_id}) += m_test_game;
 		++playable_id;
 	}
-	auto const& coefs = m_coefs.index({subslice}).to(m_dev);
-	auto const& input = m_tensor.index({subslice}).to(m_dev);
-	auto const& expectation = m_evaluator.forward({input}).toTensor();
-	auto const& expval = expectation.index({ti::Slice(), 0}) * coefs
-	                     - expectation.index({ti::Slice(), 1}) * coefs;
-	auto const& expbest = expval.argmax().to(m_cpu).item<int>();
+	auto const coefs = m_coefs.index({subslice}).to(m_dev).view({subslice, 1});
+	auto const input = m_tensor.index({subslice}).to(m_dev);
+	auto const expectation = m_evaluator.forward({input}).toTensor() * coefs;
+	auto const expval = expectation.index({ti::Slice(), 0}) - expectation.index({ti::Slice(), 1});
+	auto const expbest = expval.argmax().to(m_cpu).item<int>();
 	auto result = playable.begin();
 	for ([[maybe_unused]] auto const& _: view::iota(0, expbest)) {
 		++result;

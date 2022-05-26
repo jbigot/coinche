@@ -126,19 +126,19 @@ class ConviNet2(nn.Module):
             nn.Dropout(p=.18),
             nn.Conv2d(np0, np1, (1, 1)),
             # [N,np1,9,4]
-            nn.GELU(),
+            nn.Sigmoid(),
             nn.BatchNorm2d(np1),
             nn.Dropout(p=.16),
             nn.Conv2d(np1, np2, (1, 4)),
             # [N,np2,9,1]
             nn.Flatten(-2),
             # [N,np2,9]
-            nn.GELU(),
+            nn.Sigmoid(),
             nn.BatchNorm1d(np2),
             nn.Dropout(p=.14),
             nn.Conv1d(np2, np3, 1),
             # [N,np3,9]
-            nn.Sigmoid(),
+            nn.GELU(),
             nn.BatchNorm1d(np3),
             nn.Dropout(p=.12),
             nn.Conv1d(np3, np3*np4, 9, groups=np3),
