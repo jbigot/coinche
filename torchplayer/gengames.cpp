@@ -28,6 +28,7 @@ long constexpr MINIBATCH_SIZE = 16;
 
 void gengames(Tensor hand_batches, Tensor expectations)
 {
+	torch::cuda::is_available();
 	auto const nb_rounds = hand_batches.size(0);
 	auto const nb_minibatches = (nb_rounds + MINIBATCH_SIZE - 1) / MINIBATCH_SIZE;
 
@@ -61,7 +62,7 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 #ifdef USE_CUDA
 		OptionalCUDAStreamGuard guard;
 #pragma omp critical
-		stream = OptionalCUDAStreamGuard(getStreamFromPool());
+		guard = OptionalCUDAStreamGuard(getStreamFromPool());
 #endif
 		Game<TraitsPlayer<EvalPlayer, HandsStoring>> gg;
 		for (auto const pp: PlayerId::ALL) {
@@ -95,7 +96,7 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 #ifdef USE_CUDA
 		OptionalCUDAStreamGuard guard;
 #pragma omp critical
-		stream = OptionalCUDAStreamGuard(getStreamFromPool());
+		guard = OptionalCUDAStreamGuard(getStreamFromPool());
 #endif
 		Game gg;
 		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
