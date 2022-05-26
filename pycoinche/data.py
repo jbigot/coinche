@@ -141,14 +141,9 @@ class TranstypingList:
             self._current_fetch()
 
         def _cache_get(self, id):
-            cid = (self.data.device, id,)
-            # input, expect = (self.data.icache.get(cid, None),
-            # self.data.ecache.get(cid, None))
-            # if input is not None:
-            # return input, expect
             beg = id*self.data.cache_size
             end = beg + self.data.cache_size
-            end = max(end, self.data.input.shape[0])
+            end = min(end, self.data.input.shape[0])
             if end < beg:
                 return None
             input = self.data.input[beg:end].to(
@@ -159,8 +154,6 @@ class TranstypingList:
                 device=self.data.device,
                 non_blocking=True
             )
-            # self.data.icache[cid] = input
-            # self.data.ecache[cid] = expect
             return input, expect
 
         def _cache_fetch(self):
@@ -229,20 +222,6 @@ class TranstypingList:
             self.factor = 1
         self.dtype = dtype
         self.device = device
-
-        # self.icache = WeakValueDictionary()
-        # self.ecache = WeakValueDictionary()
-
-    # def __getstate__(self):
-        # state = self.__dict__.copy()
-        # del state["icache"]
-        # del state["ecache"]
-        # return state
-
-    # def __setstate__(self, state):
-        # self.__dict__.update(state)
-        # self.icache = WeakValueDictionary()
-        # self.ecache = WeakValueDictionary()
 
     def __len__(self):
         return self.factor*(self.input.shape[0] // self.batch_size)
