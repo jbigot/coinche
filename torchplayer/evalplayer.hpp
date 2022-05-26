@@ -15,6 +15,7 @@ class EvalPlayer: public RandomPlayer
 	torch::jit::Module m_evaluator;
 
 	torch::Device m_dev;
+	torch::Device m_cpu;
 
 	torch::Tensor m_tensor;
 	torch::Tensor m_coefs;
@@ -32,6 +33,7 @@ public:
 			: RandomPlayer(id)
 			, m_id(id)
 			, m_dev(torch::Device("cpu"))
+			, m_cpu(torch::Device("cpu"))
 			, m_tensor(torch::empty({8, HandsStoring::NB_CARDSETS, NB_CARDS},
 					  torch::TensorOptions().dtype(torch::kFloat32)))
 			, m_coefs(torch::empty({8}, torch::TensorOptions().dtype(torch::kFloat32)))
