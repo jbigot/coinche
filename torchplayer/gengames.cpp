@@ -19,6 +19,7 @@ using torch::save;
 using torch::Tensor;
 using torch::jit::script::Module;
 #ifdef USE_CUDA
+using torch::cuda::CUDAStream;
 using torch::cuda::CUDAStreamGuard;
 using torch::cuda::getStreamFromPool;
 #endif
@@ -92,7 +93,10 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 #pragma omp parallel reduction(+ : played, won)
 	{
 #ifdef USE_CUDA
-		CUDAStreamGuard guard(getStreamFromPool());
+		Cudastream s;
+#pragma omp critical
+		s = getStreamFromPool();
+		CUDAStreamGuard guard(s);
 #endif
 		Game gg;
 		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
@@ -116,4 +120,3 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 	}
 	return static_cast<double>(won) / static_cast<double>(played);
 }
-
