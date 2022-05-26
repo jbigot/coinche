@@ -7,7 +7,8 @@ from setuptools import setup
 from torch.utils import cpp_extension
 
 
-def do_setup(Extension):
+def do_setup(Extension, params=None):
+    params = [] if params is None else params
     setup(
         name='pycoinche',
         packages=['pycoinche'],
@@ -28,7 +29,7 @@ def do_setup(Extension):
             ],
             extra_compile_args=['-std=gnu++20', '-g', '-Wno-deprecated',
                                 '-fopenmp', '-O3', '-DNDEBUG',
-                                ],
+                                ]+params,
         )],
         entry_points={
             'console_scripts': [
@@ -45,7 +46,7 @@ def do_setup(Extension):
 
 
 try:
-    do_setup(cpp_extension.CUDAExtension)
+    do_setup(cpp_extension.CUDAExtension, ['-DUSE_CUDA'])
     print(" *** *** ***   Built with CUDA!   *** *** ***")
 except EnvironmentError:
     print(" *** *** ***   Fallback to CUDA-less env   *** *** ***")
