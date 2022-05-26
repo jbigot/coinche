@@ -25,10 +25,9 @@ using torch::save;
 using torch::Tensor;
 using torch::jit::script::Module;
 #ifdef USE_CUDA
-using torch::cuda::CUDAStream;
-using torch::cuda::CUDAStreamGuard;
-using torch::cuda::getStreamFromPool;
-OOPPS
+using c10::cuda::CUDAStream;
+using c10::cuda::CUDAStreamGuard;
+using c10::cuda::getStreamFromPool;
 #endif
 
 long constexpr MINIBATCH_SIZE = 16;
