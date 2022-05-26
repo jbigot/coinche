@@ -16,7 +16,7 @@ class Range
 public:
 	class Iterator
 	{
-		std::remove_cv_t<T> m_value;
+		std::remove_cvref_t<T> m_value;
 
 	public:
 		constexpr Iterator(T value): m_value(value) {}
@@ -33,9 +33,9 @@ public:
 	};
 
 private:
-	std::remove_cv_t<T> m_begin;
+	std::remove_cvref_t<T> m_begin;
 
-	std::remove_cv_t<T> m_end;
+	std::remove_cvref_t<T> m_end;
 
 public:
 	constexpr Range(T begin, T end): m_begin(begin), m_end(end) {}
@@ -48,15 +48,15 @@ public:
 namespace views {
 
 template <class T2, std::convertible_to<std::remove_cvref_t<T2>> T1>
-inline constexpr Range<T2> iota(T1&& begin, T2&& end)
+inline constexpr Range<std::remove_cvref_t<T2>> iota(T1&& begin, T2&& end)
 {
-	return Range<T2>(begin, std::forward<T2>(end));
+	return Range<std::remove_cvref_t<T2>>(begin, std::forward<T2>(end));
 }
 
 template <class T>
-inline constexpr Range<T> iota(T&& begin, T&& end)
+inline constexpr Range<std::remove_cvref_t<T>> iota(T&& begin, T&& end)
 {
-	return Range<std::remove_cv_t<T>>(std::forward<T>(begin), std::forward<T>(end));
+	return Range<std::remove_cvref_t<T>>(std::forward<T>(begin), std::forward<T>(end));
 }
 
 } // namespace views
