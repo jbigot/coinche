@@ -12,8 +12,6 @@ from .data import Producer, game_shape, gengames, gengames_nn, result_shape
 from .nets import ConviNet2 as CoincheNN
 from .optim import dset_train, eval_nn, full_train, test_loss
 
-HBYR = game_shape[0]
-MINR = cpu_count()*16
 
 # parameters
 # => Device used for training
@@ -31,6 +29,9 @@ MAX_DSET_INC = 5
 NB_HYPER_EPOCHS = 1000
 REPLACE_PERIOD = 20
 # => data sizes
+SUITE_SHUFFLE = True
+HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
+MINR = cpu_count()*16
 VALID_HANDS = 128*1024*HBYR
 VALID_HANDS = ((VALID_HANDS+MINR-1)//MINR)*MINR
 TRAIN_HANDS = VALID_HANDS*4
@@ -109,11 +110,6 @@ def do_perf(model, device):
 
 def main():
     print(f"DEVICE = {DEVICE}")
-    print(f"TRAIN_HANDS = {TRAIN_HANDS}")
-    print(f"VALID_HANDS = {VALID_HANDS}")
-    print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
-    print(f"NB_SUBEVAL = {NB_SUBEVAL}")
-    print(f"BATCH_SIZE = {BATCH_SIZE}")
     print(f"LOSS_FN = {LOSS_FN}")
     print(f"LEARNING_RATE = {LEARNING_RATE}")
     print(f"MOMENTUM = {MOMENTUM}")
@@ -123,6 +119,12 @@ def main():
     print(f"MAX_DSET_INC = {MAX_DSET_INC}")
     print(f"NB_HYPER_EPOCHS = {NB_HYPER_EPOCHS}")
     print(f"REPLACE_PERIOD = {REPLACE_PERIOD}")
+    print(f"SUITE_SHUFFLE = {SUITE_SHUFFLE}")
+    print(f"TRAIN_HANDS = {TRAIN_HANDS}")
+    print(f"VALID_HANDS = {VALID_HANDS}")
+    print(f"EVAL_ROUNDS = {EVAL_ROUNDS}")
+    print(f"NB_SUBEVAL = {NB_SUBEVAL}")
+    print(f"BATCH_SIZE = {BATCH_SIZE}")
     print(f"PROD_ROUNDS = {PROD_ROUNDS}")
     print(f"WINDOW = {WINDOW}")
 
@@ -141,7 +143,10 @@ def main():
             print(f"\n ## keeping {PROD_DEVICE} for generation")
 
     print(f"\n\n # Initialization...\n")
-    with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
+    with Producer(window=WINDOW,
+                  prod_rounds=PROD_ROUNDS,
+                  suite_shuffle=SUITE_SHUFFLE,
+                  gen_func=gengames) as datagen:
         model = do_train(datagen, model, save="00")
     best_win_rate = do_eval(model, "pre")
     print()
@@ -151,6 +156,7 @@ def main():
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=WINDOW,
                       prod_rounds=PROD_ROUNDS,
+                      suite_shuffle=SUITE_SHUFFLE,
                       gen_func=gengames_nn(prod_model, PROD_DEVICE)) as datagen:
 
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
@@ -162,8 +168,8 @@ def main():
                 print(f"\n ## Training (bis{hepoch+1})", flush=True)
                 model_bis = do_train(datagen,
                                      do_init(),
-                                     max_dsets: 3*MAX_DSETS,
-                                     max_dset_inc: MAX_DSETS,
+                                     max_dsets=3*MAX_DSETS,
+                                     max_dset_inc=MAX_DSETS,
                                      save=f"modelbis-{hepoch+1:0>2d}")
 
         win_rate = do_eval(model, f"{hepoch+1}")
