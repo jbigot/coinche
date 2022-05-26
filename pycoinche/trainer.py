@@ -27,7 +27,7 @@ MOMENTUM = .9
 MAX_EPOCHS = 50
 MAX_EPOCH_INC = 10
 MAX_DSETS = 30
-MAX_DSET_INC = 15
+MAX_DSET_INC = 5
 NB_HYPER_EPOCHS = 1000
 REPLACE_PERIOD = 20
 # => data sizes
@@ -129,16 +129,16 @@ def main():
     model = do_init()
     summary(model, input_size=(BATCH_SIZE,)+game_shape)
 
-    #global PROD_DEVICE
-    #if PROD_DEVICE != DEVICE:
-        #print(f"\n\n # Perf test...\n")
-        #prod_time = do_perf(model, PROD_DEVICE)
-        #norm_time = do_perf(model, DEVICE)
-        #if prod_time > norm_time:
-            #PROD_DEVICE = DEVICE
-            #print(f"\n ## using {PROD_DEVICE} for all")
-        #else:
-            #print(f"\n ## keeping {PROD_DEVICE} for generation")
+    global PROD_DEVICE
+    if PROD_DEVICE != DEVICE:
+        print(f"\n\n # Perf test...\n")
+        prod_time = do_perf(model, PROD_DEVICE)
+        norm_time = do_perf(model, DEVICE)
+        if prod_time > norm_time:
+            PROD_DEVICE = DEVICE
+            print(f"\n ## using {PROD_DEVICE} for all")
+        else:
+            print(f"\n ## keeping {PROD_DEVICE} for generation")
 
     print(f"\n\n # Initialization...\n")
     with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
