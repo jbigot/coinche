@@ -1,6 +1,7 @@
 import gc
 import math
 import numpy as np
+import time
 from datetime import datetime
 
 import torch
@@ -198,6 +199,8 @@ def full_train(datagen,
         del train_data
         del test_data
         gc.collect()
+        time.sleep(1e-5)
+
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
@@ -208,7 +211,8 @@ def full_train(datagen,
         print(" => ", end='')
         loss_change = (new_loss-best_loss)*100/best_loss
         if new_loss < best_loss:
-            print(f"\033[92m{loss_change:>+.2g}%, {new_loss:.4g} :)\033[0m", flush=True)
+            print(
+                f"\033[92m{loss_change:>+.2g}%, {new_loss:.4g} :)\033[0m", flush=True)
             best_loss = new_loss
             num_inc = 0
         elif num_inc < max_dset_inc:

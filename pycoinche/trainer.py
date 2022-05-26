@@ -159,14 +159,12 @@ def main():
             model = do_train(datagen, model, save=f"{hepoch+1:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
-                print(f"\n ## Training (bis1)", flush=True)
+                print(f"\n ## Training (bis{hepoch+1})", flush=True)
                 model_bis = do_train(datagen,
                                      do_init(),
-                                     save=f"modelbis-{hepoch+1:0>2d}-1")
-                print(f"\n ## Training (bis2)", flush=True)
-                model_bis = do_train(datagen,
-                                     model_bis,
-                                     save=f"modelbis-{hepoch+1:0>2d}-2")
+                                     max_dsets: 3*MAX_DSETS,
+                                     max_dset_inc: MAX_DSETS,
+                                     save=f"modelbis-{hepoch+1:0>2d}")
 
         win_rate = do_eval(model, f"{hepoch+1}")
         if model_bis is not None:
