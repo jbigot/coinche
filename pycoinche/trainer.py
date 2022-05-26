@@ -129,15 +129,16 @@ def main():
     model = do_init()
     summary(model)
 
-    print(f"\n\n # Perf test...\n")
-    global PROD_DEVICE
-    prod_time = do_perf(model, PROD_DEVICE)
-    norm_time = do_perf(model, DEVICE)
-    if prod_time > norm_time:
-        PROD_DEVICE = DEVICE
-        print(f"\n ## using {PROD_DEVICE} for all")
-    else:
-        print(f"\n ## keeping {PROD_DEVICE} for generation")
+    if PROD_DEVICE != DEVICE:
+        print(f"\n\n # Perf test...\n")
+        global PROD_DEVICE
+        prod_time = do_perf(model, PROD_DEVICE)
+        norm_time = do_perf(model, DEVICE)
+        if prod_time > norm_time:
+            PROD_DEVICE = DEVICE
+            print(f"\n ## using {PROD_DEVICE} for all")
+        else:
+            print(f"\n ## keeping {PROD_DEVICE} for generation")
 
     print(f"\n\n # Initialization...\n")
     with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
