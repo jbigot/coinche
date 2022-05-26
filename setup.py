@@ -44,4 +44,5 @@ def do_setup(Extension):
 try:
     do_setup(cpp_extension.CUDAExtension)
 except EnvironmentError:
+    print("Fallback to CUDA-less env", flush=True)
     do_setup(cpp_extension.CppExtension)
