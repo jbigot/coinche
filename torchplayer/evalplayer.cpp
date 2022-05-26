@@ -42,7 +42,7 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 	                     - expectation.index({ti::Slice(), 1}) * m_coefs.index({subslice});
 	auto const& expbest = expval.argmax().to(torch::Device("cpu")).item<int>();
 	auto result = playable.begin();
-	for ([[maybe_unused]] auto const& _: view::iota(0, expbest)) {
+	for ([[maybe_unused]] auto _: view::iota(0, expbest)) {
 		++result;
 	}
 	return *result;
