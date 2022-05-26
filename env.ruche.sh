@@ -1,7 +1,7 @@
    module purge \
 && cd ~/coinche/ \
 && source .venv/bin/activate \
-&& module load gcc/11.2.0/gcc-4.8.5 python/3.9.10/gcc-11.2.0
+&& module load gcc/11.2.0/gcc-4.8.5 python/3.9.10/gcc-11.2.0 cuda/11.5.0/gcc-11.2.0
 
 wjb() {
    clear \

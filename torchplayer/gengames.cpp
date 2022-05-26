@@ -22,6 +22,7 @@ using torch::jit::script::Module;
 using torch::cuda::CUDAStream;
 using torch::cuda::CUDAStreamGuard;
 using torch::cuda::getStreamFromPool;
+OOPPS
 #endif
 
 long constexpr MINIBATCH_SIZE = 16;

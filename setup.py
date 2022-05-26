@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 
+import sys
+from logging import warning
+
 from setuptools import setup
 from torch.utils import cpp_extension
 
@@ -43,7 +46,7 @@ def do_setup(Extension):
 
 try:
     do_setup(cpp_extension.CUDAExtension)
-    print("Built with CUDA!")
+    print(" *** *** ***   Built with CUDA!   *** *** ***")
 except EnvironmentError:
-    print("Fallback to CUDA-less env", flush=True)
+    print(" *** *** ***   Fallback to CUDA-less env   *** *** ***")
     do_setup(cpp_extension.CppExtension)
