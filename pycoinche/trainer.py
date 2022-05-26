@@ -100,7 +100,8 @@ def do_perf(model, device):
 
     print(f" ## Eval on {device} ", end='', flush=True)
     start_time = datetime.now()
-    res, _ = eval_nn(EVAL_ROUNDS*NB_SUBEVAL, model, nb_subeval=1, device=device)
+    res, _ = eval_nn(EVAL_ROUNDS*NB_SUBEVAL, model,
+                     nb_subeval=1, device=device)
     duration = (datetime.now()-start_time).total_seconds()
     print(f" {res*100:.4g}% in {duration:.4g}s", flush=True)
     return duration
@@ -133,8 +134,10 @@ def main():
     prod_time = do_perf(model, PROD_DEVICE)
     norm_time = do_perf(model, DEVICE)
     if prod_time > norm_time:
-        print(f"\n ## using {PROD_DEVICE} for all")
         PROD_DEVICE = DEVICE
+        print(f"\n ## using {PROD_DEVICE} for all")
+    else:
+        print(f"\n ## keeping {PROD_DEVICE} for generation")
 
     print(f"\n\n # Initialization...\n")
     with Producer(window=WINDOW, prod_rounds=PROD_ROUNDS, gen_func=gengames) as datagen:
