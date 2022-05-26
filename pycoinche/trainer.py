@@ -127,11 +127,11 @@ def main():
     print(f"WINDOW = {WINDOW}")
 
     model = do_init()
-    summary(model)
+    summary(model, input_size=(BATCH_SIZE,)+game_shape)
 
+    global PROD_DEVICE
     if PROD_DEVICE != DEVICE:
         print(f"\n\n # Perf test...\n")
-        global PROD_DEVICE
         prod_time = do_perf(model, PROD_DEVICE)
         norm_time = do_perf(model, DEVICE)
         if prod_time > norm_time:
