@@ -27,6 +27,7 @@ using torch::jit::script::Module;
 #ifdef USE_CUDA
 using c10::cuda::getStreamFromPool;
 using c10::cuda::OptionalCUDAStreamGuard;
+using c10::cuda::getCurrentCUDAStream;
 using c10::Stream;
 #endif
 
