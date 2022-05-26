@@ -8,7 +8,7 @@ import torch
 from torchinfo import summary
 
 from .data import Producer, game_shape, gengames, gengames_nn, result_shape
-from .nets import ConviNet as CoincheNN
+from .nets import ConviNet2 as CoincheNN
 from .optim import dset_train, eval_nn, full_train, test_loss
 
 HBYR = game_shape[0]
