@@ -174,8 +174,8 @@ def full_train(datagen,
         test_mb_size //= 2
 
     hypertest_data = datagen(test_size, test_mb_size, device=device)
+    print(flush=True)
     best_loss = test_loss(hypertest_data, model, loss_fn=loss_fn)
-    print()
     num_inc = 0
     nepoch = max_epochs+1
     for dset_id in range(max_dsets):
