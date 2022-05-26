@@ -21,7 +21,7 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 
 	m_tensor.index({subslice}).zero_();
 
-	for (int playable_id = 0; auto const played: playable) {
+	for (int playable_id = 0; auto played: playable) {
 		static_cast<GameRound&>(m_test_game) = state;
 
 		// play our selected card
@@ -42,7 +42,7 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 	                     - expectation.index({ti::Slice(), 1}) * m_coefs.index({subslice});
 	auto const& expbest = expval.argmax().to(torch::Device("cpu")).item<int>();
 	auto result = playable.begin();
-	for (auto const& [[maybe_unused]] _: view::iota(0, expbest)) {
+	for ([[maybe_unused]] auto const& _: view::iota(0, expbest)) {
 		++result;
 	}
 	return *result;
