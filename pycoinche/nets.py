@@ -68,7 +68,7 @@ class CamiNet(nn.Module):
 class ConviNet(nn.Module):
 
     @staticmethod
-    def gen_stack(np1, np2, np3, np4):
+    def gen_stack(np1, np2, np3, np4, np5):
         return nn.Sequential(
             # [N,9,4,8]
             nn.Conv2d(9, 9*np1, (1, 8), groups=9),
@@ -90,15 +90,19 @@ class ConviNet(nn.Module):
             nn.Linear(np3, np4),
             # [N,np4]
             nn.Sigmoid(),
+            nn.Dropout(p=.04),
+            nn.Linear(np4, np5),
+            # [N,np5]
+            nn.Sigmoid(),
             nn.Dropout(p=.025),
-            nn.Linear(np4, OUTPUT_FEATURES),
+            nn.Linear(np5, OUTPUT_FEATURES),
             # [N,OUTPUT_FEATURES]
             nn.Flatten(),
         )
 
     def __init__(self):
         super(ConviNet, self).__init__()
-        self.stack = ConviNet.gen_stack(16, 16, 256, 256)
+        self.stack = ConviNet.gen_stack(16, 8, 256, 256, 256)
 
     def forward(self, x: torch.Tensor):
         return self.stack(x.view(-1, 9, 4, x.shape[-1]//4))
