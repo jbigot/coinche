@@ -93,10 +93,9 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 #pragma omp parallel reduction(+ : played, won)
 	{
 #ifdef USE_CUDA
-		Cudastream s;
+		OptionalCUDAStreamGuard guard;
 #pragma omp critical
-		s = getStreamFromPool();
-		CUDAStreamGuard guard(s);
+		stream = OptionalCUDAStreamGuard(getStreamFromPool());
 #endif
 		Game gg;
 		auto& counting = gg.player(PlayerId::NORTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
