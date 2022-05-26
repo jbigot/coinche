@@ -146,7 +146,6 @@ class TranstypingList:
         def _cache_get(self, id):
             beg = id*self.data.cache_size
             end = beg + self.data.cache_size
-            #end = min(end, self.data.input.shape[0])
             if end < beg:
                 return None
             input = self.data.input[beg:end].to(
