@@ -16,7 +16,7 @@ class Range
 public:
 	class Iterator
 	{
-		T m_value;
+		std::remove_cv_t<T> m_value;
 
 	public:
 		constexpr Iterator(T value): m_value(value) {}
@@ -33,9 +33,9 @@ public:
 	};
 
 private:
-	T m_begin;
+	std::remove_cv_t<T> m_begin;
 
-	T m_end;
+	std::remove_cv_t<T> m_end;
 
 public:
 	constexpr Range(T begin, T end): m_begin(begin), m_end(end) {}
@@ -56,7 +56,7 @@ inline constexpr Range<T2> iota(T1&& begin, T2&& end)
 template <class T>
 inline constexpr Range<T> iota(T&& begin, T&& end)
 {
-	return Range<T>(std::forward<T>(begin), std::forward<T>(end));
+	return Range<std::remove_cv_t<T>>(std::forward<T>(begin), std::forward<T>(end));
 }
 
 } // namespace views
