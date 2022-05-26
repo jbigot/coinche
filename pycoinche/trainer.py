@@ -20,14 +20,13 @@ DEVICE = torch.device(DEVICE)
 PROD_DEVICE = torch.device("cpu")
 # => training params
 LOSS_FN = torch.nn.MSELoss()
-LEARNING_RATE = 1e-3
-MOMENTUM = .9
+LR = 1e-3
 MAX_EPOCHS = 50
 MAX_EPOCH_INC = 10
-MAX_DSETS = 30
+MAX_DSETS = 10
 MAX_DSET_INC = 5
 NB_HYPER_EPOCHS = 1000
-REPLACE_PERIOD = 20
+REPLACE_PERIOD = 10
 # => data sizes
 SUITE_SHUFFLE = True
 HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
@@ -44,17 +43,17 @@ EVAL_ROUNDS = EVAL_ROUNDS * MINR
 BATCH_SIZE = 16*1024
 
 
-assert TRAIN_HANDS % (
-    PROD_ROUNDS*HBYR) == 0, f"{TRAIN_HANDS}/{PROD_ROUNDS*HBYR}"
-assert VALID_HANDS % (
-    PROD_ROUNDS*HBYR) == 0, f"{VALID_HANDS} vs. {PROD_ROUNDS*HBYR}"
-assert PROD_ROUNDS % MINR == 0, f"{PROD_ROUNDS} vs. {MINR}"
+assert TRAIN_HANDS % (PROD_ROUNDS*HBYR) == 0, \
+    f"{TRAIN_HANDS}/{PROD_ROUNDS*HBYR}"
+assert VALID_HANDS % (PROD_ROUNDS*HBYR) == 0, \
+    f"{VALID_HANDS}/{PROD_ROUNDS*HBYR}"
+assert PROD_ROUNDS % MINR == 0, f"{PROD_ROUNDS}/{MINR}"
 
 
-def do_train(datagen, model, *, lr=LEARNING_RATE, momentum=MOMENTUM, **kwargs):
+def do_train(datagen, model, save, **kwargs):
     kwargs = dict({
         'loss_fn': LOSS_FN,
-        'optimizer_fn': lambda params: torch.optim.SGD(params, lr=lr, momentum=lr, weight_decay=lr),
+        'optimizer_fn': lambda p: torch.optim.SGD(p, lr=LR, momentum=LR, weight_decay=LR),
         'train_size': TRAIN_HANDS,
         'test_size': VALID_HANDS,
         'mb_size': BATCH_SIZE,
@@ -62,6 +61,7 @@ def do_train(datagen, model, *, lr=LEARNING_RATE, momentum=MOMENTUM, **kwargs):
         'max_dset_inc': MAX_DSET_INC,
         'max_epochs': MAX_EPOCHS,
         'max_epoch_inc': MAX_EPOCH_INC,
+        'save': save,
         'verbose': 2,
     }, **kwargs)
     model = full_train(datagen, model, **kwargs)
@@ -111,8 +111,7 @@ def do_perf(model, device):
 def main():
     print(f"DEVICE = {DEVICE}")
     print(f"LOSS_FN = {LOSS_FN}")
-    print(f"LEARNING_RATE = {LEARNING_RATE}")
-    print(f"MOMENTUM = {MOMENTUM}")
+    print(f"LR = {LR}")
     print(f"MAX_EPOCHS = {MAX_EPOCHS}")
     print(f"MAX_EPOCH_INC = {MAX_EPOCH_INC}")
     print(f"MAX_DSETS = {MAX_DSETS}")
@@ -131,25 +130,13 @@ def main():
     model = do_init()
     summary(model, input_size=(BATCH_SIZE,)+game_shape)
 
-    global PROD_DEVICE
-    if PROD_DEVICE != DEVICE:
-        print(f"\n\n # Perf test...\n")
-        prod_time = do_perf(model, PROD_DEVICE)
-        norm_time = do_perf(model, DEVICE)
-        if prod_time > norm_time:
-            PROD_DEVICE = DEVICE
-            print(f"\n ## using {PROD_DEVICE} for all")
-        else:
-            print(f"\n ## keeping {PROD_DEVICE} for generation")
-
     print(f"\n\n # Initialization...\n")
     with Producer(window=WINDOW,
                   prod_rounds=PROD_ROUNDS,
                   suite_shuffle=SUITE_SHUFFLE,
                   gen_func=gengames) as datagen:
-        model = do_train(datagen, model, save="00")
+        model = do_train(datagen, model, "00")
     do_eval(model, "pre")
-    print()
 
     model_bis = None
     for hepoch in range(NB_HYPER_EPOCHS):
@@ -161,15 +148,14 @@ def main():
             print(f"\n\n # Hyper epoch {hepoch+1}...\n")
 
             print(f" ## Training ({hepoch+1})", flush=True)
-            model = do_train(datagen, model, save=f"{hepoch+1:0>2d}")
+            model = do_train(datagen, model, f"{hepoch+1:0>2d}")
 
             if hepoch % REPLACE_PERIOD == REPLACE_PERIOD-1:
                 print(f"\n ## Training ({hepoch+1}bis)", flush=True)
-                model_bis = do_train(datagen,
-                                     do_init(),
+                model_bis = do_train(datagen, do_init(), f"{hepoch+1:0>2d}bis",
                                      max_dsets=3*MAX_DSETS,
                                      max_dset_inc=MAX_DSETS,
-                                     save=f"{hepoch+1:0>2d}bis")
+                                     )
 
         win_rate = do_eval(model, f"{hepoch+1}")
         if model_bis is not None:
