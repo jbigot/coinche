@@ -116,41 +116,45 @@ class ConviNet2(nn.Module):
             # [N,9,4,8]
             nn.Unflatten(-3, (1, 9)),
             # [N,1,9,4,8]
-            nn.Dropout(p=.1),
+            nn.Dropout(p=.2),
             nn.Conv3d(1, np0, (1, 1, 8)),
             # [N,np0,9,4,1]
             nn.Flatten(-2),
             # [N,np0,9,4]
-            nn.GELU(),
-            nn.Dropout(p=.09),
+            nn.Sigmoid(),
+            nn.BatchNorm2d(np0),
+            nn.Dropout(p=.18),
             nn.Conv2d(np0, np1, (1, 1)),
             # [N,np1,9,4]
             nn.GELU(),
-            nn.Dropout(p=.08),
+            nn.BatchNorm2d(np1),
+            nn.Dropout(p=.16),
             nn.Conv2d(np1, np2, (1, 4)),
             # [N,np2,9,1]
             nn.Flatten(-2),
             # [N,np2,9]
             nn.GELU(),
-            nn.Dropout(p=.07),
+            nn.BatchNorm1d(np2),
+            nn.Dropout(p=.14),
             nn.Conv1d(np2, np3, 1),
             # [N,np3,9]
             nn.Sigmoid(),
-            nn.Dropout(p=.06),
+            nn.BatchNorm1d(np3),
+            nn.Dropout(p=.12),
             nn.Conv1d(np3, np3*np4, 9, groups=np3),
             # [N,np3*np4,1]
             nn.Flatten(),
             # [N,np3*np4]
-            nn.Sigmoid(),
-            nn.Dropout(p=.05),
+            nn.GELU(),
+            nn.Dropout(p=.1),
             nn.Linear(np3*np4, np5),
             # [N,np5]
-            nn.Sigmoid(),
-            nn.Dropout(p=.04),
+            nn.GELU(),
+            nn.Dropout(p=.08),
             nn.Linear(np5, np6),
             # [N,np6]
             nn.Sigmoid(),
-            nn.Dropout(p=.03),
+            nn.Dropout(p=.06),
             nn.Linear(np6, OUTPUT_FEATURES),
             # [N,OUTPUT_FEATURES]
         )
