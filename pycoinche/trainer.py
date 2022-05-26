@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 
-import torch
-
+from copy import deepcopy
 from multiprocessing import cpu_count
 from pathlib import Path
+
+import torch
 from torchinfo import summary
 
-from pycoinche.data import Producer, game_shape, gengames, gengames_nn, result_shape
-from pycoinche.nets import ConviNet as CoincheNN
-from pycoinche.optim import dset_train, eval_nn, full_train, test_loss
+from .data import Producer, game_shape, gengames, gengames_nn, result_shape
+from .nets import ConviNet as CoincheNN
+from .optim import dset_train, eval_nn, full_train, test_loss
 
 HBYR = game_shape[0]
 MINR = cpu_count()*16
@@ -117,7 +118,7 @@ def main():
     print()
 
     model_bis = None
-    prod_model = model
+    prod_model = deepcopy(model)
     for hepoch in range(NB_HYPER_EPOCHS):
         with Producer(window=WINDOW,
                       prod_rounds=PROD_ROUNDS,
@@ -151,7 +152,7 @@ def main():
             best_win_rate = win_rate
             print(
                 "\n\n # \033[92mUpdate prod_model = model\033[0m", flush=True)
-            prod_model = model
+            prod_model = deepcopy(model)
 
         torch.save(model.state_dict(), f"model-{hepoch+1:0>3d}.pth")
 
