@@ -133,22 +133,22 @@ class ConviNet2(nn.Module):
             # [N,np2,9]
             nn.GELU(),
             nn.Dropout(p=.07),
-            nn.Conv1d(np2, np2*np3, 9, groups=np2),
-            # [N,np2*np3,1]
-            nn.Flatten(),
-            # [N,np2*np3]
-            nn.GELU(),
+            nn.Conv1d(np2, np3, 1),
+            # [N,np3,9]
+            nn.Sigmoid(),
             nn.Dropout(p=.06),
-            nn.Linear(np2*np3, np4),
-            # [N,np4]
+            nn.Conv1d(np3, np3*np4, 9, groups=np3),
+            # [N,np3*np4,1]
+            nn.Flatten(),
+            # [N,np3*np4]
             nn.Sigmoid(),
             nn.Dropout(p=.05),
-            nn.Linear(np4, np5),
-            # [N,np4]
+            nn.Linear(np3*np4, np5),
+            # [N,np5]
             nn.Sigmoid(),
             nn.Dropout(p=.04),
             nn.Linear(np5, np6),
-            # [N,np5]
+            # [N,np6]
             nn.Sigmoid(),
             nn.Dropout(p=.03),
             nn.Linear(np6, OUTPUT_FEATURES),
@@ -157,7 +157,7 @@ class ConviNet2(nn.Module):
 
     def __init__(self):
         super(ConviNet2, self).__init__()
-        self.stack = ConviNet2.gen_stack(16, 16, 32, 8, 256, 256, 256)
+        self.stack = ConviNet2.gen_stack(16, 16, 64, 32, 8, 256, 256)
 
     def forward(self, x: torch.Tensor):
         return self.stack(x.view(-1, 9, 4, x.shape[-1]//4))
