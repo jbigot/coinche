@@ -10,7 +10,7 @@ from torchinfo import summary
 
 from .data import Producer, game_shape, gengames, gengames_nn, result_shape
 from .nets import ConviNet2 as CoincheNN
-from .optim import dset_train, eval_nn, full_train, test_loss
+from .optim import eval_nn, full_train, test_loss
 
 
 # parameters
@@ -26,7 +26,7 @@ MAX_EPOCH_INC = 10
 MAX_DSETS = 8
 MAX_DSET_INC = 3
 NB_HYPER_EPOCHS = 1000
-REPLACE_PERIOD = 10
+REPLACE_PERIOD = 2
 # => data sizes
 SUITE_SHUFFLE = True
 HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
@@ -157,15 +157,17 @@ def main():
                                      max_dset_inc=MAX_DSETS,
                                      )
 
-        win_rate = do_eval(model, f"{hepoch+1}")
-        if model_bis is not None:
-            print()
-            win_rate_bis = do_eval(model_bis, f"{hepoch+1}bis")
-            if win_rate_bis > win_rate:
-                model = model_bis
-                print("\n ## \033[92mUpdate model = modelbis\033[0m")
-            model_bis = None
+            validset = datagen(TRAIN_HANDS, BATCH_SIZE, device=DEVICE)
+            loss = test_loss(validset, deepcopy(model), loss_fn=LOSS_FN)
+            if model_bis is not None:
+                loss_bis = test_loss(validset, deepcopy(model_bis),
+                                     loss_fn=LOSS_FN)
+                if loss_bis < loss:
+                    model = model_bis
+                    print("\n ## \033[92mUpdate model = modelbis\033[0m")
+                model_bis = None
 
+        do_eval(model, f"{hepoch+1}")
         torch.save(model.state_dict(), f"model-{hepoch+1:0>3d}.pth")
 
 
