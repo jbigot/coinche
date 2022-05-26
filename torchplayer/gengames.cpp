@@ -2,6 +2,10 @@
 #include <string>
 #include <vector>
 
+#ifdef USE_CUDA
+#include <c10/cuda/CUDAGuard.h>
+#endif
+
 #include "evalplayer.hpp"
 #include "game.hpp"
 #include "hands_storing.hpp"
@@ -10,6 +14,7 @@
 #include "wincounting.hpp"
 
 #include "gengames.hpp"
+
 
 namespace ti = torch::indexing;
 namespace td = torch::data;
