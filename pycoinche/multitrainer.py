@@ -26,7 +26,7 @@ class PARAMS:
     # => training params
     LOSS_FN = torch.nn.MSELoss()
     LR = 3e-3
-    NMODELS = 6
+    NMODELS = 8
     MAX_EPOCHS = 100
     MAX_EPOCH_INC = 10
     NB_HYPER_EPOCHS = 1000
@@ -34,7 +34,7 @@ class PARAMS:
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    VALID_HANDS = 8*1024*HBYR
+    VALID_HANDS = 128*1024*HBYR
     VALID_HANDS = ((VALID_HANDS+MINR-1)//MINR)*MINR
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = VALID_HANDS // HBYR
@@ -42,12 +42,11 @@ class PARAMS:
 
 
 def gen_tensor(prod_hands, gen_func):
-    minh = PARAMS.MINR*game_shape[0]
-    prod_rounds = prod_hands*minh+PARAMS.HBYR*PARAMS.MINR-1
-    prod_rounds = prod_rounds//(PARAMS.HBYR*PARAMS.MINR)
-    prod_rounds = PARAMS.MINR * prod_rounds
-    ressize = ((prod_rounds*game_shape[0]) //
-               PARAMS.BATCH_SIZE)*PARAMS.BATCH_SIZE
+    prod_rounds = (prod_hands+PARAMS.HBYR-1) // PARAMS.HBYR
+    prod_rounds = (prod_rounds+PARAMS.MINR-1)//PARAMS.MINR
+    prod_rounds = prod_rounds * PARAMS.MINR
+    ressize = (prod_rounds*game_shape[0]) // PARAMS.BATCH_SIZE
+    ressize = ressize * PARAMS.BATCH_SIZE
     ssh = (prod_rounds,) + game_shape
     states = torch.zeros(ssh, dtype=torch.int8)
     esh = (prod_rounds,) + result_shape
@@ -89,6 +88,7 @@ def do_gen(models, ratio):
         train_states, train_expect, PARAMS.BATCH_SIZE)
     valid_loader = tensors_to_loader(
         valid_states, valid_expect, PARAMS.BATCH_SIZE)
+    print("**RATIO** ", PARAMS.TRAIN_HANDS/train_states.shape[0])
     return train_loader, valid_loader
 
 
@@ -171,3 +171,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
