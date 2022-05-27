@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import gc
 import time
 from copy import deepcopy
 from datetime import datetime
@@ -28,15 +29,15 @@ class PARAMS:
     LOSS_FN = torch.nn.MSELoss()
     LR = 3e-3
     NMODELS = 8
-    MAX_EPOCHS = 100
-    MAX_EPOCH_INC = 10
+    MAX_EPOCH_INC = 12
+    MAX_EPOCHS = MAX_EPOCH_INC*MAX_EPOCH_INC
     NB_HYPER_EPOCHS = 1024
 
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    VALID_HANDS = 64*1024*HBYR
-    VALID_HANDS = ((VALID_HANDS+MINR-1)//MINR)*MINR
+    VALID_HANDS = 128*1024*HBYR
+    VALID_HANDS = ((VALID_HANDS+MINR*HBYR-1)//MINR*HBYR)*MINR*HBYR
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = VALID_HANDS // HBYR
     BATCH_SIZE = 16*1024
@@ -151,7 +152,8 @@ def main():
 
     models = [storemodel(CoincheNet('000')) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
-
+    gc.collect()
+    
     with ThreadPoolExecutor(max_workers=1) as executor:
 
         nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
@@ -163,6 +165,7 @@ def main():
             train_loader, valid_loader = nextloader.result()
             nextloader = executor.submit(do_gen,
                                          deepcopy(models), deepcopy(ratio))
+            gc.collect()
             print()
 
             print(f" ##{hepoch} Training... ", end='', flush=True)
