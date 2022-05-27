@@ -50,7 +50,7 @@ def eval_vs(eval_size, model1, model2, *, device=DEVICE, nb_subeval=1, verbose=1
     model1.to(device)
     model1 = torch.jit.optimize_for_inference(model1)
     model1 = model1._c
-    
+
     model2 = torch.jit.script(deepcopy(model2))
     model2.eval()
     model2.to(device)
