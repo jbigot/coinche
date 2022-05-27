@@ -147,12 +147,23 @@ def do_replace(models, ratio, newmodel):
 
 
 def main():
+    print(f"memory_allocated: {torch.cuda.memory_allocated()}")
+    print(f"memory_reserved: {torch.cuda.memory_reserved()}")
+
     PARAMS.print()
-    summary(CoincheNet(), input_size=(1,)+game_shape)
+    with torch.no_grad():
+        summary(CoincheNet(), input_size=(1,)+game_shape)
+
+    print(f"memory_allocated: {torch.cuda.memory_allocated()}")
+    print(f"memory_reserved: {torch.cuda.memory_reserved()}")
 
     models = [storemodel(CoincheNet('000')) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
+
     gc.collect()
+    torch.cuda.empty_cache()
+    print(f"memory_allocated: {torch.cuda.memory_allocated()}")
+    print(f"memory_reserved: {torch.cuda.memory_reserved()}")
 
     with ThreadPoolExecutor(max_workers=1) as executor:
 
@@ -162,10 +173,18 @@ def main():
             print(f"\n\n # Hyper epoch {hepoch}...\n\n")
 
             print(f" ##{hepoch} Generating... ", flush=True)
+
+            print(f"memory_allocated: {torch.cuda.memory_allocated()}")
+            print(f"memory_reserved: {torch.cuda.memory_reserved()}")
+
             train_loader, valid_loader = nextloader.result()
             nextloader = executor.submit(do_gen,
                                          deepcopy(models), deepcopy(ratio))
             gc.collect()
+            torch.cuda.empty_cache()
+            print(f"memory_allocated: {torch.cuda.memory_allocated()}")
+            print(f"memory_reserved: {torch.cuda.memory_reserved()}")
+
             print()
 
             print(f" ##{hepoch} Training... ", end='', flush=True)
