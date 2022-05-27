@@ -48,9 +48,9 @@ def gen_tensor(prod_hands, gen_func):
                PARAMS.BATCH_SIZE)*PARAMS.BATCH_SIZE
     pin_memory = torch.cuda.is_available()
     ssh = (prod_rounds,) + game_shape
-    states = torch.zeros(ssh, dtype=torch.int8, pin_memory=pin_memory)
+    states = torch.zeros(ssh, dtype=torch.int8)
     esh = (prod_rounds,) + result_shape
-    expect = torch.empty(esh, dtype=torch.uint8, pin_memory=pin_memory)
+    expect = torch.empty(esh, dtype=torch.uint8)
     time.sleep(1e-5)
     gen_func(states, expect)
     time.sleep(1e-5)
@@ -138,27 +138,28 @@ def main():
     models = [Net().to(PARAMS.DEVICE) for Net in [CoincheNet]*PARAMS.NMODELS]
     ratio = torch.full((len(models), len(models)), .5)
 
-    executor = ThreadPoolExecutor(max_workers=1)
+    with ThreadPoolExecutor(max_workers=1) as executor:
 
-    nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
-
-    for hepoch in range(1, PARAMS.NB_HYPER_EPOCHS):
-        print(f"\n\n # Hyper epoch {hepoch}...\n\n")
-
-        print(f" ##{hepoch} Generating... ", flush=True)
-        train_loader, valid_loader = nextloader.result()
         nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
-        print()
 
-        print(f" ##{hepoch} Training... ", flush=True)
-        newmodel = do_train(train_loader, valid_loader)
-        print()
+        for hepoch in range(1, PARAMS.NB_HYPER_EPOCHS):
+            print(f"\n\n # Hyper epoch {hepoch}...\n\n")
 
-        print(f" ##{hepoch} Replacing... ", flush=True)
-        models, ratio = do_replace(models, ratio, newmodel)
-        print()
+            print(f" ##{hepoch} Generating... ", flush=True)
+            train_loader, valid_loader = nextloader.result()
+            nextloader = executor.submit(
+                do_gen, deepcopy(models), deepcopy(ratio))
+            print()
 
-        torch.save(newmodel.state_dict(), f"model-{hepoch:3d}.pth")
+            print(f" ##{hepoch} Training... ", flush=True)
+            newmodel = do_train(train_loader, valid_loader)
+            print()
+
+            print(f" ##{hepoch} Replacing... ", flush=True)
+            models, ratio = do_replace(models, ratio, newmodel)
+            print()
+
+            torch.save(newmodel.state_dict(), f"model-{hepoch:3d}.pth")
 
 
 if __name__ == '__main__':
