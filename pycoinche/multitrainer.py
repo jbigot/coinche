@@ -139,15 +139,17 @@ def main():
 
     with ThreadPoolExecutor(max_workers=1) as executor:
 
-        nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
+        #nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
 
         for hepoch in range(1, PARAMS.NB_HYPER_EPOCHS):
             print(f"\n\n # Hyper epoch {hepoch}...\n\n")
 
             print(f" ##{hepoch} Generating... ", flush=True)
-            train_loader, valid_loader = nextloader.result()
-            nextloader = executor.submit(
-                do_gen, deepcopy(models), deepcopy(ratio))
+            # train_loader, valid_loader = nextloader.result()
+            # nextloader = executor.submit(
+            #    do_gen, deepcopy(models), deepcopy(ratio))
+            train_loader, valid_loader = do_gen(
+                deepcopy(models), deepcopy(ratio))
             print()
 
             print(f" ##{hepoch} Training... ", flush=True)
