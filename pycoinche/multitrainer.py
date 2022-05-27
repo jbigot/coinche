@@ -65,11 +65,11 @@ def do_gen(models, ratio):
     valid_expect = []
     for mod, imp in zip(models, importance):
         states, expect = gen_tensor(int(PARAMS.TRAIN_HANDS*imp.item()),
-                                    gengames_nn(mod, PARAMS.DEVICE))
+                                    gengames_nn(mod, PARAMS.PROD_DEVICE))
         train_states.append(states)
         train_expect.append(expect)
         states, expect = gen_tensor(int(PARAMS.VALID_HANDS*imp.item()),
-                                    gengames_nn(mod, PARAMS.DEVICE))
+                                    gengames_nn(mod, PARAMS.PROD_DEVICE))
         valid_states.append(states)
         valid_expect.append(expect)
     train_states = torch.cat(train_states)
