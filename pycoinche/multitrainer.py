@@ -148,7 +148,7 @@ def do_replace(models, ratio, newmodel):
 
 def main():
     PARAMS.print()
-    summary(CoincheNet(), input_size=(PARAMS.BATCH_SIZE,)+game_shape)
+    summary(CoincheNet(), input_size=(1,)+game_shape)
 
     models = [storemodel(CoincheNet('000')) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
