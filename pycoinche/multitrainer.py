@@ -102,8 +102,8 @@ def do_gen(models, ratio):
     return train_loader, valid_loader
 
 
-def do_train(train_loader, valid_loader):
-    newmodel = CoincheNet().to(PARAMS.DEVICE)
+def do_train(train_loader, valid_loader, hepoch):
+    newmodel = CoincheNet(f"{hepoch:0>3d}").to(PARAMS.DEVICE)
     optimizer = torch.optim.SGD(newmodel.parameters(),
                                 lr=PARAMS.LR,
                                 momentum=PARAMS.LR,
@@ -128,13 +128,13 @@ def storemodel(newmodel):
 
 def do_replace(models, ratio, newmodel):
     evict = ratio.sum(1).argmin()
+    print(f"   => eviction of m{models[evict].name}")
     models = models[:evict]+models[evict+1:]
-    print(len(models))
     ratio = torch.cat([ratio[:evict], ratio[evict+1:]])
     ratio = torch.cat([ratio[:, :evict], ratio[:, evict+1:]], 1)
     eval = torch.empty((len(models), ))
     for mid, omod in enumerate(models):
-        print(f"   * Eval vs. m{mid}:", end='', flush=True)
+        print(f"   * Eval vs. m{omod.name}:", end='', flush=True)
         eval[mid] = eval_vs(PARAMS.EVAL_ROUNDS, newmodel, omod,
                             device=PARAMS.PROD_DEVICE, verbose=0)
         print(f" {eval[mid]*100:.4g}%", flush=True)
@@ -149,7 +149,7 @@ def main():
     PARAMS.print()
     summary(CoincheNet(), input_size=(PARAMS.BATCH_SIZE,)+game_shape)
 
-    models = [storemodel(CoincheNet()) for N in range(PARAMS.NMODELS)]
+    models = [storemodel(CoincheNet('000')) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
 
     with ThreadPoolExecutor(max_workers=1) as executor:
@@ -165,15 +165,15 @@ def main():
                                          deepcopy(models), deepcopy(ratio))
             print()
 
-            print(f" ##{hepoch} Training... ", flush=True)
-            newmodel = do_train(train_loader, valid_loader)
+            print(f" ##{hepoch} Training... ", end='', flush=True)
+            newmodel = do_train(train_loader, valid_loader, hepoch)
             print()
 
             print(f" ##{hepoch} Replacing... ", flush=True)
             models, ratio = do_replace(models, ratio, newmodel)
             print()
 
-            torch.save(newmodel.state_dict(), f"model-{hepoch:3d}.pth")
+            torch.save(newmodel.state_dict(), f"model-{hepoch:0>3d}.pth")
 
 
 if __name__ == '__main__':

@@ -159,8 +159,9 @@ class ConviNet2(nn.Module):
             # [N,OUTPUT_FEATURES]
         )
 
-    def __init__(self):
+    def __init__(self, name=''):
         super(ConviNet2, self).__init__()
+        self.name = name
         self.stack = ConviNet2.gen_stack(32, 32, 64, 32, 8, 128, 128)
 
     def forward(self, x: torch.Tensor):
