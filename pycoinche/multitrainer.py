@@ -152,7 +152,8 @@ def main():
     with torch.no_grad():
         summary(CoincheNet(), input_size=(PARAMS.BATCH_SIZE,)+game_shape)
 
-    models = [('000', storemodel(CoincheNet())) for N in range(PARAMS.NMODELS)]
+    models = [(f'{999-N}', storemodel(CoincheNet()))
+              for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
 
     with ThreadPoolExecutor(max_workers=1) as executor:
