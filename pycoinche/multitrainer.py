@@ -34,7 +34,7 @@ class PARAMS:
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    VALID_HANDS = 128*1024*HBYR
+    VALID_HANDS = 8*1024*HBYR
     VALID_HANDS = ((VALID_HANDS+MINR-1)//MINR)*MINR
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = VALID_HANDS // HBYR
@@ -139,7 +139,7 @@ def main():
 
     with ThreadPoolExecutor(max_workers=1) as executor:
 
-        #nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
+        # nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
 
         for hepoch in range(1, PARAMS.NB_HYPER_EPOCHS):
             print(f"\n\n # Hyper epoch {hepoch}...\n\n")
