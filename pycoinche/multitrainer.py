@@ -113,7 +113,7 @@ def do_train(train_loader, valid_loader):
                           max_epoch_inc=PARAMS.MAX_EPOCH_INC,
                           loss_fn=PARAMS.LOSS_FN,
                           optimizer=optimizer,
-                          verbose=2
+                          verbose=2,
                           )
     print()
     return newmodel
@@ -125,6 +125,13 @@ def compare(mn, mo):
     evo, _ = eval_nn(PARAMS.EVAL_ROUNDS, mo,
                      device=PARAMS.PROD_DEVICE, verbose=0)
     return evn/(evo+evn)
+
+
+def storemodel(newmodel):
+    newmodel.to(PARAMS.PROD_DEVICE)
+    newmodel = torch.jit.script(newmodel)
+    newmodel.eval()
+    return torch.jit.optimize_for_inference(newmodel)
 
 
 def do_replace(models, ratio, newmodel):
@@ -142,7 +149,7 @@ def do_replace(models, ratio, newmodel):
     ratio = torch.cat([ratio, (1-eval)[:, None]], 1)
     eval = torch.cat([(eval), torch.full((1,), .5)])
     ratio = torch.cat([ratio, eval[None, :]])
-    models.append(newmodel)
+    models.append(storemodel(newmodel))
     return models, ratio
 
 
@@ -150,7 +157,7 @@ def main():
     PARAMS.print()
     summary(CoincheNet(), input_size=(PARAMS.BATCH_SIZE,)+game_shape)
 
-    models = [Net().to(PARAMS.DEVICE) for Net in [CoincheNet]*PARAMS.NMODELS]
+    models = [storemodel(CoincheNet()) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
 
     with ThreadPoolExecutor(max_workers=1) as executor:
