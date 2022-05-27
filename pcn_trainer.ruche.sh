@@ -43,7 +43,7 @@ echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 export OMP_PROC_BIND=true
 export RAY_PICKLE_VERBOSE_DEBUG=1
-coinche_trainer 2>&1 | tee trainer.out
+pcn_trainer 2>&1 | tee trainer.out
 
 echo -e '\n\n\n\n\n\n==========\n\n\n\n\n'
 

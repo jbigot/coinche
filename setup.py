@@ -33,11 +33,12 @@ def do_setup(Extension, params=None):
         )],
         entry_points={
             'console_scripts': [
-                'coinche_hypertrainer=pycoinche.hypertrainer:main',
-                'coinche_recorder=pycoinche.recorder:main',
-                'coinche_trainer=pycoinche.trainer:main',
-                'coinche_strainer=pycoinche.strainer:main',
-                'coinche_tune=pycoinche.tune:main',
+                'pcn_hypertrainer=pycoinche.hypertrainer:main',
+                'pcn_recorder=pycoinche.recorder:main',
+                'pcn_trainer=pycoinche.trainer:main',
+                'pcn_strainer=pycoinche.strainer:main',
+                'pcn_tune=pycoinche.tune:main',
+                'pcn_multitrainer=pycoinche.multitrainer:main',
             ]
         },
         cmdclass={'build_ext': cpp_extension.BuildExtension},

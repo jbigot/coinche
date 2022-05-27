@@ -2,6 +2,7 @@ import gc
 import math
 import numpy as np
 import time
+from copy import deepcopy
 from datetime import datetime
 
 import torch
@@ -22,15 +23,14 @@ DEFAULT_MAX_EPOCHS = 10
 DEFAULT_MAX_EPOCH_INCREASE = 0
 DEFAULT_MAX_DSETS = 10
 DEFAULT_MAX_DSET_INCREASE = 0
-DEFAULT_NB_SUBEVAL = 1
 DEFAULT_LOSS = torch.nn.MSELoss
 
 
 def default_optimizer_fn(p): return torch.optim.SGD(p, lr=1e-3)
 
 
-def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL, verbose=1):
-    model = torch.jit.script(model)
+def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=1, verbose=1):
+    model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(device)
     model = torch.jit.optimize_for_inference(model)
@@ -41,7 +41,7 @@ def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=DEFAULT_NB_SUBEVAL, v
         eval[evid] = _cxx.eval_nn(eval_size, model, device)
         if verbose > 0:
             print(".", end='', flush=True)
-    return torch.mean(eval).to("cpu").item(), torch.std(eval).to("cpu").item()
+    return torch.mean(eval).item(), torch.std(eval).item()
 
 
 def test_loss(dataloader, model, *, loss_fn=None):

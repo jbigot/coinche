@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+
+import time
+from copy import deepcopy
+from datetime import datetime
+from multiprocessing import cpu_count
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+
+import torch
+from torchinfo import summary
+
+from .data import game_shape, gengames_nn, result_shape, suite_shuffle, tensors_to_loader
+from .optim import dset_train, eval_nn
+from .nets import ConviNet2 as CoincheNet
+
+
+class PARAMS:
+
+    # => Device related stuff
+    DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+    DEVICE = torch.device(DEVICE)
+    PROD_DEVICE = torch.device("cpu")
+    MINR = cpu_count()*16
+
+    # => training params
+    LOSS_FN = torch.nn.MSELoss()
+    LR = 3e-3
+    NMODELS = 6
+    MAX_EPOCHS = 100
+    MAX_EPOCH_INC = 10
+    NB_HYPER_EPOCHS = 1000
+
+    # => data sizes
+    SUITE_SHUFFLE = True
+    HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
+    VALID_HANDS = 2*HBYR  # TODO: 128*1024*HBYR
+    VALID_HANDS = ((VALID_HANDS+MINR-1)//MINR)*MINR
+    TRAIN_HANDS = VALID_HANDS*4
+    EVAL_ROUNDS = VALID_HANDS // HBYR
+    BATCH_SIZE = 16*1024
+
+
+def gen_tensor(prod_hands, gen_func):
+    minh = PARAMS.MINR*game_shape[0]
+    prod_rounds = PARAMS.MINR*((prod_hands+minh-1)//PARAMS.HBYR)
+    ressize = ((prod_rounds*game_shape[0]) //
+               PARAMS.BATCH_SIZE)*PARAMS.BATCH_SIZE
+    pin_memory = torch.cuda.is_available()
+    ssh = (prod_rounds,) + game_shape
+    states = torch.zeros(ssh, dtype=torch.int8, pin_memory=pin_memory)
+    esh = (prod_rounds,) + result_shape
+    expect = torch.empty(esh, dtype=torch.uint8, pin_memory=pin_memory)
+    time.sleep(1e-5)
+    gen_func(states, expect)
+    time.sleep(1e-5)
+    states, expect = states.flatten(end_dim=1), expect.flatten(end_dim=1)
+    return states[:ressize], expect[:ressize]
+
+
+def do_gen(models, ratio):
+    importance = ratio.sum(1)/ratio.sum((0, 1))
+    train_states = []
+    train_expect = []
+    valid_states = []
+    valid_expect = []
+    for mod, imp in zip(models, importance):
+        states, expect = gen_tensor(int(PARAMS.TRAIN_HANDS*imp.item()),
+                                    gengames_nn(mod, PARAMS.DEVICE))
+        train_states.append(states)
+        train_expect.append(expect)
+        states, expect = gen_tensor(int(PARAMS.VALID_HANDS*imp.item()),
+                                    gengames_nn(mod, PARAMS.DEVICE))
+        valid_states.append(states)
+        valid_expect.append(expect)
+    train_states = torch.cat(train_states).to(PARAMS.DEVICE)
+    train_expect = torch.cat(train_expect).to(PARAMS.DEVICE)
+    valid_states = torch.cat(valid_states).to(PARAMS.DEVICE)
+    valid_expect = torch.cat(valid_expect).to(PARAMS.DEVICE)
+    if PARAMS.SUITE_SHUFFLE:
+        train_states, train_expect = suite_shuffle(train_states, train_expect)
+        valid_states, valid_expect = suite_shuffle(valid_states, valid_expect)
+    train_loader = tensors_to_loader(
+        train_states, train_expect, PARAMS.BATCH_SIZE)
+    valid_loader = tensors_to_loader(
+        valid_states, valid_expect, PARAMS.BATCH_SIZE)
+    return train_loader, valid_loader
+
+
+def do_train(train_loader, valid_loader):
+    newmodel = CoincheNet().to(PARAMS.DEVICE)
+    optimizer = torch.optim.SGD(newmodel.parameters(),
+                                lr=PARAMS.LR,
+                                momentum=PARAMS.LR,
+                                weight_decay=PARAMS.LR)
+    newmodel = dset_train(train_loader, valid_loader, newmodel,
+                          max_epochs=PARAMS.MAX_EPOCHS,
+                          max_epoch_inc=PARAMS.MAX_EPOCH_INC,
+                          loss_fn=PARAMS.LOSS_FN,
+                          optimizer=optimizer,
+                          verbose=2
+                          )
+    print()
+    return newmodel
+
+
+def compare(m1, m2):
+    evo, _ = eval_nn(PARAMS.EVAL_ROUNDS, m1,
+                     device=PARAMS.PROD_DEVICE, verbose=0)
+    evn, _ = eval_nn(PARAMS.EVAL_ROUNDS, m2,
+                     device=PARAMS.PROD_DEVICE, verbose=0)
+    return evn/(evo+evn)
+
+
+def do_replace(models, ratio, newmodel):
+
+    evict = ratio.sum(1).argmin()
+    models = models[:evict]+models[evict+1:]
+    print(len(models))
+    ratio = torch.cat([ratio[:evict], ratio[evict+1:]])
+    ratio = torch.cat([ratio[:, :evict], ratio[:, evict+1:]], 1)
+    eval = torch.empty((len(models), ))
+    for mid, omod in enumerate(models):
+        print(f"   * Eval vs. m{mid}:", end='', flush=True)
+        eval[mid] = compare(newmodel, omod)
+        print(f" {eval[mid]*100:.4g}%", flush=True)
+    ratio = torch.cat([ratio, (1-eval)[:, None]], 1)
+    eval = torch.cat([(eval), torch.full((1,), .5)])
+    ratio = torch.cat([ratio, eval[None, :]])
+    models.append(newmodel)
+    return models, ratio
+
+
+def main():
+    print(f"PARAMS = {PARAMS.__dict__}")
+    summary(CoincheNet(), input_size=(PARAMS.BATCH_SIZE,)+game_shape)
+
+    models = [Net().to(PARAMS.DEVICE) for Net in [CoincheNet]*PARAMS.NMODELS]
+    ratio = torch.full((len(models), len(models)), .5)
+
+    executor = ThreadPoolExecutor(max_workers=1)
+
+    nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
+
+    for hepoch in range(1, PARAMS.NB_HYPER_EPOCHS):
+        print(f"\n\n # Hyper epoch {hepoch}...\n\n")
+
+        print(f" ##{hepoch} Generating... ", flush=True)
+        train_loader, valid_loader = nextloader.result()
+        nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
+        print()
+
+        print(f" ##{hepoch} Training... ", flush=True)
+        newmodel = do_train(train_loader, valid_loader)
+        print()
+
+        print(f" ##{hepoch} Replacing... ", flush=True)
+        models, ratio = do_replace(models, ratio, newmodel)
+        print()
+
+        torch.save(newmodel.state_dict(), f"model-{hepoch:3d}.pth")
+
+
+if __name__ == '__main__':
+    main()

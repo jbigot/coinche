@@ -3,6 +3,7 @@ import queue
 import threading
 import time
 from copy import deepcopy
+from multiprocessing import cpu_count
 
 import torch
 
@@ -17,6 +18,7 @@ DEVICE = torch.device(DEVICE)
 # parameters
 DEFAULT_WINDOW_SIZE = 2
 DEFAULT_PROD_ROUNDS = 64*1024
+DEFAULT_BATCH_SIZE = 1024
 
 
 def arrange(tens):
@@ -322,3 +324,24 @@ def load_data(data_size=DEFAULT_PROD_ROUNDS*32):
         trainset = datagen()
         testset = datagen()
     return trainset, testset
+
+
+def gen_loader(data_size,
+               batch_size=DEFAULT_BATCH_SIZE,
+               gen_func=gengames,
+               *,
+               shuffle=True,
+               device=DEVICE):
+    ratio = 6*game_shape[0] if shuffle else game_shape[0]
+    assert data_size % (cpu_count()*16*ratio) == 0
+    prod_rounds = data_size//ratio
+    pin_memory = (device != torch.device("cpu"))
+    ssh = (prod_rounds,) + game_shape
+    states = torch.zeros(ssh, dtype=torch.int8, pin_memory=pin_memory)
+    esh = (prod_rounds,) + result_shape
+    expect = torch.empty(esh, dtype=torch.uint8, pin_memory=pin_memory)
+    gen_func(states, expect)
+    states, expect = states.to(device).flatten(end_dim=1), expect.to(device).flatten(end_dim=1)
+    if shuffle:
+        states, expect = suite_shuffle(states, expect)
+    return tensors_to_loader(states, expect, batch_size)

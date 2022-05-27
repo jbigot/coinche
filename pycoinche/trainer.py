@@ -157,9 +157,9 @@ def main():
                                      max_dset_inc=MAX_DSETS,
                                      )
 
-            validset = datagen(TRAIN_HANDS, BATCH_SIZE, device=DEVICE)
-            loss = test_loss(validset, deepcopy(model), loss_fn=LOSS_FN)
             if model_bis is not None:
+                validset = datagen(TRAIN_HANDS, BATCH_SIZE, device=DEVICE)
+                loss = test_loss(validset, deepcopy(model), loss_fn=LOSS_FN)
                 loss_bis = test_loss(validset, deepcopy(model_bis),
                                      loss_fn=LOSS_FN)
                 if loss_bis < loss:
