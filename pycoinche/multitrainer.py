@@ -37,7 +37,7 @@ class PARAMS:
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
     VALID_HANDS = 128*1024*HBYR
-    VALID_HANDS = ((VALID_HANDS+MINR*HBYR-1)//MINR*HBYR)*MINR*HBYR
+    VALID_HANDS = ((VALID_HANDS+MINR*HBYR-1)//(MINR*HBYR))*MINR*HBYR
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = VALID_HANDS // HBYR
     BATCH_SIZE = 16*1024
@@ -60,6 +60,7 @@ def gen_tensor(prod_hands, gen_func):
     ressize = (prod_rounds*game_shape[0]) // PARAMS.BATCH_SIZE
     ressize = ressize * PARAMS.BATCH_SIZE
     ssh = (prod_rounds,) + game_shape
+    print(ssh)
     states = torch.zeros(ssh, dtype=torch.int8)
     esh = (prod_rounds,) + result_shape
     expect = torch.empty(esh, dtype=torch.uint8)
@@ -153,7 +154,7 @@ def main():
     models = [storemodel(CoincheNet('000')) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
     gc.collect()
-    
+
     with ThreadPoolExecutor(max_workers=1) as executor:
 
         nextloader = executor.submit(do_gen, deepcopy(models), deepcopy(ratio))
