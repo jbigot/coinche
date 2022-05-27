@@ -36,7 +36,8 @@ class PARAMS:
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    VALID_HANDS = 128*1024*HBYR
+    # 64 kir => 12 Mih (+48Mih train) => 16.9 GiB
+    VALID_HANDS = 64*1024*HBYR
     VALID_HANDS = ((VALID_HANDS+MINR*HBYR-1)//(MINR*HBYR))*MINR*HBYR
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = VALID_HANDS // HBYR
@@ -147,23 +148,12 @@ def do_replace(models, ratio, newmodel, newname):
 
 
 def main():
-    print(f"memory_allocated: {torch.cuda.memory_allocated()}")
-    print(f"memory_reserved: {torch.cuda.memory_reserved()}")
-
     PARAMS.print()
     with torch.no_grad():
-        summary(CoincheNet(), input_size=(1,)+game_shape)
-
-    print(f"memory_allocated: {torch.cuda.memory_allocated()}")
-    print(f"memory_reserved: {torch.cuda.memory_reserved()}")
+        summary(CoincheNet(), input_size=(PARAMS.BATCH_SIZE,)+game_shape)
 
     models = [('000', storemodel(CoincheNet())) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
-
-    gc.collect()
-    torch.cuda.empty_cache()
-    print(f"memory_allocated: {torch.cuda.memory_allocated()}")
-    print(f"memory_reserved: {torch.cuda.memory_reserved()}")
 
     with ThreadPoolExecutor(max_workers=1) as executor:
 
@@ -173,18 +163,9 @@ def main():
             print(f"\n\n # Hyper epoch {hepoch}...\n\n")
 
             print(f" ##{hepoch} Generating... ", flush=True)
-
-            print(f"memory_allocated: {torch.cuda.memory_allocated()}")
-            print(f"memory_reserved: {torch.cuda.memory_reserved()}")
-
             train_loader, valid_loader = nextloader.result()
             nextloader = executor.submit(do_gen,
                                          deepcopy(models), deepcopy(ratio))
-            gc.collect()
-            torch.cuda.empty_cache()
-            print(f"memory_allocated: {torch.cuda.memory_allocated()}")
-            print(f"memory_reserved: {torch.cuda.memory_reserved()}")
-
             print()
 
             print(f" ##{hepoch} Training... ", end='', flush=True)
@@ -192,7 +173,8 @@ def main():
             print()
 
             print(f" ##{hepoch} Replacing... ", flush=True)
-            models, ratio = do_replace(models, ratio, newmodel, f"{hepoch:0>3d}")
+            models, ratio = do_replace(
+                models, ratio, newmodel, f"{hepoch:0>3d}")
             print()
 
             torch.save(newmodel.state_dict(), f"model-{hepoch:0>3d}.pth")
