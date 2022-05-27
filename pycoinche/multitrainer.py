@@ -135,7 +135,7 @@ def do_replace(models, ratio, newmodel):
     eval = torch.empty((len(models), ))
     for mid, omod in enumerate(models):
         print(f"   * Eval vs. m{mid}:", end='', flush=True)
-        eval[mid] = eval_nn(PARAMS.EVAL_ROUNDS, newmodel, omod,
+        eval[mid] = eval_vs(PARAMS.EVAL_ROUNDS, newmodel, omod,
                             device=PARAMS.PROD_DEVICE, verbose=0)
         print(f" {eval[mid]*100:.4g}%", flush=True)
     ratio = torch.cat([ratio, (1-eval)[:, None]], 1)
