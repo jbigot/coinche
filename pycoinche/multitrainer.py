@@ -10,9 +10,10 @@ from concurrent.futures import ThreadPoolExecutor
 import torch
 from torchinfo import summary
 
+from .common import ufmt
 from .data import game_shape, gengames_nn, result_shape, suite_shuffle, tensors_to_loader
-from .optim import dset_train, eval_nn
 from .nets import ConviNet2 as CoincheNet
+from .optim import dset_train, eval_nn
 
 
 class PARAMS:
@@ -29,16 +30,26 @@ class PARAMS:
     NMODELS = 8
     MAX_EPOCHS = 100
     MAX_EPOCH_INC = 10
-    NB_HYPER_EPOCHS = 1000
+    NB_HYPER_EPOCHS = 1024
 
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    VALID_HANDS = 32*1024*HBYR
+    VALID_HANDS = 64*1024*HBYR
     VALID_HANDS = ((VALID_HANDS+MINR-1)//MINR)*MINR
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = VALID_HANDS // HBYR
     BATCH_SIZE = 16*1024
+
+    @staticmethod
+    def print():
+        print()
+        for k, v in PARAMS.__dict__.items():
+            if k[0] != '_' and k != 'print':
+                if isinstance(v, int):
+                    v = ufmt(v)
+                print(f"{k}: {v}")
+        print()
 
 
 def gen_tensor(prod_hands, gen_func):
@@ -88,7 +99,6 @@ def do_gen(models, ratio):
         train_states, train_expect, PARAMS.BATCH_SIZE)
     valid_loader = tensors_to_loader(
         valid_states, valid_expect, PARAMS.BATCH_SIZE)
-    print("**RATIO** ", PARAMS.TRAIN_HANDS/train_states.shape[0])
     return train_loader, valid_loader
 
 
@@ -109,10 +119,10 @@ def do_train(train_loader, valid_loader):
     return newmodel
 
 
-def compare(m1, m2):
-    evo, _ = eval_nn(PARAMS.EVAL_ROUNDS, m1,
+def compare(mn, mo):
+    evn, _ = eval_nn(PARAMS.EVAL_ROUNDS, mn,
                      device=PARAMS.PROD_DEVICE, verbose=0)
-    evn, _ = eval_nn(PARAMS.EVAL_ROUNDS, m2,
+    evo, _ = eval_nn(PARAMS.EVAL_ROUNDS, mo,
                      device=PARAMS.PROD_DEVICE, verbose=0)
     return evn/(evo+evn)
 
@@ -137,7 +147,7 @@ def do_replace(models, ratio, newmodel):
 
 
 def main():
-    print(f"PARAMS = {PARAMS.__dict__}")
+    PARAMS.print()
     summary(CoincheNet(), input_size=(PARAMS.BATCH_SIZE,)+game_shape)
 
     models = [Net().to(PARAMS.DEVICE) for Net in [CoincheNet]*PARAMS.NMODELS]
