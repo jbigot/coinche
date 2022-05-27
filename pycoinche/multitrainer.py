@@ -36,12 +36,14 @@ class PARAMS:
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    # 64 kir => 12 Mih (+48Mih train) => 16.9 GiB
+    BATCH_SIZE = 16*1024
+    # 64 kir => 12 Mih (+48Mih train) (*2, async) => 33.8 GiB
     VALID_HANDS = 64*1024*HBYR
-    VALID_HANDS = ((VALID_HANDS+MINR*HBYR-1)//(MINR*HBYR))*MINR*HBYR
+    VALID_HANDS = VALID_HANDS+MINR*HBYR*BATCH_SIZE-1
+    VALID_HANDS = (VALID_HANDS//(MINR*HBYR*BATCH_SIZE))*MINR*HBYR*BATCH_SIZE
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = VALID_HANDS // (NMODELS*HBYR*4)
-    BATCH_SIZE = 16*1024
+    EVAL_ROUNDS = ((EVAL_ROUNDS+MINR-1)//MINR)*MINR
 
     @staticmethod
     def print():
