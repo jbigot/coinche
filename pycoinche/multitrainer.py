@@ -72,13 +72,17 @@ def do_gen(models, ratio):
                                     gengames_nn(mod, PARAMS.DEVICE))
         valid_states.append(states)
         valid_expect.append(expect)
-    train_states = torch.cat(train_states).to(PARAMS.DEVICE)
-    train_expect = torch.cat(train_expect).to(PARAMS.DEVICE)
-    valid_states = torch.cat(valid_states).to(PARAMS.DEVICE)
-    valid_expect = torch.cat(valid_expect).to(PARAMS.DEVICE)
+    train_states = torch.cat(train_states)
+    train_expect = torch.cat(train_expect)
+    valid_states = torch.cat(valid_states)
+    valid_expect = torch.cat(valid_expect)
     if PARAMS.SUITE_SHUFFLE:
         train_states, train_expect = suite_shuffle(train_states, train_expect)
         valid_states, valid_expect = suite_shuffle(valid_states, valid_expect)
+    train_states = train_states.to(PARAMS.DEVICE)
+    train_expect = train_expect.to(PARAMS.DEVICE)
+    valid_states = valid_states.to(PARAMS.DEVICE)
+    valid_expect = valid_expect.to(PARAMS.DEVICE)
     train_loader = tensors_to_loader(
         train_states, train_expect, PARAMS.BATCH_SIZE)
     valid_loader = tensors_to_loader(
