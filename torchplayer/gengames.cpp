@@ -97,11 +97,10 @@ void gengames_nn(Tensor hand_batches, Tensor expectations, Module nn, torch::Dev
 
 double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 {
-	long played = 0;
 	long won = 0;
 	auto const nb_minibatches = (nb_rounds + MINIBATCH_SIZE - 1) / MINIBATCH_SIZE;
 
-#pragma omp parallel reduction(+ : played, won)
+#pragma omp parallel reduction(+ : won)
 	{
 #ifdef USE_CUDA
 		OptionalCUDAStreamGuard guard;
@@ -124,12 +123,42 @@ double eval_nn(long const nb_rounds, Module& nn, torch::Device dev)
 			auto const mnb_end = std::min((mnb + 1) * MINIBATCH_SIZE, nb_rounds);
 			gg.play_game(std::numeric_limits<int>::max(), mnb_end - mnb_beg);
 			won += counting.rounds_won();
-			played += counting.rounds_played();
 		}
 	}
-	if (played != nb_rounds) {
-		std::cerr << "Requested play of " << nb_rounds << " but only " << played << " were played ("
-				  << won << " won)" << std::endl;
+	return static_cast<double>(won) / static_cast<double>(nb_rounds);
+}
+
+double eval_vs(long const nb_rounds, Module nn1, Module nn2, torch::Device dev)
+{
+	long won = 0;
+	auto const nb_minibatches = (nb_rounds + MINIBATCH_SIZE - 1) / MINIBATCH_SIZE;
+
+#pragma omp parallel reduction(+ : won)
+	{
+#ifdef USE_CUDA
+		OptionalCUDAStreamGuard guard;
+#pragma omp critical
+		{
+			Stream str = getStreamFromPool();
+			guard.reset_stream(str);
+		}
+#endif
+		Game gg;
+		auto& north = gg.player(PlayerId::NORTH).init<EvalPlayer>();
+		north.evaluator(nn1, dev);
+		auto& south = gg.player(PlayerId::SOUTH).init<TraitsPlayer<EvalPlayer, WinCounting>>();
+		south.evaluator(nn1, dev);
+		auto& east = gg.player(PlayerId::EAST).init<EvalPlayer>();
+		east.evaluator(nn2, dev);
+		auto& west = gg.player(PlayerId::WEST).init<EvalPlayer>();
+		west.evaluator(nn2, dev);
+#pragma omp for
+		for (auto mnb = 0; mnb < nb_minibatches; ++mnb) {
+			auto const mnb_beg = mnb * MINIBATCH_SIZE;
+			auto const mnb_end = std::min((mnb + 1) * MINIBATCH_SIZE, nb_rounds);
+			gg.play_game(std::numeric_limits<int>::max(), mnb_end - mnb_beg);
+			won += south.rounds_won();
+		}
 	}
-	return static_cast<double>(won) / static_cast<double>(played);
+	return static_cast<double>(won) / static_cast<double>(nb_rounds);
 }

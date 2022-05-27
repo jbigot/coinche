@@ -44,6 +44,27 @@ def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=1, verbose=1):
     return torch.mean(eval).item(), torch.std(eval).item()
 
 
+def eval_vs(eval_size, model1, model2, *, device=DEVICE, nb_subeval=1, verbose=1):
+    model1 = torch.jit.script(deepcopy(model1))
+    model1.eval()
+    model1.to(device)
+    model1 = torch.jit.optimize_for_inference(model1)
+    model1 = model1._c
+    
+    model2 = torch.jit.script(deepcopy(model2))
+    model2.eval()
+    model2.to(device)
+    model2 = torch.jit.optimize_for_inference(model2)
+    model2 = model2._c
+
+    eval = torch.empty((nb_subeval))
+    for evid in range(nb_subeval):
+        eval[evid] = _cxx.eval_vs(eval_size, model1, model2, device)
+        if verbose > 0:
+            print(".", end='', flush=True)
+    return torch.mean(eval).item(), torch.std(eval).item()
+
+
 def test_loss(dataloader, model, *, loss_fn=None):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()

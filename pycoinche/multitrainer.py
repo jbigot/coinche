@@ -13,7 +13,7 @@ from torchinfo import summary
 from .common import ufmt
 from .data import game_shape, gengames_nn, result_shape, suite_shuffle, tensors_to_loader
 from .nets import ConviNet2 as CoincheNet
-from .optim import dset_train, eval_nn
+from .optim import dset_train, eval_vs
 
 
 class PARAMS:
@@ -119,14 +119,6 @@ def do_train(train_loader, valid_loader):
     return newmodel
 
 
-def compare(mn, mo):
-    evn, _ = eval_nn(PARAMS.EVAL_ROUNDS, mn,
-                     device=PARAMS.PROD_DEVICE, verbose=0)
-    evo, _ = eval_nn(PARAMS.EVAL_ROUNDS, mo,
-                     device=PARAMS.PROD_DEVICE, verbose=0)
-    return evn/(evo+evn)
-
-
 def storemodel(newmodel):
     newmodel.to(PARAMS.PROD_DEVICE)
     newmodel = torch.jit.script(newmodel)
@@ -135,7 +127,6 @@ def storemodel(newmodel):
 
 
 def do_replace(models, ratio, newmodel):
-
     evict = ratio.sum(1).argmin()
     models = models[:evict]+models[evict+1:]
     print(len(models))
@@ -144,7 +135,8 @@ def do_replace(models, ratio, newmodel):
     eval = torch.empty((len(models), ))
     for mid, omod in enumerate(models):
         print(f"   * Eval vs. m{mid}:", end='', flush=True)
-        eval[mid] = compare(newmodel, omod)
+        eval[mid] = eval_nn(PARAMS.EVAL_ROUNDS, newmodel, omod,
+                            device=PARAMS.PROD_DEVICE, verbose=0)
         print(f" {eval[mid]*100:.4g}%", flush=True)
     ratio = torch.cat([ratio, (1-eval)[:, None]], 1)
     eval = torch.cat([(eval), torch.full((1,), .5)])

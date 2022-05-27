@@ -22,6 +22,10 @@ PYBIND11_MODULE(_cxx, m)
 			&eval_nn,
 			py::call_guard<py::gil_scoped_release>(),
 			"Evaluate the win ratio of a NN");
+	m.def("eval_vs",
+			&eval_vs,
+			py::call_guard<py::gil_scoped_release>(),
+			"Evaluate the win ratio of a NN");
 	m.attr("game_shape") = py::make_tuple(NB_CARDS, HandsStoring::NB_CARDSETS, NB_CARDS);
 	m.attr("result_shape") = py::make_tuple(NB_CARDS, Team::ALL.size());
 }
