@@ -43,7 +43,9 @@ class PARAMS:
 
 def gen_tensor(prod_hands, gen_func):
     minh = PARAMS.MINR*game_shape[0]
-    prod_rounds = PARAMS.MINR*((prod_hands+minh-1)//PARAMS.HBYR)
+    prod_rounds = prod_hands*minh+PARAMS.HBYR*PARAMS.MINR-1
+    prod_rounds = prod_rounds//(PARAMS.HBYR*PARAMS.MINR)
+    prod_rounds = PARAMS.MINR * prod_rounds
     ressize = ((prod_rounds*game_shape[0]) //
                PARAMS.BATCH_SIZE)*PARAMS.BATCH_SIZE
     ssh = (prod_rounds,) + game_shape
