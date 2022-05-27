@@ -46,7 +46,6 @@ def gen_tensor(prod_hands, gen_func):
     prod_rounds = PARAMS.MINR*((prod_hands+minh-1)//PARAMS.HBYR)
     ressize = ((prod_rounds*game_shape[0]) //
                PARAMS.BATCH_SIZE)*PARAMS.BATCH_SIZE
-    pin_memory = torch.cuda.is_available()
     ssh = (prod_rounds,) + game_shape
     states = torch.zeros(ssh, dtype=torch.int8)
     esh = (prod_rounds,) + result_shape
