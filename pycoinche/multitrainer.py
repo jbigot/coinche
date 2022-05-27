@@ -78,11 +78,11 @@ def do_gen(models, ratio):
     valid_expect = []
     for mod, imp in zip(models, importance):
         states, expect = gen_tensor(int(PARAMS.TRAIN_HANDS*imp.item()),
-                                    gengames_nn(mod, PARAMS.PROD_DEVICE))
+                                    gengames_nn(mod[1], PARAMS.PROD_DEVICE))
         train_states.append(states)
         train_expect.append(expect)
         states, expect = gen_tensor(int(PARAMS.VALID_HANDS*imp.item()),
-                                    gengames_nn(mod, PARAMS.PROD_DEVICE))
+                                    gengames_nn(mod[1], PARAMS.PROD_DEVICE))
         valid_states.append(states)
         valid_expect.append(expect)
     train_states = torch.cat(train_states)
@@ -127,22 +127,22 @@ def storemodel(newmodel):
     return torch.jit.optimize_for_inference(newmodel)
 
 
-def do_replace(models, ratio, newmodel):
+def do_replace(models, ratio, newmodel, newname):
     evict = ratio.sum(1).argmin()
-    print(f"   => eviction of m{models[evict].name}")
+    print(f"   => eviction of m{models[evict][0]}")
     models = models[:evict]+models[evict+1:]
     ratio = torch.cat([ratio[:evict], ratio[evict+1:]])
     ratio = torch.cat([ratio[:, :evict], ratio[:, evict+1:]], 1)
     eval = torch.empty((len(models), ))
     for mid, omod in enumerate(models):
-        print(f"   * Eval vs. m{omod.name}:", end='', flush=True)
-        eval[mid] = eval_vs(PARAMS.EVAL_ROUNDS, newmodel, omod,
+        print(f"   * Eval vs. m{omod[0]}:", end='', flush=True)
+        eval[mid] = eval_vs(PARAMS.EVAL_ROUNDS, newmodel, omod[1],
                             device=PARAMS.PROD_DEVICE, verbose=0)[0]
         print(f" {eval[mid]*100:.4g}%", flush=True)
     ratio = torch.cat([ratio, (1-eval)[:, None]], 1)
     eval = torch.cat([(eval), torch.full((1,), .5)])
     ratio = torch.cat([ratio, eval[None, :]])
-    models.append(storemodel(newmodel))
+    models.append((newname, storemodel(newmodel)))
     return models, ratio
 
 
@@ -157,7 +157,7 @@ def main():
     print(f"memory_allocated: {torch.cuda.memory_allocated()}")
     print(f"memory_reserved: {torch.cuda.memory_reserved()}")
 
-    models = [storemodel(CoincheNet('000')) for N in range(PARAMS.NMODELS)]
+    models = [('000', storemodel(CoincheNet())) for N in range(PARAMS.NMODELS)]
     ratio = torch.full((len(models), len(models)), .5)
 
     gc.collect()
@@ -192,7 +192,7 @@ def main():
             print()
 
             print(f" ##{hepoch} Replacing... ", flush=True)
-            models, ratio = do_replace(models, ratio, newmodel)
+            models, ratio = do_replace(models, ratio, newmodel, f"{hepoch:0>3d}")
             print()
 
             torch.save(newmodel.state_dict(), f"model-{hepoch:0>3d}.pth")
