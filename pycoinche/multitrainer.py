@@ -37,7 +37,7 @@ class PARAMS:
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    BATCH_SIZE = 32*1024
+    BATCH_SIZE = 8*1024
     CLIPPING = 10
     MINH = math.lcm(BATCH_SIZE, MINR*HBYR)
     # 64 kir => 12 Mih (+48Mih train) (*2, async) => 33.8 GiB
