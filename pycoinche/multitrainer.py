@@ -29,7 +29,7 @@ class PARAMS:
     LOSS_FN = torch.nn.MSELoss()
     LR = 3e-3
     NMODELS = 8
-    MAX_EPOCH_INC = 12
+    MAX_EPOCH_INC = 4
     MAX_EPOCHS = MAX_EPOCH_INC*MAX_EPOCH_INC
     NB_HYPER_EPOCHS = 1024
 
