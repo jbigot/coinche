@@ -28,7 +28,7 @@ class PARAMS:
 
     # => training params
     LOSS_FN = torch.nn.MSELoss()
-    LR = 5e-4
+    LR = 1e-3
     NMODELS = 16
     MAX_EPOCH_INC = 5
     MAX_EPOCHS = 50
@@ -37,10 +37,11 @@ class PARAMS:
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    BATCH_SIZE = 512
+    BATCH_SIZE = 32*1024
+    CLIPPING = 10
     MINH = math.lcm(BATCH_SIZE, MINR*HBYR)
     # 64 kir => 12 Mih (+48Mih train) (*2, async) => 33.8 GiB
-    VALID_HANDS = lmul(1024*HBYR, MINH)
+    VALID_HANDS = lmul(32*1024*HBYR, MINH)
     TRAIN_HANDS = VALID_HANDS*4
     EVAL_ROUNDS = lmul(VALID_HANDS // (NMODELS*HBYR*4), MINR)
 
@@ -111,6 +112,7 @@ def do_train(train_loader, valid_loader, hepoch):
                           loss_fn=PARAMS.LOSS_FN,
                           optimizer=optimizer,
                           verbose=2,
+                          clip=PARAMS.CLIPPING,
                           )
     print()
     return newmodel

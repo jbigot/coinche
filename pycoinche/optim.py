@@ -82,7 +82,7 @@ def test_loss(dataloader, model, *, loss_fn=None):
     return loss / num_batches
 
 
-def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2):
+def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2, clip=None):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
@@ -96,6 +96,8 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2):
         pred = model(input.to(torch.float))
         loss = loss_fn(pred, expect.to(torch.float))
         loss.backward()
+        if clip is not None:
+            torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
         optimizer.step()
 
         if verbose > 0:
@@ -131,6 +133,7 @@ def dset_train(train_data,
                max_epoch_inc=DEFAULT_MAX_EPOCH_INCREASE,
                out_nb_epoch=False,
                verbose=1,
+               clip=None,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
@@ -147,6 +150,7 @@ def dset_train(train_data,
             loss_fn=loss_fn,
             optimizer=optimizer,
             verbose=verbose,
+            clip=clip,
         )
         new_loss = test_loss(test_data, model, loss_fn=loss_fn)
         loss_change = (new_loss-best_loss)*100/best_loss
