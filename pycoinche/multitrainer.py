@@ -27,7 +27,7 @@ class PARAMS:
 
     # => training params
     LOSS_FN = torch.nn.MSELoss()
-    LR = 1e-2
+    LR = 5e-3
     NMODELS = 16
     MAX_EPOCH_INC = 5
     MAX_EPOCHS = MAX_EPOCH_INC*MAX_EPOCH_INC
@@ -36,9 +36,9 @@ class PARAMS:
     # => data sizes
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
-    BATCH_SIZE = 16*1024
+    BATCH_SIZE = 1024
     # 64 kir => 12 Mih (+48Mih train) (*2, async) => 33.8 GiB
-    VALID_HANDS = 64*1024*HBYR
+    VALID_HANDS = 32*1024*HBYR
     VALID_HANDS = ((VALID_HANDS+BATCH_SIZE-1)//BATCH_SIZE)*BATCH_SIZE
     VALID_HANDS = ((VALID_HANDS+MINR*HBYR-1)//(MINR*HBYR))*MINR*HBYR
     TRAIN_HANDS = VALID_HANDS*4
@@ -108,10 +108,7 @@ def do_gen(models, ratio):
 
 def do_train(train_loader, valid_loader, hepoch):
     newmodel = CoincheNet(f"{hepoch:0>3d}").to(PARAMS.DEVICE)
-    optimizer = torch.optim.SGD(newmodel.parameters(),
-                                lr=PARAMS.LR,
-                                momentum=PARAMS.LR,
-                                weight_decay=PARAMS.LR)
+    optimizer = torch.optim.Adam(newmodel.parameters(), lr=PARAMS.LR)
     newmodel = dset_train(train_loader, valid_loader, newmodel,
                           max_epochs=PARAMS.MAX_EPOCHS,
                           max_epoch_inc=PARAMS.MAX_EPOCH_INC,
