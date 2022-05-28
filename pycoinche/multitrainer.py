@@ -31,7 +31,7 @@ class PARAMS:
     LR = 1e-3
     NMODELS = 16
     MAX_EPOCH_INC = 5
-    MAX_EPOCHS = 50
+    MAX_EPOCHS = int(4*MAX_EPOCH_INC**2)
     NB_HYPER_EPOCHS = 1024
 
     # => data sizes
