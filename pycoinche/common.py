@@ -14,6 +14,18 @@ def ufmt(num, binary=True):
     return f"{num:.3g}{YOTTA}"
 
 
+def updiv(val, div):
+    return (val+div-1)//div
+
+
+def lmul(val, mul):
+    return updiv(val, mul)*mul
+
+
+def hmul(val, mul):
+    return (val // mul)*mul
+
+
 def hviz(hand, pl=''):
     hand = hand.view(4, 8)
     val = 0

@@ -2,6 +2,7 @@
 
 import gc
 import time
+import math
 from copy import deepcopy
 from datetime import datetime
 from multiprocessing import cpu_count
@@ -11,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import torch
 from torchinfo import summary
 
-from .common import ufmt
+from .common import hmul, ufmt, lmul, updiv
 from .data import game_shape, gengames_nn, result_shape, suite_shuffle, tensors_to_loader
 from .nets import ConviNet2 as CoincheNet
 from .optim import dset_train, eval_vs
@@ -37,13 +38,11 @@ class PARAMS:
     SUITE_SHUFFLE = True
     HBYR = game_shape[0] * (6 if SUITE_SHUFFLE else 1)
     BATCH_SIZE = 256
+    MINH = math.lcm(BATCH_SIZE, MINR*HBYR)
     # 64 kir => 12 Mih (+48Mih train) (*2, async) => 33.8 GiB
-    VALID_HANDS = 8*1024*HBYR
-    VALID_HANDS = ((VALID_HANDS+BATCH_SIZE-1)//BATCH_SIZE)*BATCH_SIZE
-    VALID_HANDS = ((VALID_HANDS+MINR*HBYR-1)//(MINR*HBYR))*MINR*HBYR
+    VALID_HANDS = lmul(8*1024*HBYR, MINH)
     TRAIN_HANDS = VALID_HANDS*4
-    EVAL_ROUNDS = VALID_HANDS // (NMODELS*HBYR*4)
-    EVAL_ROUNDS = ((EVAL_ROUNDS+MINR-1)//MINR)*MINR
+    EVAL_ROUNDS = lmul(VALID_HANDS // (NMODELS*HBYR*4), MINR)
 
     @staticmethod
     def print():
@@ -57,11 +56,8 @@ class PARAMS:
 
 
 def gen_tensor(prod_hands, gen_func):
-    prod_rounds = (prod_hands+PARAMS.HBYR-1) // PARAMS.HBYR
-    prod_rounds = (prod_rounds+PARAMS.MINR-1)//PARAMS.MINR
-    prod_rounds = prod_rounds * PARAMS.MINR
-    ressize = (prod_rounds*game_shape[0]) // PARAMS.BATCH_SIZE
-    ressize = ressize * PARAMS.BATCH_SIZE
+    prod_rounds = lmul(updiv(prod_hands, PARAMS.HBYR), PARAMS.MINR)
+    ressize = hmul(prod_rounds*game_shape[0], PARAMS.BATCH_SIZE)
     ssh = (prod_rounds,) + game_shape
     states = torch.zeros(ssh, dtype=torch.int8)
     esh = (prod_rounds,) + result_shape
