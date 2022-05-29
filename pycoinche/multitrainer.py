@@ -28,7 +28,7 @@ class PARAMS:
 
     # => training params
     LOSS_FN = torch.nn.MSELoss()
-    LR = 1e-5
+    LR = 1e-4
     NMODELS = 16
     MAX_EPOCH_INC = 5
     MAX_EPOCHS = 250
