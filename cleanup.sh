@@ -1,8 +1,14 @@
 #/bin/bash
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/wk"
 
-for DIR in wk/*
+for FILE in *.slurm.out
+do
+	ID="$(echo "$FILE" | sed 's/[a-zA-Z_-]*\([0-9]*\).slurm.out/\1/')"
+	mv "${FILE}" *-"${ID}"/
+done
+
+for DIR in *
 do
 	if [ -e "${DIR}/keep" ]
 	then continue
