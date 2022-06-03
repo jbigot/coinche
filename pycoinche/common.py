@@ -15,15 +15,15 @@ def ufmt(num, binary=True):
 
 
 def updiv(val, div):
-    return (val+div-1)//div
+    return int(val+div-1)//int(div)
 
 
 def lmul(val, mul):
-    return updiv(val, mul)*mul
+    return updiv(val, mul)*int(mul)
 
 
 def hmul(val, mul):
-    return (val // mul)*mul
+    return int(int(val) // int(mul))*int(mul)
 
 
 def hviz(hand, pl=''):
@@ -72,3 +72,13 @@ def sviz(state):
     for tid, tnam in enumerate(['SN', 'EW'], 7):
         v = hviz(state[tid], tnam+'  ')
         print(v)
+
+
+def print_params(params):
+    print()
+    for k, v in params.items():
+        if k[0] != '_':
+            if isinstance(v, int):
+                v = ufmt(v)
+            print(f"{k}: {v}")
+    print()

@@ -82,14 +82,24 @@ def test_loss(dataloader, model, *, loss_fn=None):
     return loss / num_batches
 
 
-def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2, clip=None):
+def epoch_train(dataloader,
+                model,
+                *,
+                loss_fn=None,
+                optimizer=None,
+                verbose=2,
+                clip=None,
+                writer=None
+                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
         optimizer = default_optimizer_fn(model.parameters())
 
     model.train()
-    start_time = datetime.now()
+    print_time = datetime.now()
+    hands = 0
+    cum_loss = 0
     for batch_id, (input, expect) in enumerate(dataloader):
 
         optimizer.zero_grad()
@@ -100,7 +110,17 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2, c
             torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
         optimizer.step()
 
+        if writer is not None:
+            writer.add_scalar('Train/loss', loss, batch_id)
+            duration = (datetime.now()-print_time).total_seconds()
+            hands += len(dataloader)
+            if duration > 10:
+                print(f"batch {batch_id}/{len(dataloader)}: {ufmt(hands/duration)}h/s",
+                      flush=True)
+                print_time = datetime.now()
+                hands = 0
         if verbose > 0:
+            duration = (datetime.now()-start_time).total_seconds()
             to_print = (
                 (100*(batch_id+1))//len(dataloader)
                 -
@@ -111,7 +131,6 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2, c
             if verbose == 2:
                 print("."*to_print, end='', flush=True)
             elif verbose == 3 and to_print > 0:
-                duration = (datetime.now()-start_time).total_seconds()
                 hands = (batch_id+1)*input.shape[0]
                 tot_hands = len(dataloader)*input.shape[0]
                 bandwidth = hands/duration
@@ -124,7 +143,7 @@ def epoch_train(dataloader, model, *, loss_fn=None, optimizer=None, verbose=2, c
 
 
 def dset_train(train_data,
-               test_data,
+               valid_data,
                model,
                *,
                loss_fn=None,
@@ -134,16 +153,21 @@ def dset_train(train_data,
                out_nb_epoch=False,
                verbose=1,
                clip=None,
+               writer=None,
                ):
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
         optimizer = default_optimizer_fn(model.parameters())
 
-    best_loss = test_loss(test_data, model, loss_fn=loss_fn)
+    best_loss = test_loss(valid_data, model, loss_fn=loss_fn)
+    if writer is not None:
+        writer.add_scalar('Dset/loss', best_loss, 0)
     num_inc = 0
-    for epoch in range(max_epochs):
-        print(f"\n E{epoch+1:<3d} ", end='', flush=True)
+    for epoch in range(1, max_epochs+1):
+        if verbose > 0:
+            print(f"\n E{epoch:<3d} ", end='', flush=True)
+        print(f"Epoch {epoch:<3d} ", flush=True)
         model = epoch_train(
             train_data,
             model,
@@ -151,22 +175,26 @@ def dset_train(train_data,
             optimizer=optimizer,
             verbose=verbose,
             clip=clip,
+            writer=writer,
         )
-        new_loss = test_loss(test_data, model, loss_fn=loss_fn)
+        new_loss = test_loss(valid_data, model, loss_fn=loss_fn)
+        if writer is not None:
+            writer.add_scalar('Dset/loss', new_loss, epoch)
         loss_change = (new_loss-best_loss)*100/best_loss
-        if new_loss < best_loss:
-            print(
-                f" (\033[92m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
-            best_loss = new_loss
-            num_inc = 0
-        elif num_inc < max_epoch_inc:
-            print(
-                f" (\033[33m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
-            num_inc = num_inc + 1
-        else:
-            print(
-                f" (\033[31m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
-            break
+        if verbose > 0:
+            if new_loss < best_loss:
+                print(
+                    f" (\033[92m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
+                best_loss = new_loss
+                num_inc = 0
+            elif num_inc < max_epoch_inc:
+                print(
+                    f" (\033[33m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
+                num_inc = num_inc + 1
+            else:
+                print(
+                    f" (\033[31m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
+                break
     if out_nb_epoch:
         return model, epoch+1
     return model

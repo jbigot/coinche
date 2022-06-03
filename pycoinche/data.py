@@ -8,12 +8,11 @@ from multiprocessing import cpu_count
 import torch
 
 from . import _cxx
-from .common import ufmt
+from .common import hmul, lmul, ufmt, updiv
 from ._cxx import gengames, game_shape, result_shape
 
-# Get cpu or gpu device for training.
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-DEVICE = torch.device(DEVICE)
+STATES_SHAPE = _cxx.game_shape
+RESULT_SHAPE = _cxx.result_shape
 
 # parameters
 DEFAULT_WINDOW_SIZE = 2
@@ -33,14 +32,13 @@ def arrange(tens):
 
 
 def tensors_to_loader(inputs_tensor, expect_tensor, batch_size):
-    loader = list(zip(
+    return list(zip(
         torch.split(inputs_tensor, batch_size),
         torch.split(expect_tensor, batch_size)
     ))
-    return loader
 
 
-def gengames_nn(model, device=DEVICE):
+def gengames_nn(model, device='cpu'):
     model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(device)
@@ -204,7 +202,7 @@ class TranstypingList:
                  *,
                  cache_size=(1024**3),  # 1 GB
                  dtype=torch.float,
-                 device=DEVICE,
+                 device='cpu',
                  suite_shuffle=False,
                  ):
         assert input.shape[0] % batch_size == 0, "Invalid shape"
@@ -272,7 +270,7 @@ class Producer:
     def __call__(self, size, batch_size, *,
                  cache_size=(1024**3),  # 1 GB
                  dtype=torch.float,
-                 device=DEVICE,
+                 device='cpu',
                  ):
         size //= self.factor  # data will be duplicated by 6 in TranstypingList
         new_states, new_expect = self._get()
@@ -331,7 +329,7 @@ def gen_loader(data_size,
                gen_func=gengames,
                *,
                shuffle=True,
-               device=DEVICE):
+               device='cpu'):
     ratio = 6*game_shape[0] if shuffle else game_shape[0]
     assert data_size % (cpu_count()*16*ratio) == 0
     prod_rounds = data_size//ratio
@@ -341,7 +339,8 @@ def gen_loader(data_size,
     esh = (prod_rounds,) + result_shape
     expect = torch.empty(esh, dtype=torch.uint8, pin_memory=pin_memory)
     gen_func(states, expect)
-    states, expect = states.to(device).flatten(end_dim=1), expect.to(device).flatten(end_dim=1)
+    states, expect = states.to(device).flatten(
+        end_dim=1), expect.to(device).flatten(end_dim=1)
     if shuffle:
         states, expect = suite_shuffle(states, expect)
     return tensors_to_loader(states, expect, batch_size)

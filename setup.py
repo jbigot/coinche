@@ -33,16 +33,17 @@ def do_setup(Extension, params=None):
         )],
         entry_points={
             'console_scripts': [
+                'pcn_basic=pycoinche.basic:main',
                 'pcn_hypertrainer=pycoinche.hypertrainer:main',
-                'pcn_recorder=pycoinche.recorder:main',
-                'pcn_trainer=pycoinche.trainer:main',
-                'pcn_strainer=pycoinche.strainer:main',
-                'pcn_tune=pycoinche.tune:main',
                 'pcn_multitrainer=pycoinche.multitrainer:main',
+                'pcn_recorder=pycoinche.recorder:main',
+                'pcn_strainer=pycoinche.strainer:main',
+                'pcn_trainer=pycoinche.trainer:main',
+                'pcn_tune=pycoinche.tune:main',
             ]
         },
         cmdclass={'build_ext': cpp_extension.BuildExtension},
-        install_requires=['torch', 'torchinfo', 'ray[tune]',  'ray[default]'],
+        install_requires=['tensorboard', 'torch', 'torchinfo', 'ray[tune]',  'ray[default]'],
     )
 
 
