@@ -165,6 +165,7 @@ def dset_train(train_data,
         writer.add_scalar('Dset/loss', best_loss, 0)
     num_inc = 0
     for epoch in range(1, max_epochs+1):
+        epoch_time = datetime.now()
         if verbose > 0:
             print(f"\n E{epoch:<3d} ", end='', flush=True)
         print(f"Epoch {epoch:<3d} ", flush=True)
@@ -180,6 +181,8 @@ def dset_train(train_data,
         new_loss = test_loss(valid_data, model, loss_fn=loss_fn)
         if writer is not None:
             writer.add_scalar('Dset/loss', new_loss, epoch)
+            duration = (datetime.now()-epoch_time).total_seconds()
+            print(f"Epoch duration: {duration:.3g}s", end='')
         loss_change = (new_loss-best_loss)*100/best_loss
         if verbose > 0:
             if new_loss < best_loss:
