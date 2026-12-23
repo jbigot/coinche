@@ -117,6 +117,7 @@ void GameRound::close_trick()
 
 	// collect the trick
 	m_round_points[m_trick_starter.team().id()] += count_points(m_trick, m_contract.trump);
+	m_tricks[m_trick_starter.team().id()].push_back(m_trick.begin(), m_trick.end());
 	m_trick.clear();
 
 	if (m_hands[0].empty()) {
