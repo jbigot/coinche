@@ -73,113 +73,54 @@ class CamiNet(nn.Module):
         return self.stack(x)
 
 
-cuda_is_available = torch.cuda.is_available()
-
-
 class ConviNet(nn.Module):
+    '''Invariant to the order of the three non-trump suits, so needs no suit shuffling.
+
+    A state is [9 card sets][4 suits][8 values], trump suit first. Each suit is seen as a
+    whole column, its 8 values in all 9 card sets: the trump column goes through its own
+    block; the three other columns go through one shared block, and their features are
+    summed, an operation that ignores their order. Both results feed a common head.
+    '''
+
+    NB_SETS = data.game_shape[1]
+    NB_SUITS = 4
+    NB_VALUES = data.game_shape[2] // NB_SUITS
+    COLUMN = NB_SETS * NB_VALUES
 
     @staticmethod
-    def convl(pc, sc, hc, outc):
-        # [N,pc,sc,hc]
-        return [nn.Conv2d(pc, pc*outc, (1, hc), groups=pc),
-                # [N,pc*outc,sc,1]
-                nn.Sigmoid(),
-                nn.Flatten(-2), ]
-        # [N,pc*outc,sc]
-
-    @staticmethod
-    def tstack(pc, np):
+    def gen_suit_block(width):
         return nn.Sequential(
-            # [N,pc,8]
-            nn.Conv1d(pc, pc*np, 8, groups=pc),
-            # [N,pc*np,1]
-            nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np]
-            nn.Unflatten(-1, (pc, np)),
-            # [N,pc,np]
-            nn.Conv1d(pc, pc*np, np, groups=pc),
-            # [N,pc*np,1]
-            nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np]
+            nn.Linear(ConviNet.COLUMN, width),
+            nn.GELU(),
+            nn.Linear(width, width),
+            nn.GELU(),
         )
 
-    @staticmethod
-    def nstack(pc, np):
-        return nn.Sequential(
-            # [N,pc,3,8]
-            nn.Conv2d(pc, pc*np, (1, 8), groups=pc),
-            # [N,pc*np,3,1]
-            nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np,3]
-            nn.Unflatten(-2, (pc, np)),
-            # [N,pc,np,3]
-            nn.Conv2d(pc, pc*np, (np, 1), groups=pc),
-            # [N,pc*np,1,3]
-            nn.Sigmoid(),
-            nn.Flatten(-2),
-            # [N,pc*np,3]
-            nn.MaxPool1d(3),
-            # [N,pc*np,1]
-            nn.Flatten(-2),
-            # [N,pc*np]
-        )
-
-    def __init__(self, name=''):
+    def __init__(self, name='', suit_width=128, head_width=128):
         super(ConviNet, self).__init__()
         self.name = name
-        self.htstack = ConviNet.tstack(4, 128)
-        self.hnstack = ConviNet.nstack(4, 128)
-        self.ttstack = ConviNet.tstack(3, 128)
-        self.tnstack = ConviNet.nstack(3, 128)
-        self.ctstack = ConviNet.tstack(2, 128)
-        self.cnstack = ConviNet.nstack(2, 128)
-        self.fstack = nn.Sequential(
-            # [N,2304]
-            nn.Flatten(),
-            nn.Linear(2304, 128),
+        # copies TorchScript can see: it ignores class attributes
+        self.nb_sets = ConviNet.NB_SETS
+        self.nb_suits = ConviNet.NB_SUITS
+        self.nb_values = ConviNet.NB_VALUES
+        self.column = ConviNet.COLUMN
+        self.trump = ConviNet.gen_suit_block(suit_width)
+        self.plain = ConviNet.gen_suit_block(suit_width)
+        self.head = nn.Sequential(
+            nn.Linear(2*suit_width, head_width),
             nn.GELU(),
-            nn.Linear(128, 128),
-            nn.Sigmoid(),
-            nn.Linear(128, OUTPUT_FEATURES),
-            nn.Flatten(),
+            nn.Linear(head_width, head_width),
+            nn.GELU(),
+            nn.Linear(head_width, OUTPUT_FEATURES),
         )
-        if cuda_is_available:
-            self.streams = [s() for s in [cuda.Stream]*6]
-            self.forward = self.forward_cuda
-        else:
-            self.streams = [None]*6
-            self.forward = self.forward_cpu
 
-    def forward_cuda(self, x: torch.Tensor):
-        x = x.view(-1, 9, 4, x.shape[-1]//4)
-        with cuda.stream(self.streams[0]):
-            ht = self.htstack(x[..., 0:4, 0, :])
-        with cuda.stream(self.streams[1]):
-            hn = self.hnstack(x[..., 0:4, 1:, :])
-        with cuda.stream(self.streams[2]):
-            tt = self.ttstack(x[..., 4:7, 0, :])
-        with cuda.stream(self.streams[3]):
-            tn = self.tnstack(x[..., 4:7, 1:, :])
-        with cuda.stream(self.streams[4]):
-            ct = self.ctstack(x[..., 7:, 0, :])
-        with cuda.stream(self.streams[5]):
-            cn = self.cnstack(x[..., 7:, 1:, :])
-        for s in self.streams:
-            cuda.current_stream().wait_stream(s)
-        return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
-
-    def forward_cpu(self, x: torch.Tensor):
-        x = x.view(-1, 9, 4, x.shape[-1]//4)
-        ht = self.htstack(x[..., 0:4, 0, :])
-        hn = self.hnstack(x[..., 0:4, 1:, :])
-        tt = self.ttstack(x[..., 4:7, 0, :])
-        tn = self.tnstack(x[..., 4:7, 1:, :])
-        ct = self.ctstack(x[..., 7:, 0, :])
-        cn = self.cnstack(x[..., 7:, 1:, :])
-        return self.fstack(torch.cat([ht, hn, tt, tn, ct, cn, ], 1))
+    def forward(self, x: torch.Tensor):
+        # [N,9,32] -> [N,4,9*8]: one row per suit, holding that suit's column
+        columns = x.reshape(-1, self.nb_sets, self.nb_suits, self.nb_values) \
+            .transpose(1, 2).reshape(-1, self.nb_suits, self.column)
+        trump = self.trump(columns[:, 0])
+        plain = self.plain(columns[:, 1:]).sum(1)
+        return self.head(torch.cat([trump, plain], 1))
 
 
 class ConviNet2(nn.Module):
