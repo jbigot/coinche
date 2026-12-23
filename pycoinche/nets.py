@@ -1,3 +1,8 @@
+'''The networks: each maps states [N][9][32] (see data) to predicted points [N][2].
+
+A net must stay scriptable: the trainers hand scripted models to the C++ players.
+multitrainer also constructs its net with a name, which only ConviNet2 accepts so far.
+'''
 import math
 
 import torch
@@ -13,6 +18,8 @@ OUTPUT_FEATURES = math.prod(data.result_shape[1:])
 
 
 class Tunable5Layer(nn.Module):
+    '''A 5-hidden-layer perceptron whose widths, dropouts and activations are parameters,
+    for the hyper-parameter search of tune.py'''
 
     def __init__(self, l1s, l1d, l1n, l2s, l2d, l2n, l3s, l3d, l3n, l4s, l4d, l4n, l5s, l5d, l5n,
                  **_):
@@ -44,6 +51,7 @@ class Tunable5Layer(nn.Module):
 
 
 class CamiNet(nn.Module):
+    '''A perceptron with 4 hidden layers of 256, sigmoid activations'''
 
     def __init__(self):
         super(CamiNet, self).__init__()
@@ -66,6 +74,8 @@ class CamiNet(nn.Module):
 
 
 class ConviNet(nn.Module):
+    '''Convolutions over the 8 values of each suit of each row, then over the 4 suits, then a
+    perceptron; depends on the order of the non-trump suits'''
 
     @staticmethod
     def gen_stack(np1, np2, np3, np4, np5):
@@ -109,6 +119,8 @@ class ConviNet(nn.Module):
 
 
 class ConviNet2(nn.Module):
+    '''Like ConviNet, as 3D/2D/1D convolutions with dropout at every layer; the multitrainer
+    default'''
 
     @staticmethod
     def gen_stack(np0, np1, np2, np3, np4, np5, np6):

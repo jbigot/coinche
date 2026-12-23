@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+'''Trains a ConviNet2 on random-play data (all 32 states of each round), once.'''
 import math
 from multiprocessing import cpu_count
 

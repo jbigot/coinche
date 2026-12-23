@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+'''Prints generated states with their labels, to inspect the encoding.'''
 import os
 import math
 import numpy as np

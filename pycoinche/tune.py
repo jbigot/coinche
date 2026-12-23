@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+'''Hyper-parameter search of Tunable5Layer with Ray Tune, on self-play data.'''
 import os
 import math
 import numpy as np

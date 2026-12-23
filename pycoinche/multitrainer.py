@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+'''Self-play training of a league of nets: each hyper-epoch trains a new net on data from the league, then replaces its weakest member.'''
 import gc
 import time
 import math

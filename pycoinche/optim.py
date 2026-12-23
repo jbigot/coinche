@@ -1,3 +1,7 @@
+'''Training and evaluating networks.
+
+The evaluations script the model and run games with it in the C++ engine (_cxx).
+'''
 import gc
 import math
 import numpy as np
@@ -30,6 +34,10 @@ def default_optimizer_fn(p): return torch.optim.SGD(p, lr=1e-3)
 
 
 def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=1, verbose=1):
+    '''Fraction of rounds won by a pair playing with model against a pair of random players
+
+    nb_subeval runs of eval_size rounds each; returns their mean and standard deviation.
+    '''
     model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(device)
@@ -45,6 +53,10 @@ def eval_nn(eval_size, model, *, device=DEVICE, nb_subeval=1, verbose=1):
 
 
 def eval_vs(eval_size, model1, model2, *, device=DEVICE, nb_subeval=1, verbose=1):
+    '''Fraction of rounds won by a pair playing with model1 against a pair playing with model2
+
+    nb_subeval runs of eval_size rounds each; returns their mean and standard deviation.
+    '''
     model1 = torch.jit.script(deepcopy(model1))
     model1.eval()
     model1.to(device)
@@ -66,6 +78,7 @@ def eval_vs(eval_size, model1, model2, *, device=DEVICE, nb_subeval=1, verbose=1
 
 
 def test_loss(dataloader, model, *, loss_fn=None):
+    '''Mean loss of model over the batches of dataloader; inf if it diverged'''
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
 
@@ -91,6 +104,7 @@ def epoch_train(dataloader,
                 clip=None,
                 writer=None
                 ):
+    '''One pass of model over dataloader; clip bounds the gradient norm; returns model'''
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
@@ -156,6 +170,12 @@ def dset_train(train_data,
                clip=None,
                writer=None,
                ):
+    '''Trains model on train_data with early stopping, returns it (and the epoch count when
+    out_nb_epoch)
+
+    Runs up to max_epochs epochs; after max_epoch_inc epochs in a row that fail to improve the
+    loss on valid_data, stops at the next one that does not either.
+    '''
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     if optimizer is None:
@@ -223,6 +243,11 @@ def full_train(datagen,
                save=None,
                verbose=1,
                ):
+    '''Trains model on successive fresh datasets from datagen (a Producer), with early stopping
+
+    Each dataset is trained on with dset_train; stops after max_dset_inc datasets in a row that
+    fail to improve the loss on a fixed test set. With save, stores the weights after each.
+    '''
     if loss_fn is None:
         loss_fn = DEFAULT_LOSS()
     model = model.to(device)

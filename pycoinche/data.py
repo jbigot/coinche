@@ -1,3 +1,11 @@
+'''Training data: generating it with the C++ engine, augmenting it, batching it.
+
+A state is a [9][32] int8 tensor, as seen by the player to move: rows 0–3 the hands of that
+player and the next three, rows 4–6 the cards on the table (right-aligned), rows 7–8 the cards
+won by that player's team and the other. Columns are 4 suits × 8 values (7 8 9 J Q K T A),
+trump suit first. Its label is a [2] uint8 tensor: the points each team (own first) ends the
+round with. The C++ generators fill [rounds][32] of them: 8 turns for each of the 4 players.
+'''
 import math
 import queue
 import threading
@@ -32,6 +40,7 @@ def arrange(tens):
 
 
 def tensors_to_loader(inputs_tensor, expect_tensor, batch_size):
+    '''A list of (states, labels) batches, cut in order (no shuffling)'''
     return list(zip(
         torch.split(inputs_tensor, batch_size),
         torch.split(expect_tensor, batch_size)
@@ -39,6 +48,11 @@ def tensors_to_loader(inputs_tensor, expect_tensor, batch_size):
 
 
 def gengames_nn(model, device='cpu'):
+    '''A generator function (states, labels) -> None for self-play of model on device
+
+    The four players are EvalPlayers using model; the result fills the given tensors like
+    _cxx.gengames does.
+    '''
     model = torch.jit.script(deepcopy(model))
     model.eval()
     model.to(device)
@@ -51,6 +65,11 @@ def gengames_nn(model, device='cpu'):
 
 
 def suite_shuffle(input, expect, res_in=None, res_ex=None):
+    '''Augments states [N][9][32] and labels [N][2] six-fold over the orders of the non-trump suits
+
+    The result is ordered permutation-major: all N states in the first order, then all N in
+    the second, and so on. res_in and res_ex, when given, receive the result.
+    '''
     gs = game_shape
     rs = result_shape
     assert input.shape[1:] == gs[1:], f"invalid input shape: {input.shape}"
@@ -76,6 +95,7 @@ def suite_shuffle(input, expect, res_in=None, res_ex=None):
 
 
 class ProducerThread(threading.Thread):
+    '''Generates batches of prod_rounds rounds with gen_func, forever, into a queue'''
 
     def __init__(self, queue, prod_rounds, gen_func):
         super(ProducerThread, self).__init__()
@@ -132,6 +152,8 @@ class ProducerThread(threading.Thread):
 
 
 class TranstypingList:
+    '''Batches over CPU tensors: moves them to a device a cache at a time, converts to dtype,
+    optionally augments with suite_shuffle'''
     class Iterator:
         def __init__(self, data, suite_shuffle=False):
             self.data = data
@@ -233,6 +255,8 @@ class TranstypingList:
 
 
 class Producer:
+    '''Background data generation: a ProducerThread filling a window of batches; calling it
+    returns a TranstypingList of the requested size'''
 
     CURSOR = ['-', '\\', '|', '/']
 
@@ -318,6 +342,7 @@ class Producer:
 
 
 def load_data(data_size=DEFAULT_PROD_ROUNDS*32):
+    '''A training and a test set from random play'''
     with Producer() as datagen:
         trainset = datagen()
         testset = datagen()
@@ -330,6 +355,7 @@ def gen_loader(data_size,
                *,
                shuffle=True,
                device='cpu'):
+    '''Batches of data_size states from gen_func, suit-shuffled if shuffle, on device'''
     ratio = 6*game_shape[0] if shuffle else game_shape[0]
     assert data_size % (cpu_count()*16*ratio) == 0
     prod_rounds = data_size//ratio

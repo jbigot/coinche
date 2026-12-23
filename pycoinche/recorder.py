@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+'''Generates random-play data and saves it to files.'''
 from datetime import datetime
 from torch import Tensor
 

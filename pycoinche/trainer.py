@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 
+'''Self-play training of one net: alternates data generation, training (full_train) and evaluation.
+
+Its data sizes derive from the CPU count, and the asserts checking them fail for some counts
+(22, for one).
+'''
 from copy import deepcopy
 from datetime import datetime
 from multiprocessing import cpu_count

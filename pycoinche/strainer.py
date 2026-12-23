@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+'''Trains on self-play data of a stored model (PROD_PARAMS), with explicit training parameters.'''
 import os
 import math
 from functools import partial

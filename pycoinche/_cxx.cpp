@@ -1,3 +1,11 @@
+// pycoinche._cxx: the C++ engine, as seen from Python
+//
+// gengames(states, labels) fills states [rounds][32][9][32] (int8) and labels [rounds][32][2]
+// (uint8) from rounds of random play; gengames_nn(states, labels, model, device) does the same
+// with four EvalPlayers using a scripted model. eval_nn(rounds, model, device) returns the
+// fraction of rounds won by a model pair against a random pair, eval_vs(rounds, m1, m2, device)
+// that won by an m1 pair against an m2 pair. game_shape and result_shape are the per-round
+// shapes. All release the GIL and run on OpenMP threads.
 #include <pybind11/pybind11.h>
 
 #include <torch/extension.h>

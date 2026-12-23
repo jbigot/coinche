@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 
+'''Grid search over the layer sizes of a perceptron trained on random-play data.
+
+Stale: it imports nets.DroppingNN and optim.test, which no longer exist.
+'''
 import itertools
 import math
 import statistics
