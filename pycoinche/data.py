@@ -212,10 +212,10 @@ class TranstypingList:
         self.batch_size = batch_size
         elemt_size = input.element_size()*math.prod(input.shape[1:])
         elemt_size += expect.element_size()*math.prod(expect.shape[1:])
-        self.cache_size = cache_size  # in B
+        # cache_size is in B: convert to elements, then round up to whole batches
         self.cache_size = (cache_size + elemt_size - 1) // elemt_size
-        self.cache_size = (cache_size + batch_size - 1) // batch_size
-        self.cache_size *= batch_size  # in elements
+        self.cache_size = (self.cache_size + batch_size - 1) // batch_size
+        self.cache_size *= batch_size
         self.cache_size = min(self.cache_size, input.shape[0])
         self.suite_shuffle = suite_shuffle
         if suite_shuffle:
