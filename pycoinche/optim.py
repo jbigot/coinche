@@ -185,20 +185,22 @@ def dset_train(train_data,
             duration = (datetime.now()-epoch_time).total_seconds()
             print(f"Epoch duration: {duration:.3g}s", end='')
         loss_change = (new_loss-best_loss)*100/best_loss
+        stop = False
+        if new_loss < best_loss:
+            color = 92
+            best_loss = new_loss
+            num_inc = 0
+        elif num_inc < max_epoch_inc:
+            color = 33
+            num_inc = num_inc + 1
+        else:
+            color = 31
+            stop = True
         if verbose > 0:
-            if new_loss < best_loss:
-                print(
-                    f" (\033[92m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
-                best_loss = new_loss
-                num_inc = 0
-            elif num_inc < max_epoch_inc:
-                print(
-                    f" (\033[33m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
-                num_inc = num_inc + 1
-            else:
-                print(
-                    f" (\033[31m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
-                break
+            print(
+                f" (\033[{color}m{loss_change:>+8.2g}%\033[0m, {new_loss:.4g})", end='')
+        if stop:
+            break
     if out_nb_epoch:
         return model, epoch+1
     return model
