@@ -50,6 +50,7 @@ inline void GameEngine::setup_trick()
 {
 	m_trick.clear();
 	m_player = m_trick_starter;
+	m_playable = playable_set(m_hands[m_player.id()], m_trick, m_contract.trump);
 }
 
 inline void GameEngine::do_play(Card played)
@@ -61,6 +62,10 @@ inline void GameEngine::do_play(Card played)
 inline void GameEngine::close_turn()
 {
 	++m_player;
+	// nobody plays into a full trick: it has to be closed first
+	m_playable = m_trick.size() < PlayerId::ALL.size()
+			? playable_set(m_hands[m_player.id()], m_trick, m_contract.trump)
+			: CardSet();
 }
 
 inline void GameEngine::close_trick()
@@ -204,7 +209,7 @@ inline void Game<P>::play_turn()
 	for (auto&& pid: view::iota(0, 4))
 		m_players[pid].on_turn_started(m_hands[pid], hands_size, m_trick, m_player);
 
-	CardSet playable = playable_set(m_hands[m_player.id()], m_trick, m_contract.trump);
+	CardSet const playable = m_playable;
 
 	m_players[m_player.id()].on_your_turn_started(*this, hands_size, playable);
 
