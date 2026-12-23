@@ -25,53 +25,18 @@ Card MonteCarloPlayer::play_turn(GameRound const& state, std::array<int, 4>, Car
 			auto play_id = 0;
 			for (auto played: playable) {
 				static_cast<GameRound&>(m_test_game) = state;
-				auto hands = state.hands();
-				auto trick = state.trick();
-				auto trick_starter = state.trick_starter();
-				auto round_score = m_round_score;
-				auto player = trick_starter + trick.size();
 
-				// play our selected card
-				trick.push_back(played);
-				hands[player.id()].erase(played);
-
-				// finish the current trick
-				while (trick.size() < 4) {
+				// play our selected card, then let random players finish the round
+				m_test_game.do_play(played);
+				m_test_game.close_turn();
+				while (m_test_game.trick().size() < PlayerId::ALL.size()) {
 					m_test_game.play_turn();
 				}
-
-				// detect the card winning the trick (the next trick starter)
-				auto winner_id = 0;
-				CardLess card_cmp(m_auction.trump);
-				for (auto test_id: view::iota(1, 4)) {
-					if (card_cmp(trick[winner_id], trick[test_id])) {
-						winner_id = test_id;
-					}
-				}
-				trick_starter = trick_starter + winner_id;
-
-				// collect the trick
-				round_score[trick_starter.team().id()] = accumulate(trick.begin(),
-						trick.end(),
-						round_score[trick_starter.team().id()],
-						[this](int s, Card c) {
-							if (c.suit() == m_auction.trump)
-								return s + c.value().trump_points();
-							else
-								return s + c.value().points();
-						});
-
-				// 10 de der
-				if (hands[0].empty()) {
-					round_score[trick_starter.team().id()] += 10;
-				}
-
-				// play all remaining tricks
-				while (hands[0].size()) {
+				m_test_game.close_trick();
+				while (!m_test_game.hands()[0].empty()) {
 					m_test_game.play_trick();
-					// the next trick starter is the one that won this one
-					trick_starter = m_test_game.trick_starter();
 				}
+				auto const& round_score = m_test_game.points();
 
 				Team winning_team = m_auction.taker.team() + 1;
 				if (round_score[m_auction.taker.team().id()] >= Bid::VALUES[m_auction.value]) {

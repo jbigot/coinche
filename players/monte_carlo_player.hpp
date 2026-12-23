@@ -17,8 +17,6 @@ protected:
 
 	PlayerId m_id;
 
-	std::array<int, 2> m_round_score;
-
 	Game<RandomPlayer> m_test_game;
 
 
@@ -31,8 +29,6 @@ public:
 	}
 
 	void on_auctions_done(Contract auction) { m_auction = auction; }
-
-	void on_trick_started(std::array<int, 2> round_score, PlayerId) { m_round_score = round_score; }
 
 	Bid do_bid(Contract auction) { return m_bidder.do_bid(auction); }
 
