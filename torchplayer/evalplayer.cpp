@@ -31,7 +31,9 @@ Card EvalPlayer::play_turn(const GameRound& state, std::array<int, 4> hands_size
 		m_test_game.close_turn();
 
 		if (m_test_game.trick().size() == PlayerId::ALL.size()) {
+			// the winner of the trick plays next: evaluate from their side
 			m_test_game.close_trick();
+			m_test_game.setup_trick();
 		}
 		m_coefs.index({playable_id}) = m_test_game.player().team() == m_id.team() ? 1 : -1;
 
