@@ -193,10 +193,11 @@ inline void Game<P>::play_trick()
 		play_turn();
 	}
 
+	CardList const trick = m_trick; // close_trick clears it
 	close_trick();
 
 	for (auto&& p: m_players)
-		p.on_trick_played(m_trick, m_trick_starter, m_round_points);
+		p.on_trick_played(trick, m_trick_starter, m_round_points);
 }
 
 template <typename P>
