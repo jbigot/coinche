@@ -25,9 +25,9 @@ Bid ConsolePlayer::do_bid(Contract)
 	return {0, Card::HEARTS};
 }
 
-Card ConsolePlayer::play_turn(CardSet hand, array<int, 4>, CardList trick, CardSet playable)
+Card ConsolePlayer::play_turn(GameRound const& state, array<int, 4>, CardSet playable)
 {
-	vector<Card> playable_vec = select_in_hand(hand, playable);
+	vector<Card> playable_vec = select_in_hand(state.hands()[m_id.id()], playable);
 	int choice = -1;
 	while (cin && (choice < 0 || choice >= static_cast<int>(playable_vec.size()))) {
 		cout << m_id << "#   your choice: " << flush;
