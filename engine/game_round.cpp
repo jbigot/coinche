@@ -87,12 +87,13 @@ GameRound::GameRound(Contract contract, PlayerId trick_starter, std::array<CardS
 		, m_round_points{points}
 		, m_trick_starter{trick_starter}
 		, m_trick{trick}
-		, m_playable{playable_set(hands[(trick_starter).id()], trick, contract.trump)}
+		, m_player{trick_starter + trick.size()}
+		, m_playable{playable_set(hands[m_player.id()], trick, contract.trump)}
 {}
 
 GameRound& GameRound::play_turn(Card play)
 {
-	m_hands[(m_trick_starter + m_trick.size()).id()].erase(play);
+	m_hands[m_player.id()].erase(play);
 	m_trick.push_back(play);
 	close_turn();
 	return *this;
@@ -104,7 +105,8 @@ void GameRound::close_turn()
 		close_trick();
 	}
 
-	m_playable = playable_set(m_hands[(m_trick_starter).id()], m_trick, m_contract.trump);
+	m_player = m_trick_starter + m_trick.size();
+	m_playable = playable_set(m_hands[m_player.id()], m_trick, m_contract.trump);
 }
 
 void GameRound::close_trick()
