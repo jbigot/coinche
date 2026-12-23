@@ -114,7 +114,7 @@ def epoch_train(dataloader,
         if writer is not None:
             writer.add_scalar('Train/loss', loss, batch_id)
             duration = (datetime.now()-print_time).total_seconds()
-            hands += len(dataloader)
+            hands += input.shape[0]
             if duration > 10:
                 print(f"batch {batch_id}/{len(dataloader)}: {ufmt(hands/duration)}h/s",
                       flush=True)
