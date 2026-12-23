@@ -1,7 +1,7 @@
 '''The networks: each maps states [N][9][32] (see data) to predicted points [N][2].
 
 A net must stay scriptable: the trainers hand scripted models to the C++ players.
-multitrainer also constructs its net with a name, which only ConviNet2 accepts so far.
+multitrainer also constructs its net with a name, which only ConviNet2 and ConviNet accept so far.
 '''
 import math
 
@@ -127,8 +127,9 @@ class ConviNet(nn.Module):
             # [N,pc*np]
         )
 
-    def __init__(self):
+    def __init__(self, name=''):
         super(ConviNet, self).__init__()
+        self.name = name
         self.htstack = ConviNet.tstack(4, 128)
         self.hnstack = ConviNet.nstack(4, 128)
         self.ttstack = ConviNet.tstack(3, 128)
