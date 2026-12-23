@@ -2,6 +2,7 @@
 
 #include "game_info.hpp"
 #include "player.hpp"
+#include "random_player.hpp"
 
 class GameRound;
 
@@ -25,14 +26,21 @@ public:
 private:
 	Contract m_contract;
 
-public:
-	MinimaxPlayer(PlayerId id): Player(id) {}
+	RandomPlayer m_bidder;
 
-	Bid do_bid(Contract auction);
+public:
+	MinimaxPlayer(PlayerId id): Player(id), m_bidder(id) {}
+
+	void on_auctions_started(std::array<int, 2> score, CardSet hand, PlayerId starter)
+	{
+		m_bidder.on_auctions_started(score, hand, starter);
+	}
+
+	Bid do_bid(Contract auction) { return m_bidder.do_bid(auction); }
 
 	void on_auctions_done(Contract contract) { m_contract = contract; }
 
-	Card play_turn(GameRound const& state, CardSet playable);
+	Card play_turn(GameRound const& state, std::array<int, 4> hands_size, CardSet playable);
 
 	/** Evaluates the points each player should make in a perfect play
 	 * \param range a.k.a alpha_beta, the minimum score we're interested in

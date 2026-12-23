@@ -7,7 +7,7 @@
 
 using namespace std;
 
-Card MinimaxPlayer::play_turn(GameRound const& state, CardSet)
+Card MinimaxPlayer::play_turn(GameRound const& state, std::array<int, 4>, CardSet)
 {
 	return evaluate(state, 33, {0, 0}).card();
 }
