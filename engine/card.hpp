@@ -20,7 +20,8 @@ class CardList;
 
 class Suit
 {
-	static constexpr std::array<const char*, 4> NAMES = {"\u2660", "\u2661", "\u2662", "\u2663"};
+	// indexed by id >> 3: SPADES, HEARTS, CLUBS, DIAMONDS
+	static constexpr std::array<const char*, 4> NAMES = {"\u2660", "\u2661", "\u2663", "\u2662"};
 
 	uint8_t m_id;
 
