@@ -30,7 +30,7 @@ inline void GameEngine::setup_round()
 			deck.pop_back();
 		}
 	}
-	m_contract = Contract{{0, Card::HEARTS}, m_round_starter - 1};
+	m_contract = Contract{{0, Card::HEARTS}, PlayerId()};
 	m_round_points = {0, 0};
 	m_tricks = {CardList(), CardList()};
 	m_trick_starter = m_round_starter;
@@ -125,17 +125,22 @@ template <typename P>
 inline void Game<P>::run_auctions()
 {
 	for (auto&& pid: view::iota(0, 4))
-		m_players[pid].on_auctions_started(m_game_score, m_hands[pid], m_round_starter);
+		m_players[pid].on_auctions_started(m_game_score, m_hands[pid], m_trick_starter);
 
-	for (m_player = m_round_starter;
-			m_player != m_contract.taker && m_contract.value < (Contract::VALUES.size() - 1);
+	// the first player to lead is also the first to bid; the auction ends after 3 passes
+	// following a bid, after 4 if nobody bids, or on the highest bid
+	int passes = 0;
+	for (m_player = m_trick_starter;
+			passes < (m_contract.value > 0 ? 3 : 4) && m_contract.value < (Contract::VALUES.size() - 1);
 			++m_player) {
 
 		for (auto&& p: m_players)
 			p.on_bid_started(m_contract, m_player);
 
 		Bid bid = m_players[m_player.id()].do_bid(m_contract);
+		auto const previous = m_contract.value;
 		do_bid(bid);
+		passes = m_contract.value > previous ? 0 : passes + 1;
 
 		for (auto&& p: m_players)
 			p.on_bid_done(bid, m_contract);
