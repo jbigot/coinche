@@ -97,7 +97,8 @@ def epoch_train(dataloader,
         optimizer = default_optimizer_fn(model.parameters())
 
     model.train()
-    print_time = datetime.now()
+    start_time = datetime.now()
+    print_time = start_time
     hands = 0
     cum_loss = 0
     for batch_id, (input, expect) in enumerate(dataloader):
