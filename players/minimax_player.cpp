@@ -14,31 +14,24 @@ Card MinimaxPlayer::play_turn(GameRound const& state, CardSet)
 
 MinimaxPlayer::PlayResult MinimaxPlayer::evaluate(const GameRound& game, int depth, array<int, 2> range)
 {
-	PlayResult best_result{Card{}, game.points()};
-	if (game.finished()) {
-		return best_result;
+	// all the points of a round: the cards, and the 10 of the last trick
+	static constexpr int ROUND_POINTS = 162;
+
+	if (game.finished() || depth == 0) {
+		return {Card{}, game.points()};
 	}
-	if (depth == 0) {
-		return best_result;
-	}
-	auto team_id = (game.trick_starter() + game.trick().size()).team().id();
-	if (range[team_id] + game.points()[(team_id + 1) % 2] >= 162) {
-		return best_result;
-	}
-	assert(range[0] + range[1] <= 162);
+	auto const team_id = game.player().team().id();
+	auto const other_id = (team_id + 1) % 2;
+	assert(range[0] + range[1] < ROUND_POINTS);
+	PlayResult best_result{Card{}, {-1, -1}};
 	for (auto play: game.playable()) {
-		auto result = evaluate(GameRound(game).play_turn(play), depth - 1, range);
-		auto score = result.score()[team_id];
-		if (score > best_result.score()[team_id]) {
-			best_result = result;
-			if (score > range[team_id]) {
-				range[team_id] = score;
-			}
-			if (range[0] + range[1] >= 162) {
-				return best_result;
-			}
-			if (range[team_id] + game.points()[(team_id + 1) % 2] >= 162) {
-				return best_result;
+		auto const score = evaluate(GameRound(game).play_turn(play), depth - 1, range).score();
+		if (score[team_id] > best_result.score()[team_id]) {
+			best_result = {play, score};
+			range[team_id] = max(range[team_id], score[team_id]);
+			// the other team can already get range[other_id] elsewhere: it won't come here
+			if (range[team_id] + range[other_id] >= ROUND_POINTS) {
+				break;
 			}
 		}
 	}
