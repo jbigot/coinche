@@ -1,3 +1,11 @@
+/** \file
+ * Cards and card containers.
+ *
+ * A Card is one byte: its suit id in bits 3–4 (SPADES 0, HEARTS 8, CLUBS 16, DIAMONDS 24) or'ed
+ * with its value id in bits 0–2 (7 8 9 J Q K T A, from 0 to 7). Bit 5 set marks an invalid Card,
+ * Suit or Value: that is what they are default-constructed to, and what their bool conversion
+ * tests.
+ */
 #pragma once
 
 #include <algorithm>
@@ -18,6 +26,7 @@ class CardSet;
 
 class CardList;
 
+/// One of the four suits, Card::SPADES to Card::DIAMONDS; false when invalid
 class Suit
 {
 	// indexed by id >> 3: SPADES, HEARTS, CLUBS, DIAMONDS
@@ -53,6 +62,11 @@ inline std::ostream& operator<<(std::ostream& out, Suit s)
 	return out << s.to_string();
 }
 
+/** A card value, Card::SEVEN to Card::ACE; false when invalid
+ *
+ * id() follows the plain order (7 8 9 J Q K T A), trump_id() the trump order (7 8 Q K T A 9 J);
+ * points() and trump_points() give the card points outside and inside the trump suit.
+ */
 class Value
 {
 	static constexpr std::array<int, 8> TRUMP_ID{0, 1, 6, 7, 2, 3, 4, 5};
@@ -99,6 +113,7 @@ inline std::ostream& operator<<(std::ostream& out, Value v)
 	return out << v.to_string();
 }
 
+/// A card, packed in one byte (see the file documentation); false when invalid
 class Card
 {
 	friend class CardSet;
@@ -177,6 +192,12 @@ inline std::ostream& operator<<(std::ostream& out, Card c)
 	return out << c.to_string();
 }
 
+/** The trick order, for a given trump
+ *
+ * cmp(c1, c2) is true when c2, played after c1, beats it: same suit and higher (in trump order
+ * for trumps), or c2 a trump and c1 not. It is not a total order: a card of another non-trump
+ * suit never beats c1. Folding it over a trick from its first card gives the winner.
+ */
 class CardLess
 {
 	Suit m_trump;
@@ -199,8 +220,10 @@ public:
 	}
 };
 
+/// Number of cards in the deck
 int constexpr NB_CARDS = 32;
 
+/// A set of cards: a 32-bit mask indexed by Card::id(), iterated in id order (suit by suit)
 class CardSet
 {
 public:
@@ -347,6 +370,7 @@ inline Card CardSet::back() const
 	return *(--end());
 }
 
+/// An ordered list of at most 32 cards, in a fixed-size array (no allocation)
 class CardList
 {
 public:

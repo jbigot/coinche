@@ -1,3 +1,6 @@
+/** \file
+ * Composing players.
+ */
 #pragma once
 
 #include <tuple>
@@ -5,6 +8,12 @@
 #include "game_info.hpp"
 #include "player.hpp"
 
+/** A player made of several: TraitsPlayer<RandomPlayer, HandsStoring> plays like a RandomPlayer
+ * and also records hands
+ *
+ * Every hook is forwarded to each trait, in order. do_bid() and play_turn() come from the one
+ * trait that defines them. Constructor arguments are given per trait, as tuples.
+ */
 template <class... Traits>
 class TraitsPlayer;
 

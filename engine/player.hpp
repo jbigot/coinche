@@ -7,6 +7,12 @@
 
 class GameRound;
 
+/** The interface of a player, checked at compile time: Game<P> calls these members on P
+ *
+ * A player derives from Player and shadows the hooks it needs; the others do nothing. It must
+ * provide do_bid() and play_turn(), documented here but only declared under DOC_ONLY. Every
+ * player is told every event; only the player to move is asked for a bid or a card.
+ */
 class Player
 {
 public:
@@ -32,9 +38,9 @@ public:
 #ifdef DOC_ONLY
 	/** Make a bid
 	 * \param auction the current highest auction
-	 * \return the bid to make
+	 * \return the bid to make: it becomes the contract only if higher than auction
 	 */
-	Bid do_bid(GameRound const& state);
+	Bid do_bid(Contract auction);
 #endif // DOC_ONLY
 
 	/** Called just after a player makes a bid

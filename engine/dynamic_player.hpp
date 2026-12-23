@@ -6,6 +6,11 @@
 #include "game_round.hpp"
 #include "player.hpp"
 
+/** A seat whose player type is chosen at run time, for Game<> when seats differ
+ *
+ * Call init<P>(args...) before the game starts; every hook is then forwarded to that P through
+ * a virtual call.
+ */
 class DynamicPlayer: public Player
 {
 private:
@@ -126,6 +131,7 @@ private:
 public:
 	DynamicPlayer(PlayerId id): Player(id), m_id(id) {}
 
+	/// Makes this seat a P built from (seat, args...), and returns it
 	template <typename P, typename... Args>
 	P& init(Args&&... args)
 	{

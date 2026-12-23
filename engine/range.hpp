@@ -1,3 +1,7 @@
+/** \file
+ * views::iota (also spelled view::iota): std::views where the standard library has ranges, else
+ * a minimal stand-in.
+ */
 #pragma once
 
 #if __cpp_lib_ranges >= 202106L

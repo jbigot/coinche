@@ -1,9 +1,13 @@
+/** \file
+ * Who plays and what is bid: teams, players, bids and contracts.
+ */
 #pragma once
 
 #include <array>
 
 #include "card.hpp"
 
+/// One of the two teams, NS (SOUTH and NORTH) or EW (EAST and WEST); arithmetic wraps
 class Team
 {
 	uint8_t m_id;
@@ -102,6 +106,10 @@ static inline std::ostream& operator<<(std::ostream& out, Team p)
 	return out << p.to_string();
 }
 
+/** One of the four seats, in playing order SOUTH, EAST, NORTH, WEST; arithmetic wraps
+ *
+ * team() is id() % 2, so partners face each other.
+ */
 class PlayerId
 {
 	uint8_t m_id;
@@ -216,6 +224,7 @@ static inline std::ostream& operator<<(std::ostream& out, PlayerId p)
 	return out << p.to_string();
 }
 
+/// A bid: value is an index in VALUES (0 passes, 12 is 250, 13 is 270), trump the suit asked
 struct Bid
 {
 	static constexpr std::array<int, 14> VALUES = {0, 82, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 250, 270};
@@ -225,11 +234,13 @@ struct Bid
 	Suit trump;
 };
 
+/// The highest bid so far, or at the end of the auction, with the player who made it
 struct Contract: Bid
 {
 	PlayerId taker;
 };
 
+/// A trick with its winner (unused so far)
 struct TrickInfo
 {
 	CardList cards;
